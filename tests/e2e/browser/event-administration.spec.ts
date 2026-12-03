@@ -15,7 +15,7 @@ test('administrator completes the event lifecycle and opens registrations', asyn
   const eventName = `Browser Safety Review ${Date.now()}`
 
   await test.step('sign in and create a draft with an image', async () => {
-    await page.goto('/login')
+    await page.goto('/login', { waitUntil: 'domcontentloaded' })
     await page.getByLabel('Email address').fill(adminEmail)
     await page.locator('input[autocomplete="current-password"]').fill(adminPassword)
     await page.getByRole('button', { name: /Continue your journey/i }).click()
