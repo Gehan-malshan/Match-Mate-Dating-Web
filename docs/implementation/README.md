@@ -320,6 +320,8 @@ Members receive the right event information, complete structured responses, and 
 
 ## 11. Phase 7 — Moderation, security, and production hardening
 
+AWS learning lab progress: the staging Terraform root has an S3 backend and an applied two-zone VPC module. Terraform state contains the 14 network resources, and a fresh plan reported no changes on 2026-12-04. No NAT gateway or EKS cluster exists in this root. Review [ADR-0009](../adr/0009-staging-network-lab.md) and approve the cost/egress design before adding private workloads. This lab does not determine the production orchestration platform.
+
 ### Business outcome
 
 MatchMate can be operated safely, audited, recovered, and deployed predictably.

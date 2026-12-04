@@ -12,3 +12,11 @@ coverage/
 *.tsbuildinfo
 playwright-report/
 test-results/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log

@@ -345,6 +345,8 @@ Internet -> DNS/CDN(optional) -> WAF/load balancer -> API Gateway x2+
 
 Local development uses Docker Compose. Production may begin on a managed container service or well-operated VMs. Kubernetes is optional and requires an ADR based on real operational need.
 
+The AWS staging learning lab has a two-zone VPC managed in Terraform: two public subnets with an internet-gateway route and two private subnets with only VPC-local routing. It was applied on 2026-12-04 and does not select EKS as the production deployment platform. Private workloads need an approved outbound-access design before deployment; see [ADR-0009](../adr/0009-staging-network-lab.md).
+
 ## 20. Scalability, recovery, and architecture evolution
 
 - Scale discovery, booking, callbacks, matching workers, and notifications independently.

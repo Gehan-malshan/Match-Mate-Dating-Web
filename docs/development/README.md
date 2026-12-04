@@ -274,6 +274,8 @@ If a secret is committed, treat it as compromised: rotate/revoke it, remove expo
 
 ## 14. Daily developer workflow
 
+For the optional AWS infrastructure learning lab, install Terraform 1.10 or newer (below 2.0) and verify it with `terraform version`. The staging scaffold has no resources or remote backend. Run its formatting, initialization, and validation commands from [the Terraform guide](../../infrastructure/terraform/README.md); these checks do not need AWS credentials. Keep local `terraform.tfvars`, state, and provider caches out of Git, and review the generated provider lock file before committing it.
+
 ```text
 git switch main
 -> git pull --ff-only
