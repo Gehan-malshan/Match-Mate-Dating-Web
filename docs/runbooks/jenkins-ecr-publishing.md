@@ -1,0 +1,38 @@
+# Jenkins staging ECR publishing
+
+**Owner:** Infrastructure/DevOps. **Status:** Jenkinsfile stage added; first live push not yet verified. **Review:** after the first successful main build and whenever registry IAM or image names change.
+
+## Purpose and scope
+
+After frontend checks, Go tests, and the Event browser journey pass, the Windows Jenkins pipeline builds the eight service Dockerfiles and pushes one immutable image per `matchmate/staging/<service>` ECR repository in `ap-south-1`. It writes the pushed image references to the archived `ecr-images.txt` build artifact. This stage does not deploy or promote images.
+
+## Required setup
+
+1. Run this Jenkinsfile from a **trusted main-only job**. Do not expose the ECR credential to pull-request or untrusted-branch builds. The Jenkinsfile's `when` check prevents accidental non-main publishing; repository-controlled pipeline code is not an authorization boundary. Protect edits to the Jenkinsfile and review them before merging.
+2. On the Windows Jenkins agent, confirm `git`, `bun`, `go`, Docker with a Linux engine, `docker compose`, and AWS CLI v2 are available to the **Jenkins service account**. Verify that account can run Docker commands and reach ECR. A developer's interactive PowerShell environment is not evidence that the Jenkins service can.
+3. In Jenkins Credentials, create a folder- or job-scoped **Username with password** credential with ID `matchmate-ecr-staging-push`. Set the username to the dedicated IAM user's access key ID and the password to its secret access key. The expected IAM principal is `matchmate-jenkins-ecr-staging`. Never paste either value into the Jenkinsfile, logs, job parameters, or Git. Keep the key in the Jenkins credential store and rotate it under the normal IAM process.
+4. Grant that IAM user only ECR authorization-token access plus the push actions on `arn:aws:ecr:ap-south-1:<account-id>:repository/matchmate/staging/*`. Keep this permission separate from Terraform administration and future deployment/pull roles. Confirm the eight repositories already exist. The stage refuses a different AWS principal.
+5. Allow the job enough disk for the Compose test stack and eight image builds. The Jenkinsfile's total timeout is 90 minutes. Review agent cleanup and build retention so images and archived manifests do not fill the disk.
+
+## First run and verification
+
+1. Run a trusted `main` build. Confirm all earlier test stages pass before `Publish staging images to ECR` starts. A non-main build should show that stage as skipped.
+2. In the publishing log, confirm the AWS identity check, ECR login, eight `docker build` and `docker push` commands, and Docker logout. The stage uses a unique `sha-<12-character-commit>-b<build-number>` tag; it does not publish `latest`.
+3. Download the build's `ecr-images.txt` artifact. It should list exactly eight image references, one per service, all with the same tag and staging registry/account. If the stage fails partway through, this manifest is absent and the build must be treated as incomplete.
+4. Using an independently authorized read-only AWS identity, check a repository and scan status, for example:
+
+   ```powershell
+   aws ecr describe-images --repository-name matchmate/staging/account-service --region ap-south-1 --query 'imageDetails[].{tags:imageTags,digest:imageDigest}' --output table --profile YOUR_READ_ONLY_PROFILE
+   ```
+
+   Repeat for all eight repositories or compare with the archived manifest. Review scan findings before any later deployment. Do not infer image safety from a successful push alone.
+
+## Failure and recovery
+
+- **Credential or identity error:** Check the Jenkins credential ID, scope, IAM principal, and access-key state. Do not substitute a root or Terraform administrator profile.
+- **Docker unavailable:** Check Docker Desktop/Linux engine access from the Jenkins service account, disk capacity, and the agent's PATH.
+- **Repository or region error:** Compare `matchmate/staging/<service>` names and `ap-south-1` with the Terraform registry root. Avoid creating repositories manually to hide drift.
+- **Partial push:** The build fails and no deployment runs. Some images with that build's tag may already exist. Rerun as a new Jenkins build to obtain a new immutable tag, then verify all eight image digests and its manifest. Do not force-delete existing tags or change repository mutability. Account for orphaned tagged images in the later retention policy.
+- **Rollback:** Revert the Jenkinsfile stage through a reviewed change or disable the trusted publishing job. Published images remain in ECR for investigation and future rollback; deleting them is a separate reviewed operation. Application rollback is not part of this stage.
+
+Preserve the Jenkins build number, commit SHA, sanitized log, manifest, and ECR digests when diagnosing a failure. Never include credentials or token output in an incident report. Escalate unexpected principals, exposed keys, or unknown image tags to the infrastructure/security owners before retrying.

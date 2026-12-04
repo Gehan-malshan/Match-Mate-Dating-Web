@@ -24,7 +24,7 @@ This repository is a monorepo for one role-aware MatchMate website, a Go GraphQL
 - Messaging: RabbitMQ
 - Payments: PayHere
 - Containers: Docker and Docker Compose
-- CI/CD: GitHub Actions
+- CI/CD: Jenkins for the current Windows test and staging image pipeline; GitHub Actions for repository checks and targeted browser tests
 - Observability: OpenTelemetry with a suitable metrics, logs, and tracing backend
 
 ## Repository structure
