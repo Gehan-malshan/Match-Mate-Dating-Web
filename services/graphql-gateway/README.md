@@ -10,6 +10,8 @@ Administrator registration queries preserve Booking's current `entryEligible` va
 
 The Account security mutations `resendVerification`, `requestPasswordReset`, `resetPassword`, and `deleteMyAccount` route to Account's REST owner. `login` accepts an optional administrator TOTP code. The gateway never handles or stores the TOTP secret, verification token, or recovery token beyond a single request.
 
+`notificationPreferences` and `updateNotificationPreference` forward only the caller's bearer token to Notification. They expose member-owned settings for configured non-security email categories only; they never expose delivery diagnostics or allow a caller to select another account.
+
 Event `archivedAt`, `managedEvents(archived:)`, and admin-only `archiveEvent`/`restoreEvent` expose recoverable deletion. The gateway checks the admin role, and Event repeats authorization and lifecycle checks. Archive does not delete booking history. The Event service no longer stores an event audit trail.
 
 Event `imageVersion` is included in the GraphQL model. `uploadEventImage(eventId,imageBase64)` is admin-only and forwards to Event; media bytes are read through the narrow public `GET /media/events/{eventId}` route, not GraphQL lists. Draft bytes remain private because Event returns 404 until publication. See [ADR-0002](../../docs/adr/0002-event-image-storage.md).
@@ -64,3 +66,9 @@ go vet ./...
 Change `graph/schema.graphqls` first, regenerate, implement resolvers, update frontend operations, and add contract tests in the same change. Never log tokens, cookies, profile preferences, payment fields, or GraphQL variables containing private data.
 
 Production must disable the explorer, use TLS, exact origins, edge rate limiting, persisted/allow-listed operations where appropriate, bounded pagination, query depth/complexity protection, upstream circuit-breaking, and multiple stateless replicas.
+
+## Request bounds and authorization
+
+The gateway applies a fixed GraphQL complexity limit of `250`, rejects POST request bodies above `GRAPHQL_MAX_QUERY_BYTES` (default `262144` bytes), and rejects selection nesting beyond `GRAPHQL_MAX_QUERY_DEPTH` (default `12`). Browser list arguments are clamped to 50 records before they are forwarded; owner services retain their own pagination and authorization checks.
+
+Gateway role checks are defense in depth only. Every service remains the source of truth for subject ownership, event scope, and current resource state. Tests must cover both a rejected gateway request and the equivalent rejected owner-service request for any protected operation.

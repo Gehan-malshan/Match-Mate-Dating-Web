@@ -1,0 +1,4 @@
+# Example only. Copy to ignored terraform.tfvars after selecting a region.
+aws_region   = "ap-south-1"
+project_name = "MatchMate"
+environment  = "staging"

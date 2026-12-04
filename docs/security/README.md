@@ -87,6 +87,8 @@ The Payment slice validates Account-issued ES256 tokens for member operations, f
 - Member feed endpoints validate Account-issued ES256 issuer/audience/expiry, derive ownership from `sub`, accept no caller-selected recipient, and return not found for absent or other-member item IDs.
 - Member DTOs expose only safe rendered template text, category, time, read state, and allow-listed application paths; provider references/errors and source payloads remain private.
 - The development sink logs no recipient destination or rendered message body and is rejected outside development/test.
+- Production SMTP refuses to start until a verified-sender attestation is present. Operators must complete provider-side domain/sender verification and the no-send STARTTLS/auth/sender-envelope preflight; code cannot truthfully claim external verification without provider evidence.
+- Members can change only their own configured email-category preferences; security verification/recovery messages bypass this path. Preferences store no destination. Terminal deliveries use audited delivery-ID-scoped owner-command replay, while safety-suppressed deliveries remain unreplayable.
 - Exact-origin CORS permits the member application in local development. Production edge rate limits and TLS remain deployment requirements.
 - Production email delivery requires an approved provider, credentials from a secret manager, authenticated constrained Account contact resolution, provider idempotency, timeout/rate controls, preference/legal-category policy, and sanitized provider errors.
 
@@ -153,6 +155,7 @@ The current per-process report limiter is defense-in-depth for local/single-repl
 - [ ] Threat model and data-flow/trust boundaries updated.
 - [ ] Authentication/session and authorization matrix tests pass.
 - [ ] APIs/events/logs/notifications contain no restricted fields.
+- [x] The GraphQL gateway bounds POST body size, selection depth, fixed complexity, and browser list pages; protected owner services still repeat subject and role checks.
 - [ ] Booking/payment idempotency and callback replay tests pass.
 - [ ] Match/block/restriction/reveal races pass.
 - [ ] Upload/input/XSS/injection/SSRF/rate-limit tests apply where relevant.
