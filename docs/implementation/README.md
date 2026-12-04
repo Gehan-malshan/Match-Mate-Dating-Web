@@ -322,6 +322,8 @@ Members receive the right event information, complete structured responses, and 
 
 AWS learning lab progress: the staging Terraform root has an S3 backend and an applied two-zone VPC module. Terraform state contains the 14 network resources, and a fresh plan reported no changes on 2026-12-04. No NAT gateway or EKS cluster exists in this root. Review [ADR-0009](../adr/0009-staging-network-lab.md) and approve the cost/egress design before adding private workloads. This lab does not determine the production orchestration platform.
 
+The staging ECR slice is applied: eight immutable AES-256 repositories, untagged-image retention, and a regional Basic scan-on-push filter. Formatting and validation pass; a read-only plan after application on 2026-12-04 shows no changes. See [ADR-0010](../adr/0010-staging-ecr-registry.md). Jenkins image publishing and deployment remain later work.
+
 ### Business outcome
 
 MatchMate can be operated safely, audited, recovered, and deployed predictably.
