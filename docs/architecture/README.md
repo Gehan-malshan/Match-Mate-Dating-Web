@@ -347,7 +347,7 @@ Local development uses Docker Compose. Production may begin on a managed contain
 
 The AWS staging learning lab has a two-zone VPC managed in Terraform: two public subnets with an internet-gateway route and two private subnets with only VPC-local routing. It was applied on 2026-12-04 and does not select EKS as the production deployment platform. Private workloads need an approved outbound-access design before deployment; see [ADR-0009](../adr/0009-staging-network-lab.md).
 
-The staging image registry is deployed through Terraform. It has one private ECR repository per Go service and GraphQL gateway image, immutable tags, AES-256 encryption, and untagged-image cleanup after 14 days. The shared regional registry scanning rule uses Basic scan on push only for `matchmate/staging/*`. This stores artifacts for later CI/CD and does not deploy workloads; see [ADR-0010](../adr/0010-staging-ecr-registry.md).
+The staging image registry is deployed through Terraform. It has one private ECR repository per Go service and GraphQL gateway image, immutable tags, AES-256 encryption, and untagged-image cleanup after 14 days. The shared regional registry scanning rule uses Basic scan on push only for `matchmate/staging/*`. The Jenkinsfile defines gated publication of all eight images after its test stages, with `sha-<commit>-b<build>` tags. It does not deploy workloads, and the first Jenkins push still requires verification; see [ADR-0010](../adr/0010-staging-ecr-registry.md) and the [publishing runbook](../runbooks/jenkins-ecr-publishing.md).
 
 ## 20. Scalability, recovery, and architecture evolution
 

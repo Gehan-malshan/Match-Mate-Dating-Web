@@ -12,6 +12,7 @@ coverage/
 *.tsbuildinfo
 playwright-report/
 test-results/
+ecr-images.txt
 .terraform/
 *.tfstate
 *.tfstate.*

@@ -4,7 +4,7 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
-        timeout(time: 40, unit: 'MINUTES')
+        timeout(time: 90, unit: 'MINUTES')
     }
 
     environment {
@@ -76,11 +76,74 @@ pipeline {
                 bat 'bun run test:e2e:event'
             }
         }
+
+        stage('Publish staging images to ECR') {
+            when {
+                expression {
+                    !env.CHANGE_ID && (
+                        env.BRANCH_NAME == 'main' ||
+                        env.GIT_BRANCH == 'origin/main' ||
+                        env.GIT_BRANCH == 'main'
+                    )
+                }
+            }
+            steps {
+                script {
+                    def services = [
+                        'account-service', 'event-service', 'booking-service',
+                        'payment-service', 'matchmaking-service',
+                        'notification-service', 'moderation-service',
+                        'graphql-gateway'
+                    ]
+                    def sha = bat(script: '@git rev-parse --short=12 HEAD', returnStdout: true).trim()
+                    if (!(sha ==~ /[0-9a-f]{12}/) || !(env.BUILD_NUMBER ==~ /[0-9]+/)) {
+                        error('Cannot create an immutable image tag from the commit and build number')
+                    }
+                    def tag = "sha-${sha}-b${env.BUILD_NUMBER}"
+                    def registry = null
+                    def images = []
+
+                    try {
+                        withCredentials([usernamePassword(
+                            credentialsId: 'matchmate-ecr-staging-push',
+                            usernameVariable: 'AWS_ACCESS_KEY_ID',
+                            passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                        )]) {
+                            def arn = bat(
+                                script: '@aws sts get-caller-identity --query Arn --output text',
+                                returnStdout: true
+                            ).trim()
+                            if (!arn.endsWith(':user/matchmate-jenkins-ecr-staging')) {
+                                error('ECR publishing requires the dedicated Jenkins IAM user')
+                            }
+                            def accountId = arn.split(':')[4]
+                            if (!(accountId ==~ /[0-9]{12}/)) {
+                                error('AWS returned an invalid account ID')
+                            }
+                            registry = "${accountId}.dkr.ecr.ap-south-1.amazonaws.com"
+                            bat "@aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin ${registry}"
+                        }
+
+                        for (def service in services) {
+                            def image = "${registry}/matchmate/staging/${service}:${tag}"
+                            bat "docker build --pull -t ${image} services\\${service}"
+                            bat "docker push ${image}"
+                            images.add(image)
+                        }
+                        writeFile file: 'ecr-images.txt', text: images.join('\n') + '\n'
+                    } finally {
+                        if (registry != null) {
+                            bat script: "docker logout ${registry}", returnStatus: true
+                        }
+                    }
+                }
+            }
+        }
     }
 
     post {
         always {
-            archiveArtifacts artifacts: 'test-results/**,playwright-report/**',
+            archiveArtifacts artifacts: 'test-results/**,playwright-report/**,ecr-images.txt',
                              allowEmptyArchive: true
             bat 'docker compose ps -a'
             bat 'docker compose down'

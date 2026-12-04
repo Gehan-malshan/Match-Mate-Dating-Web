@@ -9,6 +9,8 @@ Future repository templates, ownership rules, dependency automation, security co
 
 ## Planned CI/CD
 
+The root `Jenkinsfile` currently runs frontend, Go, and Event browser checks. On a trusted `main` build it then builds and pushes eight immutable staging images to ECR. It does not deploy workloads; see the [Jenkins publishing runbook](../docs/runbooks/jenkins-ecr-publishing.md). The workflow below is the broader target design.
+
 ```text
 Pull request -> always-running CI gate
  -> documentation/contracts

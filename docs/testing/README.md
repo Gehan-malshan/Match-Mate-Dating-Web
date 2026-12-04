@@ -318,7 +318,8 @@ PR -> repository/docs/contracts checks
 
 ### Main/release stage
 
-- Build each changed image once.
+- The Windows Jenkinsfile runs frontend checks, eight Go service test suites, and the Event browser journey before its staging ECR publishing stage. A failed earlier stage prevents publishing; non-main branches skip publishing. The first Jenkins execution with the dedicated credential and Docker/ECR connectivity still needs verification. See the [publishing runbook](../runbooks/jenkins-ecr-publishing.md).
+- Future optimization: build only changed images once; the current Jenkins stage builds all eight for each trusted main run.
 - Tag with immutable commit SHA.
 - Scan, generate SBOM, sign/attest, and publish.
 - Deploy same artifact to staging.
