@@ -1,5 +1,7 @@
 # MatchMate Testing and Quality Strategy
 
+The Event browser E2E uses `127.0.0.1` for both the Vite origin and GraphQL endpoint. Keep their hosts aligned so the local `SameSite=Lax` refresh cookie can restore the administrator session after route navigation. Inside Docker Compose, the Event Service obtains Account JWKS through `account-api`, not a Docker Desktop host alias; otherwise Linux CI rejects valid administrator tokens. Run `docker compose up --build -d` followed by `bun run test:e2e:event`; CI retains Playwright screenshots and traces for failed runs.
+
 Booking's PostgreSQL component suite must run with `BOOKING_TEST_DATABASE_URL` and migration 6. It covers last-seat contention, venue collection before check-in, idempotent retries, confirmed venue cancellation denial, online hold expiry, duplicate Payment facts, and capacity recovery. CI needs a real PostgreSQL service; unit tests alone do not prove allocation safety. Staff authorization and GraphQL/browser behavior require separate checks.
 
 Moderation release checks include a suspended password login and refresh yielding only `appeal` role, a GraphQL login that does not fetch `/users/me`, owner-scoped action list and appeal submission through the gateway, denial of ordinary member/admin routes, and normal access after appeal reversal. PostgreSQL component coverage verifies action application, reversal, and expiry.

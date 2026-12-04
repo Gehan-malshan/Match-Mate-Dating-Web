@@ -22,8 +22,8 @@ services:
     build: {context: ../../services/booking-service}
     environment:
       BOOKING_DATABASE_URL: postgres://matchmate:matchmate@postgres-booking:5432/matchmate_booking?sslmode=disable
-      BOOKING_EVENT_API_URL: http://host.docker.internal:8082/api/v1/events/{eventId}
-      ACCOUNT_JWKS_URL: http://host.docker.internal:8081/.well-known/jwks.json
+      BOOKING_EVENT_API_URL: http://event-api:8082/api/v1/events/{eventId}
+      ACCOUNT_JWKS_URL: http://account-api:8081/.well-known/jwks.json
       MODERATION_API_URL: http://moderation-api:8087
       MODERATION_SERVICE_TOKEN: ${MODERATION_SERVICE_TOKEN:-matchmate-local-safety-only}
     ports: ["8085:8085"]
@@ -45,7 +45,7 @@ services:
     environment:
       PAYMENT_DATABASE_URL: postgres://matchmate:matchmate@postgres-payment:5432/matchmate_payment?sslmode=disable
       PAYMENT_BOOKING_SNAPSHOT_URL: http://booking-api:8085/internal/v1/bookings/{bookingId}/payment-snapshot
-      ACCOUNT_JWKS_URL: http://host.docker.internal:8081/.well-known/jwks.json
+      ACCOUNT_JWKS_URL: http://account-api:8081/.well-known/jwks.json
       PAYHERE_ENVIRONMENT: sandbox
       PAYHERE_MERCHANT_ID: ${PAYHERE_MERCHANT_ID:-local-sandbox-test}
       PAYHERE_MERCHANT_SECRET: ${PAYHERE_MERCHANT_SECRET:-local-only-secret}
