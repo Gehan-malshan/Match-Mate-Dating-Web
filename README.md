@@ -25,6 +25,7 @@ This repository is a monorepo for one role-aware MatchMate website, a Go GraphQL
 - Payments: PayHere
 - Containers: Docker and Docker Compose
 - CI/CD: Jenkins for the current Windows test and staging image pipeline; GitHub Actions for repository checks and targeted browser tests
+- Cloud CI learning lab: one opt-in EC2 Jenkins controller is defined in Terraform but not deployed; see [ADR-0011](docs/adr/0011-staging-jenkins-controller.md) and the [Phase 1 runbook](docs/runbooks/jenkins-ec2-controller.md). The Windows Jenkins job remains active until a separate Linux-agent migration is verified.
 - Observability: OpenTelemetry with a suitable metrics, logs, and tracing backend
 
 ## Repository structure
@@ -57,7 +58,7 @@ Match-Mate-Dating-Web/
 |   |-- compose/                   Local multi-service environment
 |   |-- gateway/                   API gateway and edge configuration
 |   |-- kubernetes/                Future orchestration manifests
-|   `-- terraform/                 Future infrastructure-as-code
+|   `-- terraform/                 AWS staging network, registry, and opt-in Jenkins controller
 |-- docs/
 |   |-- architecture/              Architecture documents and diagrams
 |   |-- development/               VS Code and developer workstation setup

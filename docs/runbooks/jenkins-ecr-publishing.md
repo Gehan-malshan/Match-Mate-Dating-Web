@@ -1,14 +1,14 @@
 # Jenkins staging ECR publishing
 
-**Owner:** Infrastructure/DevOps. **Status:** first Jenkins push completed; a scan-compatible rebuild is pending verification. **Review:** after the next successful main build and whenever registry IAM or image names change.
+**Owner:** Infrastructure/DevOps. **Status:** trusted-main build #13 published and scanned eight images. **Review:** whenever registry IAM, image names, or publishing behavior changes.
 
-The first single-platform rebuild (Jenkins `main` #12, commit `572ba1e`) reached ECR and pushed Account, but Jenkins rejected the Groovy `JsonSlurperClassic` constructor while checking the remote manifest. The pipeline now parses Docker's manifest JSON with its existing PowerShell step. Build #12 is incomplete and its partial tag must not be deployed; a new build number will produce a new immutable tag.
+The first single-platform rebuild (Jenkins `main` #12, commit `572ba1e`) reached ECR and pushed Account, but Jenkins rejected the Groovy `JsonSlurperClassic` constructor while checking the remote manifest. The pipeline now parses Docker's manifest JSON with its existing PowerShell step. Build #12 is incomplete and its partial tag must not be deployed. Build #13 at commit `dcb04a7` succeeded: its archived `ecr-images.txt` lists all eight `sha-dcb04a75f3a8-b13` images, its per-image remote-manifest checks passed, and ECR Basic scanning completed for each tagged image with zero reported findings. This is scanner evidence only, not deployment approval.
 
 ## Purpose and scope
 
 After frontend checks, Go tests, and the Event browser journey pass, the Windows Jenkins pipeline builds the eight service Dockerfiles and pushes one immutable image per `matchmate/staging/<service>` ECR repository in `ap-south-1`. It writes the pushed image references to the archived `ecr-images.txt` build artifact. This stage does not deploy or promote images.
 
-The first published tag was an OCI image index because Docker's default provenance attestation added an extra manifest. ECR Basic Scanning reported `UnsupportedImageTypeException` for the tagged index. A scan started on one untagged child digest, but that does not establish that the runnable application image was scanned. The pipeline now exports a single `linux/amd64` image with default provenance and SBOM attestations disabled, checks its local platform, and then pushes it. This is a staging scanner compatibility workaround: provenance and SBOM evidence must be generated and stored separately before a production release. The new output has not yet been proven in ECR.
+The first published tag was an OCI image index because Docker's default provenance attestation added an extra manifest. ECR Basic Scanning reported `UnsupportedImageTypeException` for the tagged index. A scan started on one untagged child digest, but that does not establish that the runnable application image was scanned. The pipeline now exports a single `linux/amd64` image with default provenance and SBOM attestations disabled, checks its local platform, and then pushes it. This is a staging scanner compatibility workaround: provenance and SBOM evidence must be generated and stored separately before a production release. Build #13 verified the new output in ECR; application dependency scanning and deployment verification remain separate work.
 
 ## Required setup
 
