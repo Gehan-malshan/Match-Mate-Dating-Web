@@ -10,6 +10,8 @@ The controller initiated SSH to the agent's private address. The agent ED25519 h
 
 The agent has Java 21, Docker/Compose, Go 1.26.0, Bun 1.3.14, and Node.js 24.21.0. The Node archive was checked against Node's official `SHASUMS256.txt`; Vitest failed with `z.object` undefined without Node, and the isolated registration test passed once Node was installed. Docker group membership gives the agent process root-equivalent host access; run only reviewed, trusted pipeline code. `Jenkinsfile.linux` is a separate validation-only pipeline with no ECR credential or publishing stage. Its end-to-end build result and resource measurements must be recorded before calling the pipeline migration complete.
 
+The first full Compose attempt ran many Go image builds concurrently and pushed load well above the `t3.small`'s 2 CPUs. The Linux pipeline now sets `COMPOSE_PARALLEL_LIMIT=2` to bound service build/start parallelism. This is a resource control, not evidence of a successful browser run; monitor disk, memory/swap, CPU credits, and elapsed time.
+
 ## Before enabling
 
 1. In AWS Billing, verify the current Free Plan credit balance and expiration. Budget for **two** instances when controller and agent are running, two encrypted EBS volumes, public IPv4 addresses, snapshots, and traffic. [AWS Free Tier EC2 guidance](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html) lists eligible instance and volume types; it does not guarantee this design costs nothing.

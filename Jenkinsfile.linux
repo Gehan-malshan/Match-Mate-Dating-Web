@@ -14,6 +14,7 @@ pipeline {
         GOMAXPROCS = '2'
         GOFLAGS = '-p=1'
         COMPOSE_PROJECT_NAME = 'matchmate-ci'
+        COMPOSE_PARALLEL_LIMIT = '2'
     }
 
     stages {
