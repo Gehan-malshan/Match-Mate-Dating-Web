@@ -13,7 +13,7 @@ MatchMate's Jenkins job currently runs on a local Windows installation and publi
 
 ## Decision
 
-Define one opt-in `t3.small` Ubuntu 24.04 amd64 Jenkins **controller** in the staging Terraform root. Use a reviewed, pinned AMI ID, the first existing public subnet, an explicitly assigned public IPv4 address, encrypted 30 GiB gp3 root volume, IMDSv2, and a security group with no ingress and outbound TCP 80/443 only. Grant the instance role only `AmazonSSMManagedInstanceCore`. Use Session Manager for shell and local UI port forwarding. Do not give the controller ECR push credentials or run MatchMate builds on it. The module is disabled by default, so ordinary staging plans do not create recurring EC2 usage.
+Define one opt-in `t3.small` Ubuntu 24.04 amd64 Jenkins **controller** in the staging Terraform root. Use a reviewed, pinned AMI ID, the first existing public subnet, an explicitly assigned public IPv4 address, encrypted 30 GiB gp3 root volume, IMDSv2, T3 `standard` CPU credit mode, and a security group with no ingress and outbound TCP 80/443 only. Grant the instance role only `AmazonSSMManagedInstanceCore`. Use Session Manager for shell and local UI port forwarding. Do not give the controller ECR push credentials or run MatchMate builds on it. The module is disabled by default, so ordinary staging plans do not create recurring EC2 usage.
 
 A later change may add a separate build agent and port the pipeline to Linux. It must design agent connection, Docker privileges, least-privilege ECR push identity, backup, and cost before use. Terraform manages infrastructure; Jenkins is installed through the runbook in this phase. No Jenkins workload or service deployment is included.
 
