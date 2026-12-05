@@ -14,3 +14,15 @@ variable "environment" {
   type        = string
   default     = "staging"
 }
+
+variable "enable_jenkins_controller" {
+  description = "Explicitly opt in to the Phase 1 EC2 controller and its ongoing resource usage."
+  type        = bool
+  default     = false
+}
+
+variable "jenkins_controller_ami_id" {
+  description = "Reviewed Ubuntu 24.04 amd64 EBS AMI ID in ap-south-1; set in ignored terraform.tfvars."
+  type        = string
+  default     = ""
+}
