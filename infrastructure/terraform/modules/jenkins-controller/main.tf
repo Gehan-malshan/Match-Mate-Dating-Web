@@ -57,8 +57,7 @@ resource "aws_security_group" "controller" {
   description = "Jenkins controller: no inbound traffic; outbound package and SSM access"
   vpc_id      = var.vpc_id
 
-  # No SSH or public Jenkins UI. Use Session Manager for shell and UI port forwarding.
-  ingress = []
+  # No inbound rules. The controller initiates SSH to the agent.
 
   egress {
     description = "HTTPS for SSM, package repositories, and Jenkins updates"
@@ -74,6 +73,18 @@ resource "aws_security_group" "controller" {
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  dynamic "egress" {
+    for_each = var.agent_security_group_id == null ? [] : [var.agent_security_group_id]
+
+    content {
+      description     = "Private SSH to Jenkins build agent"
+      from_port       = 22
+      to_port         = 22
+      protocol        = "tcp"
+      security_groups = [egress.value]
+    }
   }
 
   tags = {

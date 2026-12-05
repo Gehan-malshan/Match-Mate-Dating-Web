@@ -1,0 +1,120 @@
+data "aws_caller_identity" "current" {}
+
+data "aws_ami" "ubuntu" {
+  owners = ["099720109477"]
+
+  filter {
+    name   = "image-id"
+    values = [var.ami_id]
+  }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
+  }
+
+  filter {
+    name   = "root-device-type"
+    values = ["ebs"]
+  }
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
+  }
+}
+
+data "aws_iam_policy_document" "ec2_assume_role" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "agent" {
+  name               = "${var.name}-role"
+  assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
+}
+
+resource "aws_iam_role_policy_attachment" "ssm" {
+  role       = aws_iam_role.agent.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_instance_profile" "agent" {
+  name = "${var.name}-profile"
+  role = aws_iam_role.agent.name
+}
+
+resource "aws_security_group" "agent" {
+  name_prefix = "${var.name}-"
+  description = "Jenkins build agent: private SSH from controller only"
+  vpc_id      = var.vpc_id
+
+  # Ingress is managed as a separate SG-scoped rule in the staging root.
+
+  egress {
+    description = "HTTPS for SSM, GitHub, packages, and future ECR access"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    description = "HTTP for Ubuntu package mirrors"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "${var.name}-sg"
+  }
+}
+
+resource "aws_instance" "agent" {
+  ami                                  = data.aws_ami.ubuntu.id
+  instance_type                        = var.instance_type
+  subnet_id                            = var.public_subnet_id
+  vpc_security_group_ids               = [aws_security_group.agent.id]
+  iam_instance_profile                 = aws_iam_instance_profile.agent.name
+  associate_public_ip_address          = true
+  instance_initiated_shutdown_behavior = "stop"
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+    instance_metadata_tags      = "disabled"
+  }
+
+  credit_specification {
+    cpu_credits = "standard"
+  }
+
+  root_block_device {
+    volume_type           = "gp3"
+    volume_size           = var.root_volume_gib
+    encrypted             = true
+    delete_on_termination = true
+  }
+
+  lifecycle {
+    precondition {
+      condition     = !endswith(data.aws_caller_identity.current.arn, ":root")
+      error_message = "Do not plan or create the Jenkins agent with the AWS account root identity."
+    }
+  }
+
+  tags = {
+    Name = var.name
+  }
+
+  depends_on = [aws_iam_role_policy_attachment.ssm]
+}

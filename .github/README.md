@@ -9,7 +9,7 @@ Future repository templates, ownership rules, dependency automation, security co
 
 ## Planned CI/CD
 
-The root `Jenkinsfile` currently runs frontend, Go, and Event browser checks on Windows. On a trusted `main` build it then builds and pushes eight immutable staging images to ECR. Build #13 published and scanned eight images. It does not deploy workloads; see the [Jenkins publishing runbook](../docs/runbooks/jenkins-ecr-publishing.md). An opt-in EC2 Jenkins controller is defined but not applied; a separate Linux agent and pipeline migration are required before moving this job. See the [controller runbook](../docs/runbooks/jenkins-ec2-controller.md). The workflow below is the broader target design.
+The root `Jenkinsfile` currently runs frontend, Go, and Event browser checks on Windows. On a trusted `main` build it then builds and pushes eight immutable staging images to ECR. Build #13 published and scanned eight images. It does not deploy workloads; see the [Jenkins publishing runbook](../docs/runbooks/jenkins-ecr-publishing.md). The EC2 Jenkins controller has zero executors and a verified application restore drill. Its separate Linux agent is deployed and online with one executor. `Jenkinsfile.linux` is a validation-only migration job; it has no ECR credentials or publishing stage. The Windows job remains active until a Linux validation build passes and a later trusted ECR stage with a scoped role is separately verified. See the [agent runbook](../docs/runbooks/jenkins-ec2-agent.md). The workflow below is the broader target design.
 
 ```text
 Pull request -> always-running CI gate

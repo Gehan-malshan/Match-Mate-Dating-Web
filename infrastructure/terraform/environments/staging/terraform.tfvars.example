@@ -6,3 +6,9 @@ environment  = "staging"
 # Phase 1 Jenkins controller is disabled until the AMI, cost, and plan are reviewed.
 # enable_jenkins_controller = true
 # jenkins_controller_ami_id = "ami-REPLACE_WITH_REVIEWED_UBUNTU_24_04_AMD64_ID"
+
+# Phase 2 agent is also disabled by default. Enabling it requires the controller,
+# an eligible AMI, available credits, and a reviewed plan. A t3.small agent is
+# for bounded learning runs only; benchmark the full pipeline before migration.
+# enable_jenkins_agent = true
+# jenkins_agent_ami_id = "ami-REPLACE_WITH_REVIEWED_UBUNTU_24_04_AMD64_ID"

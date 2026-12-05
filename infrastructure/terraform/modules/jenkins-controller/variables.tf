@@ -13,6 +13,12 @@ variable "public_subnet_id" {
   type        = string
 }
 
+variable "agent_security_group_id" {
+  description = "Optional build-agent security group allowed as a private SSH egress destination."
+  type        = string
+  default     = null
+}
+
 variable "ami_id" {
   description = "Reviewed Ubuntu 24.04 amd64 EBS AMI ID for the deployment region. Pin this in ignored terraform.tfvars."
   type        = string

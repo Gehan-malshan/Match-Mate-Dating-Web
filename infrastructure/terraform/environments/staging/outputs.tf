@@ -22,3 +22,8 @@ output "jenkins_controller_instance_id" {
   description = "Instance ID for SSM access, or null while the controller is disabled."
   value       = try(module.jenkins_controller[0].instance_id, null)
 }
+
+output "jenkins_agent_instance_id" {
+  description = "Agent instance ID for Session Manager access, or null while disabled."
+  value       = try(module.jenkins_agent[0].instance_id, null)
+}

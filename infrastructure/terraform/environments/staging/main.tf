@@ -38,8 +38,34 @@ module "jenkins_controller" {
   count  = var.enable_jenkins_controller ? 1 : 0
   source = "../../modules/jenkins-controller"
 
-  name             = "matchmate-staging-jenkins-controller"
+  name                    = "matchmate-staging-jenkins-controller"
+  vpc_id                  = module.network.vpc_id
+  public_subnet_id        = module.network.public_subnet_ids[0]
+  ami_id                  = var.jenkins_controller_ami_id
+  agent_security_group_id = try(module.jenkins_agent[0].security_group_id, null)
+}
+
+# Off by default: a second EC2 instance, EBS volume, and public IPv4 consume
+# additional Free Plan credits. The agent needs the controller to be enabled.
+module "jenkins_agent" {
+  count  = var.enable_jenkins_agent ? 1 : 0
+  source = "../../modules/jenkins-agent"
+
+  name             = "matchmate-staging-jenkins-agent"
   vpc_id           = module.network.vpc_id
   public_subnet_id = module.network.public_subnet_ids[0]
-  ami_id           = var.jenkins_controller_ami_id
+  ami_id           = var.jenkins_agent_ami_id
+}
+
+# The controller initiates SSH to the agent's private address. There is no
+# public SSH rule and no Jenkins port 8080 ingress on the controller.
+resource "aws_vpc_security_group_ingress_rule" "jenkins_controller_to_agent" {
+  count = var.enable_jenkins_agent ? 1 : 0
+
+  security_group_id            = module.jenkins_agent[0].security_group_id
+  referenced_security_group_id = module.jenkins_controller[0].security_group_id
+  ip_protocol                  = "tcp"
+  from_port                    = 22
+  to_port                      = 22
+  description                  = "Private SSH from Jenkins controller only"
 }

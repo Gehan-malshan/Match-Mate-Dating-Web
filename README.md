@@ -25,7 +25,7 @@ This repository is a monorepo for one role-aware MatchMate website, a Go GraphQL
 - Payments: PayHere
 - Containers: Docker and Docker Compose
 - CI/CD: Jenkins for the current Windows test and staging image pipeline; GitHub Actions for repository checks and targeted browser tests
-- Cloud CI learning lab: one opt-in EC2 Jenkins controller is defined in Terraform but not deployed; see [ADR-0011](docs/adr/0011-staging-jenkins-controller.md) and the [Phase 1 runbook](docs/runbooks/jenkins-ec2-controller.md). The Windows Jenkins job remains active until a separate Linux-agent migration is verified.
+- Cloud CI learning lab: the EC2 Jenkins controller is deployed with zero build executors and a verified application restore drill. A separate `t3.small` Linux agent is deployed and connected through private SSH, with one executor and label `linux-amd64-docker`. The new `Jenkinsfile.linux` validates on that agent without ECR publishing; the Windows `Jenkinsfile` remains the active publisher until the Linux run is proven. See [ADR-0011](docs/adr/0011-staging-jenkins-controller.md), [ADR-0012](docs/adr/0012-staging-jenkins-agent.md), and the [agent runbook](docs/runbooks/jenkins-ec2-agent.md).
 - Observability: OpenTelemetry with a suitable metrics, logs, and tracing backend
 
 ## Repository structure
