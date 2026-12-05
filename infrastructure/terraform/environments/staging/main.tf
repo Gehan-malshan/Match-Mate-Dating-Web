@@ -31,3 +31,15 @@ module "registry" {
     "graphql-gateway",
   ])
 }
+
+# Off by default: setting up the controller consumes EC2, EBS, and public IPv4
+# credits. Supply a reviewed AMI ID and explicitly enable it for a plan/apply.
+module "jenkins_controller" {
+  count  = var.enable_jenkins_controller ? 1 : 0
+  source = "../../modules/jenkins-controller"
+
+  name             = "matchmate-staging-jenkins-controller"
+  vpc_id           = module.network.vpc_id
+  public_subnet_id = module.network.public_subnet_ids[0]
+  ami_id           = var.jenkins_controller_ami_id
+}

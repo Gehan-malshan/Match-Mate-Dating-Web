@@ -4,15 +4,18 @@ This is the Phase 2 Terraform scaffold with an S3 remote backend, a deployed two
 
 ```text
 bootstrap/              Notes for the existing remote state bucket
-modules/network/        Applied two-zone VPC and subnet module
-modules/registry/       Applied ECR repositories and lifecycle policies
-modules/eks/            Future temporary EKS lab module
-environments/staging/   Staging inputs, provider, and eventual module calls
+modules/network/             Applied two-zone VPC and subnet module
+modules/registry/            Applied ECR repositories and lifecycle policies
+modules/jenkins-controller/  Opt-in single EC2 controller for the Free Plan lab
+modules/eks/                 Future temporary EKS lab module
+environments/staging/        Staging inputs, provider, and module calls
 ```
 
 The staging backend uses bucket `matchmate-tfstate-gehan-matchmate` in `ap-south-1`, with S3 lockfiles. The bucket was created outside this Terraform root and verified to have versioning, blocked public access, and SSE-S3 encryption. The network module owns a VPC, four subnets, internet gateway, and route tables without NAT or EKS; see [its README](modules/network/README.md) and [ADR-0009](../../docs/adr/0009-staging-network-lab.md). Review each future plan and cost before `apply`.
 
 The applied [registry module](modules/registry/README.md) owns eight private ECR repositories with immutable tags and an untagged-image lifecycle policy. The staging root also owns Basic scan on push for `matchmate/staging/*` at the AWS account-and-region registry level. See [ADR-0010](../../docs/adr/0010-staging-ecr-registry.md). No images have been pushed by this Terraform configuration.
+
+The [Jenkins controller module](modules/jenkins-controller/README.md) is **disabled by default** and has not been applied. Enabling it requires a reviewed Ubuntu AMI ID in ignored `terraform.tfvars`, a non-root AWS identity, a Free Plan credit/cost review, and a plan showing only the intended additions. It defines one `t3.small` controller with no inbound rules and SSM access; no build agent or ECR push authority is created. See [ADR-0011](../../docs/adr/0011-staging-jenkins-controller.md) and the [Phase 1 runbook](../../docs/runbooks/jenkins-ec2-controller.md).
 
 As of 2026-12-04, formatting and validation pass. A read-only staging plan after application shows **no changes**. AWS reports eight immutable AES-256 repositories and the intended Basic scan-on-push filter. Review future plans before applying changes.
 
@@ -28,5 +31,5 @@ terraform -chdir=infrastructure/terraform/environments/staging validate
 
 `terraform init` verifies remote backend access and downloads the pinned provider; it does not create application resources. It writes a provider lock file to `environments/staging/.terraform.lock.hcl`; commit that file after reviewing it. Terraform's `.terraform` cache and state/plan/tfvars files are ignored. Copy `terraform.tfvars.example` to an ignored `terraform.tfvars` when preparing a plan and confirm `aws_region = "ap-south-1"`. Use an AWS CLI profile or short-lived credentials outside the repository; do not put access keys, account IDs, or secrets in `.tf` or `.tfvars` files.
 
-The AWS profile needs S3 access for backend initialization and relevant AWS permissions for plans and changes. The applied network state is stored in S3; do not commit local state, plan files, or credentials. Use `terraform plan -detailed-exitcode` to detect drift. Do not run `destroy` while any dependent resource or workload exists.
+The AWS profile needs S3 access for backend initialization and relevant AWS permissions for plans and changes. The profile must resolve to a scoped IAM user or role, never the root identity. The applied network state is stored in S3; do not commit local state, plan files, or credentials. Use `terraform plan -detailed-exitcode` to detect drift. Do not run `destroy` while any dependent resource or workload exists.
 
