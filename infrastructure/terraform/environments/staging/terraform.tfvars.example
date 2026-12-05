@@ -2,3 +2,7 @@
 aws_region   = "ap-south-1"
 project_name = "MatchMate"
 environment  = "staging"
+
+# Phase 1 Jenkins controller is disabled until the AMI, cost, and plan are reviewed.
+# enable_jenkins_controller = true
+# jenkins_controller_ami_id = "ami-REPLACE_WITH_REVIEWED_UBUNTU_24_04_AMD64_ID"
