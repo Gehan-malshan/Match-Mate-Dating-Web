@@ -1,7 +1,7 @@
 // Validation-only Linux migration job. The Windows Jenkinsfile remains the
 // trusted main publisher until a separately reviewed ECR role/stage is proven.
 pipeline {
-    agent { label 'linux-amd64-docker' }
+    agent { label 'matchmate-local-agent && linux-amd64-docker' }
 
     options {
         timestamps()

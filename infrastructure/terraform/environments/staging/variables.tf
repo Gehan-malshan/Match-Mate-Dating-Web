@@ -27,6 +27,12 @@ variable "jenkins_controller_ami_id" {
   default     = ""
 }
 
+variable "jenkins_controller_instance_type" {
+  description = "Reviewed EC2 size for the staging Jenkins controller; select m7i-flex.large for the single-host lab."
+  type        = string
+  default     = "t3.small"
+}
+
 variable "enable_jenkins_agent" {
   description = "Explicitly opt in to a separate staging build agent and its EC2/EBS/public IPv4 usage. Requires the controller."
   type        = bool

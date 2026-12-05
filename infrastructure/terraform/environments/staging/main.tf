@@ -42,6 +42,7 @@ module "jenkins_controller" {
   vpc_id                  = module.network.vpc_id
   public_subnet_id        = module.network.public_subnet_ids[0]
   ami_id                  = var.jenkins_controller_ami_id
+  instance_type           = var.jenkins_controller_instance_type
   agent_security_group_id = try(module.jenkins_agent[0].security_group_id, null)
 }
 

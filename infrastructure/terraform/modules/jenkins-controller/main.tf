@@ -108,10 +108,12 @@ resource "aws_instance" "controller" {
     instance_metadata_tags      = "disabled"
   }
 
-  # T3 defaults to unlimited, which can charge for sustained surplus CPU.
-  # Standard mode bounds this small controller's compute cost.
-  credit_specification {
-    cpu_credits = "standard"
+  # CPU credits apply to T3 only; M7i-flex does not use this EC2 setting.
+  dynamic "credit_specification" {
+    for_each = startswith(var.instance_type, "t3.") ? [1] : []
+    content {
+      cpu_credits = "standard"
+    }
   }
 
   root_block_device {
