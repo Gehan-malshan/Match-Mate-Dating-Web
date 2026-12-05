@@ -1,6 +1,6 @@
 # ADR-0012: Optional separate Jenkins build agent for the staging lab
 
-- **Status:** Accepted and deployed in staging; validation run and ECR migration pending
+- **Status:** Accepted and deployed in staging; Linux validation passed, ECR migration pending
 - **Date:** 2026-12-05
 - **Owners:** Infrastructure/DevOps and CI
 - **Related change:** Phase 2 cloud Jenkins agent definition
@@ -15,7 +15,7 @@ The staging Jenkins controller has zero executors and no ECR push authority. The
 
 Define a separate, default-off `t3.small` Ubuntu 24.04 amd64 agent module in the staging Terraform root. Pin a Canonical AMI, encrypt a 30 GiB gp3 root disk, require IMDSv2, use T3 `standard` CPU credits, and permit SSM management. Explicitly assign a public IPv4 address for outbound access, but allow **only private TCP 22 from the controller security group** into the agent. Allow matching TCP 22 egress from the controller **only to the agent security group**. Keep controller port 8080 and public SSH closed. No EC2 SSH key pair is assigned at launch. The agent's role grants only SSM access; ECR push permission and Jenkins registration are out of scope for this definition.
 
-The future connection uses Jenkins' SSH agent launcher from the controller to the agent's private address. Configure `sshd` and a restricted account through Session Manager, store the private key in scoped Jenkins Credentials, and verify the agent host key before connection. A Linux-compatible, capacity-tested pipeline and narrowly scoped ECR role must precede migration. Keep the Windows job as the publisher until equivalent tests and all eight immutable pushes are verified.
+Jenkins' SSH agent launcher connects from the controller to the agent's private address. `sshd` and a restricted account were configured through Session Manager, the private key was stored in scoped Jenkins Credentials, and the agent host key was verified before connection. The separate Linux validation pipeline passed on the agent. A narrowly scoped ECR role and trusted publishing stage must precede publishing migration. Keep the Windows job as the publisher until all eight immutable pushes are verified on Linux.
 
 ## Alternatives considered
 
@@ -27,10 +27,10 @@ The future connection uses Jenkins' SSH agent launcher from the controller to th
 
 ## Consequences and verification
 
-The default-off source setting does not create an agent in another environment. Staging explicitly opted in and now has a second EC2 instance, EBS volume, public IPv4 usage, private agent SSH ingress, and a scoped controller egress rule. Stopping compute does not remove EBS or other continuing usage. `t3.small` is a learning-lab cap, **not** evidence that the complete pipeline fits. The reviewed staging plan added 6 resources, changed the existing controller security group in place, and destroyed none. Benchmark memory, disk, CPU credits, and job duration before migration. Disable the agent only after preserving any needed workspace evidence and reviewing the destruction plan.
+The default-off source setting does not create an agent in another environment. Staging explicitly opted in and now has a second EC2 instance, EBS volume, public IPv4 usage, private agent SSH ingress, and a scoped controller egress rule. Stopping compute does not remove EBS or other continuing usage. The reviewed staging plan added 6 resources, changed the existing controller security group in place, and destroyed none. Validation build #5 succeeded in 103 seconds on the `t3.small`; the first uncached full-stack build was much slower and its browser login exceeded the gateway timeout under load. The proven Event job runs the gateway dependency graph only; this is evidence for that validation workload, not the later ECR publisher. Continue measuring CPU credits and disk before migration. Disable the agent only after preserving any needed workspace evidence and reviewing the destruction plan.
 
 ## Open questions
 
-- **CI owner:** approve restricted SSH account/key provisioning, host-key verification, Linux tool installation, Jenkins node registration, and pipeline portability.
-- **Infrastructure owner:** verify remaining Free Plan credits, public IPv4/EBS usage, and whether `t3.small` can run a bounded test; select a larger reviewed design if it cannot.
+- **CI owner:** define the Linux image-publishing stage and its complete verification before retiring the Windows publisher.
+- **Infrastructure owner:** monitor remaining Free Plan credits, public IPv4/EBS usage, CPU credits, and resource fit of future publishing builds.
 - **Security owner:** define the agent's repository-scoped ECR push policy before publishing moves from Windows.
