@@ -318,7 +318,7 @@ PR -> repository/docs/contracts checks
 
 ### Main/release stage
 
-- The Windows Jenkinsfile runs frontend checks, eight Go service test suites, and the Event browser journey before its staging ECR publishing stage. A failed earlier stage prevents publishing; non-main branches skip publishing. The first Jenkins execution with the dedicated credential and Docker/ECR connectivity still needs verification. See the [publishing runbook](../runbooks/jenkins-ecr-publishing.md).
+- The Windows Jenkinsfile runs frontend checks, eight Go service test suites, and the Event browser journey before its staging ECR publishing stage. A failed earlier stage prevents publishing; non-main branches skip publishing. The first push succeeded, but ECR Basic Scanning could not scan the tagged OCI index. The publisher now exports one `linux/amd64` image manifest per tag. Verify the next build's tag shows **Image**, scan completes, and the eight image references match the archived manifest. See the [publishing runbook](../runbooks/jenkins-ecr-publishing.md).
 - Future optimization: build only changed images once; the current Jenkins stage builds all eight for each trusted main run.
 - Tag with immutable commit SHA.
 - Scan, generate SBOM, sign/attest, and publish.

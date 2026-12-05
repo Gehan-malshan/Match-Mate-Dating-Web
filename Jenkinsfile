@@ -126,8 +126,29 @@ pipeline {
 
                         for (def service in services) {
                             def image = "${registry}/matchmate/staging/${service}:${tag}"
-                            bat "docker build --pull -t ${image} services\\${service}"
+                            // ECR Basic Scanning cannot scan the OCI index created by default attestations.
+                            // The Docker exporter writes one runnable linux/amd64 image manifest.
+                            bat "docker buildx build --pull --platform linux/amd64 --provenance=false --sbom=false --output type=docker -t ${image} services\\${service}"
+                            def platform = bat(
+                                script: "@docker image inspect --format={{.Os}}/{{.Architecture}} ${image}",
+                                returnStdout: true
+                            ).trim()
+                            if (platform != 'linux/amd64') {
+                                error("Unexpected image platform for ${service}: ${platform}")
+                            }
                             bat "docker push ${image}"
+                            def manifestJson = bat(
+                                script: "@docker buildx imagetools inspect --raw ${image}",
+                                returnStdout: true
+                            ).trim()
+                            def mediaType = new groovy.json.JsonSlurperClassic()
+                                .parseText(manifestJson).mediaType
+                            if (!(mediaType in [
+                                'application/vnd.docker.distribution.manifest.v2+json',
+                                'application/vnd.oci.image.manifest.v1+json'
+                            ])) {
+                                error("ECR tag for ${service} is not a single image manifest: ${mediaType}")
+                            }
                             images.add(image)
                         }
                         writeFile file: 'ecr-images.txt', text: images.join('\n') + '\n'
