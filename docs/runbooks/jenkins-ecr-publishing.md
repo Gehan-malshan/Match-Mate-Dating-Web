@@ -1,10 +1,12 @@
 # Jenkins staging ECR publishing
 
-**Owner:** Infrastructure/DevOps. **Status:** Jenkinsfile stage added; first live push not yet verified. **Review:** after the first successful main build and whenever registry IAM or image names change.
+**Owner:** Infrastructure/DevOps. **Status:** first Jenkins push completed; a scan-compatible rebuild is pending verification. **Review:** after the next successful main build and whenever registry IAM or image names change.
 
 ## Purpose and scope
 
 After frontend checks, Go tests, and the Event browser journey pass, the Windows Jenkins pipeline builds the eight service Dockerfiles and pushes one immutable image per `matchmate/staging/<service>` ECR repository in `ap-south-1`. It writes the pushed image references to the archived `ecr-images.txt` build artifact. This stage does not deploy or promote images.
+
+The first published tag was an OCI image index because Docker's default provenance attestation added an extra manifest. ECR Basic Scanning reported `UnsupportedImageTypeException` for the tagged index, although an untagged child image scanned. The pipeline now exports a single `linux/amd64` image with default provenance and SBOM attestations disabled, checks its local platform, and then pushes it. This is a staging scanner compatibility workaround: provenance and SBOM evidence must be generated and stored separately before a production release. The new output has not yet been proven in ECR.
 
 ## Required setup
 
@@ -17,7 +19,7 @@ After frontend checks, Go tests, and the Event browser journey pass, the Windows
 ## First run and verification
 
 1. Run a trusted `main` build. Confirm all earlier test stages pass before `Publish staging images to ECR` starts. A non-main build should show that stage as skipped.
-2. In the publishing log, confirm the AWS identity check, ECR login, eight `docker build` and `docker push` commands, and Docker logout. The stage uses a unique `sha-<12-character-commit>-b<build-number>` tag; it does not publish `latest`.
+2. In the publishing log, confirm the AWS identity check, ECR login, eight single-platform `docker buildx build` and `docker push` commands, the remote manifest-type check after each push, and Docker logout. The stage rejects a remote index and uses a unique `sha-<12-character-commit>-b<build-number>` tag; it does not publish `latest`.
 3. Download the build's `ecr-images.txt` artifact. It should list exactly eight image references, one per service, all with the same tag and staging registry/account. If the stage fails partway through, this manifest is absent and the build must be treated as incomplete.
 4. Using an independently authorized read-only AWS identity, check a repository and scan status, for example:
 
@@ -25,13 +27,15 @@ After frontend checks, Go tests, and the Event browser journey pass, the Windows
    aws ecr describe-images --repository-name matchmate/staging/account-service --region ap-south-1 --query 'imageDetails[].{tags:imageTags,digest:imageDigest}' --output table --profile YOUR_READ_ONLY_PROFILE
    ```
 
-   Repeat for all eight repositories or compare with the archived manifest. Review scan findings before any later deployment. Do not infer image safety from a successful push alone.
+   Repeat for all eight repositories or compare with the archived manifest. For the new tag, ECR should show **Type: Image**, not **Type: Image Index**. Open each tagged image's scan findings and check for a completed scan and severity counts. Basic scanning checks operating-system packages only; dependency/application scanning remains separate. Review findings before any later deployment. Do not infer image safety from a successful push alone.
 
 ## Failure and recovery
 
 - **Credential or identity error:** Check the Jenkins credential ID, scope, IAM principal, and access-key state. Do not substitute a root or Terraform administrator profile.
 - **Docker unavailable:** Check Docker Desktop/Linux engine access from the Jenkins service account, disk capacity, and the agent's PATH.
 - **Repository or region error:** Compare `matchmate/staging/<service>` names and `ap-south-1` with the Terraform registry root. Avoid creating repositories manually to hide drift.
+- **Tagged image is an Image Index / `UnsupportedImageTypeException`:** Confirm Jenkins used the updated `docker buildx build --platform linux/amd64 --provenance=false --sbom=false --output type=docker` command. A successful push alone does not prove the tag is scannable. Build a new immutable tag; do not attempt to overwrite the old one.
+- **`LimitExceededException` while starting a scan:** ECR Basic Scanning permits one scan per image in 24 hours, including scan on push. View the existing findings rather than repeatedly selecting **Scan**. A newly pushed image gets its own automatic scan under the staging registry rule.
 - **Partial push:** The build fails and no deployment runs. Some images with that build's tag may already exist. Rerun as a new Jenkins build to obtain a new immutable tag, then verify all eight image digests and its manifest. Do not force-delete existing tags or change repository mutability. Account for orphaned tagged images in the later retention policy.
 - **Rollback:** Revert the Jenkinsfile stage through a reviewed change or disable the trusted publishing job. Published images remain in ECR for investigation and future rollback; deleting them is a separate reviewed operation. Application rollback is not part of this stage.
 
