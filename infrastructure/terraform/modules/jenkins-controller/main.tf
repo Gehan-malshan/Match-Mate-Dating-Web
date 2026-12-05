@@ -97,6 +97,12 @@ resource "aws_instance" "controller" {
     instance_metadata_tags      = "disabled"
   }
 
+  # T3 defaults to unlimited, which can charge for sustained surplus CPU.
+  # Standard mode bounds this small controller's compute cost.
+  credit_specification {
+    cpu_credits = "standard"
+  }
+
   root_block_device {
     volume_type           = "gp3"
     volume_size           = var.root_volume_gib
