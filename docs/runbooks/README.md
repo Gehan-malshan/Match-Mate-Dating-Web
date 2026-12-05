@@ -13,6 +13,7 @@ Implemented initial runbooks:
 - [`jenkins-ecr-publishing.md`](jenkins-ecr-publishing.md) — configure the trusted main Jenkins job, publish immutable staging images, verify ECR, and recover from a partial push.
 - [`jenkins-ec2-controller.md`](jenkins-ec2-controller.md) — operate the deployed staging EC2 controller, connect privately through SSM, and review encrypted backup and application restore evidence.
 - [`jenkins-ec2-agent.md`](jenkins-ec2-agent.md) — review the default-off staging build agent, Free Plan costs, private connection, and opt-in Terraform plan.
+- [`jenkins-single-host.md`](jenkins-single-host.md) — current staging Jenkins controller and local agent topology, SSM access, validation, backups, and rollback. The older controller/agent runbooks retain historical setup and recovery evidence.
 
 ## Required runbooks
 

@@ -1,11 +1,11 @@
 # ADR-0012: Optional separate Jenkins build agent for the staging lab
 
-- **Status:** Accepted and deployed in staging; Linux validation passed, ECR migration pending
+- **Status:** Superseded for the deployed lab topology by ADR-0013; separate agent module remains optional
 - **Date:** 2026-12-05
 - **Owners:** Infrastructure/DevOps and CI
 - **Related change:** Phase 2 cloud Jenkins agent definition
 - **Supersedes:** None
-- **Superseded by:** None
+- **Superseded by:** ADR-0013
 
 ## Context
 

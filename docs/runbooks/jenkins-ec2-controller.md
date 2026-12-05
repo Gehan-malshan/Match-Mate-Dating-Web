@@ -1,5 +1,7 @@
 # Staging Jenkins controller on EC2 — Phase 1
 
+**Historical setup and restore record.** The current `m7i-flex.large` single-host topology, loopback UI port 18088, and local agent access instructions are in [jenkins-single-host.md](jenkins-single-host.md). Earlier `t3.small` sizing and port 8080 commands below describe the original Phase 1 deployment and must not be used to reconfigure the current controller without a reviewed plan.
+
 **Owner:** Infrastructure/DevOps. **Status:** Deployed staging controller; application-level recovery drill passed. **Last reviewed:** 2026-12-05.
 
 ## Scope and access

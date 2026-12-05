@@ -1,5 +1,7 @@
 # Staging Jenkins agent — Terraform definition and opt-in checks
 
+**Historical separate-agent record.** The current validation node runs on the controller host; see [jenkins-single-host.md](jenkins-single-host.md). The separate `t3.small` instance was a migration stage and this page retains its original setup and build evidence for rollback/reference. Do not follow its opt-in steps as current topology instructions.
+
 **Owner:** Infrastructure/DevOps. **Status:** Deployed, connected, and Linux validation verified; ECR migration pending. **Last reviewed:** 2026-12-05.
 
 ## Current state
