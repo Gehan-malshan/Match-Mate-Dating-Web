@@ -23,6 +23,7 @@ pipeline {
                     set -eu
                     git --version
                     bun --version
+                    node --version
                     go version
                     docker version --format '{{.Server.Version}}'
                     docker compose version
