@@ -6,7 +6,7 @@
 
 After frontend checks, Go tests, and the Event browser journey pass, the Windows Jenkins pipeline builds the eight service Dockerfiles and pushes one immutable image per `matchmate/staging/<service>` ECR repository in `ap-south-1`. It writes the pushed image references to the archived `ecr-images.txt` build artifact. This stage does not deploy or promote images.
 
-The first published tag was an OCI image index because Docker's default provenance attestation added an extra manifest. ECR Basic Scanning reported `UnsupportedImageTypeException` for the tagged index, although an untagged child image scanned. The pipeline now exports a single `linux/amd64` image with default provenance and SBOM attestations disabled, checks its local platform, and then pushes it. This is a staging scanner compatibility workaround: provenance and SBOM evidence must be generated and stored separately before a production release. The new output has not yet been proven in ECR.
+The first published tag was an OCI image index because Docker's default provenance attestation added an extra manifest. ECR Basic Scanning reported `UnsupportedImageTypeException` for the tagged index. A scan started on one untagged child digest, but that does not establish that the runnable application image was scanned. The pipeline now exports a single `linux/amd64` image with default provenance and SBOM attestations disabled, checks its local platform, and then pushes it. This is a staging scanner compatibility workaround: provenance and SBOM evidence must be generated and stored separately before a production release. The new output has not yet been proven in ECR.
 
 ## Required setup
 
