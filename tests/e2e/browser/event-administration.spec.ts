@@ -12,6 +12,9 @@ test.beforeAll(async ({ request }) => {
 })
 
 test('administrator completes the event lifecycle and opens registrations', async ({ page }) => {
+  // The full local stack shares a small Jenkins agent with Chromium. Keep
+  // per-action assertions bounded while allowing the complete journey time.
+  test.setTimeout(240_000)
   const eventName = `Browser Safety Review ${Date.now()}`
 
   await test.step('sign in and create a draft with an image', async () => {

@@ -57,8 +57,7 @@ resource "aws_security_group" "controller" {
   description = "Jenkins controller: no inbound traffic; outbound package and SSM access"
   vpc_id      = var.vpc_id
 
-  # No SSH or public Jenkins UI. Use Session Manager for shell and UI port forwarding.
-  ingress = []
+  # No inbound rules. The controller initiates SSH to the agent.
 
   egress {
     description = "HTTPS for SSM, package repositories, and Jenkins updates"
@@ -74,6 +73,18 @@ resource "aws_security_group" "controller" {
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  dynamic "egress" {
+    for_each = var.agent_security_group_id == null ? [] : [var.agent_security_group_id]
+
+    content {
+      description     = "Private SSH to Jenkins build agent"
+      from_port       = 22
+      to_port         = 22
+      protocol        = "tcp"
+      security_groups = [egress.value]
+    }
   }
 
   tags = {
@@ -97,10 +108,12 @@ resource "aws_instance" "controller" {
     instance_metadata_tags      = "disabled"
   }
 
-  # T3 defaults to unlimited, which can charge for sustained surplus CPU.
-  # Standard mode bounds this small controller's compute cost.
-  credit_specification {
-    cpu_credits = "standard"
+  # CPU credits apply to T3 only; M7i-flex does not use this EC2 setting.
+  dynamic "credit_specification" {
+    for_each = startswith(var.instance_type, "t3.") ? [1] : []
+    content {
+      cpu_credits = "standard"
+    }
   }
 
   root_block_device {

@@ -1,0 +1,101 @@
+// Validation-only Linux migration job. The Windows Jenkinsfile remains the
+// trusted main publisher until a separately reviewed ECR role/stage is proven.
+pipeline {
+    agent { label 'matchmate-local-agent && linux-amd64-docker' }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 90, unit: 'MINUTES')
+    }
+
+    environment {
+        CI = 'true'
+        GOMAXPROCS = '2'
+        GOFLAGS = '-p=1'
+        COMPOSE_PROJECT_NAME = 'matchmate-ci'
+        COMPOSE_PARALLEL_LIMIT = '2'
+    }
+
+    stages {
+        stage('Check tools') {
+            steps {
+                sh '''
+                    set -eu
+                    git --version
+                    bun --version
+                    node --version
+                    go version
+                    docker version --format '{{.Server.Version}}'
+                    docker compose version
+                    curl --version | head -n 1
+                '''
+            }
+        }
+
+        stage('Install frontend dependencies') {
+            steps {
+                sh 'bun install --frozen-lockfile'
+            }
+        }
+
+        stage('Frontend checks') {
+            steps {
+                sh 'bun run typecheck:web'
+                sh 'bun run test:web'
+                sh 'bun run build:web'
+            }
+        }
+
+        stage('Go tests') {
+            steps {
+                sh '''
+                    set -eu
+                    for service in account-service event-service booking-service payment-service \
+                        matchmaking-service notification-service moderation-service graphql-gateway; do
+                        go -C "services/$service" test ./...
+                    done
+                '''
+            }
+        }
+
+        stage('Event browser E2E') {
+            steps {
+                // The event browser journey needs the gateway and its API/database
+                // dependencies, not background relay and delivery workers.
+                sh 'docker compose up --build -d graphql-api'
+                sh 'bun x playwright install chromium'
+                sh '''
+                    set -eu
+                    attempt=1
+                    while [ "$attempt" -le 60 ]; do
+                        if curl --fail --silent http://127.0.0.1:8081/health/ready >/dev/null \
+                            && curl --fail --silent http://127.0.0.1:8080/health/live >/dev/null \
+                            && curl --fail --silent http://127.0.0.1:8082/health/ready >/dev/null \
+                            && curl --fail --silent http://127.0.0.1:8085/health/live >/dev/null; then
+                            exit 0
+                        fi
+                        attempt=$((attempt + 1))
+                        sleep 2
+                    done
+                    docker compose ps -a
+                    docker compose logs --tail=100 account-api event-api booking-api graphql-api
+                    exit 1
+                '''
+                sh 'bun run test:e2e:event'
+            }
+        }
+    }
+
+    post {
+        failure {
+            sh(script: 'docker compose logs --tail=100 account-api event-api booking-api graphql-api', returnStatus: true)
+        }
+        always {
+            archiveArtifacts artifacts: 'test-results/**,playwright-report/**',
+                             allowEmptyArchive: true
+            sh(script: 'docker compose ps -a', returnStatus: true)
+            sh(script: 'docker compose down --volumes --remove-orphans', returnStatus: true)
+        }
+    }
+}

@@ -1,6 +1,6 @@
 # ADR-0011: Opt-in EC2 Jenkins controller for the staging lab
 
-- **Status:** Accepted for Terraform design; deployment pending cost and identity review
+- **Status:** Accepted and deployed for staging; Linux agent and pipeline migration pending
 - **Date:** 2026-12-05
 - **Owners:** Infrastructure/DevOps
 - **Related change:** Phase 1 cloud Jenkins controller
@@ -13,7 +13,7 @@ MatchMate's Jenkins job currently runs on a local Windows installation and publi
 
 ## Decision
 
-Define one opt-in `t3.small` Ubuntu 24.04 amd64 Jenkins **controller** in the staging Terraform root. Use a reviewed, pinned AMI ID, the first existing public subnet, an explicitly assigned public IPv4 address, encrypted 30 GiB gp3 root volume, IMDSv2, T3 `standard` CPU credit mode, and a security group with no ingress and outbound TCP 80/443 only. Grant the instance role only `AmazonSSMManagedInstanceCore`. Use Session Manager for shell and local UI port forwarding. Do not give the controller ECR push credentials or run MatchMate builds on it. The module is disabled by default, so ordinary staging plans do not create recurring EC2 usage.
+Define one opt-in `t3.small` Ubuntu 24.04 amd64 Jenkins **controller** in the staging Terraform root. Use a reviewed, pinned AMI ID, the first existing public subnet, an explicitly assigned public IPv4 address, encrypted 30 GiB gp3 root volume, IMDSv2, T3 `standard` CPU credit mode, and a security group with no ingress and outbound TCP 80/443 for package and SSM access. [ADR-0012](0012-staging-jenkins-agent.md) later adds optional private TCP 22 egress only to the build-agent security group. Grant the instance role only `AmazonSSMManagedInstanceCore`. Use Session Manager for shell and local UI port forwarding. Do not give the controller ECR push credentials or run MatchMate builds on it. The module is disabled by default, so ordinary staging plans do not create recurring EC2 usage.
 
 A later change may add a separate build agent and port the pipeline to Linux. It must design agent connection, Docker privileges, least-privilege ECR push identity, backup, and cost before use. Terraform manages infrastructure; Jenkins is installed through the runbook in this phase. No Jenkins workload or service deployment is included.
 
@@ -34,6 +34,6 @@ The module changes no application API, event, database, or current local Jenkins
 
 ## Open questions
 
-- **Infrastructure owner:** approve actual EC2/EBS/public-IP cost against remaining account credits before apply.
-- **Infrastructure owner:** select and verify the specific Ubuntu AMI ID in `ap-south-1`.
-- **CI owner:** design the separate Linux build agent, pipeline migration, GitHub trigger, and controller backup schedule before moving the publishing job.
+- **Infrastructure owner:** continue monitoring EC2/EBS/public-IP credit usage; the Free Plan, non-root identity, and pinned Ubuntu AMI were reviewed before deployment.
+- **CI owner:** the separate Linux agent from [ADR-0012](0012-staging-jenkins-agent.md) is deployed and online; complete capacity checks, Linux pipeline validation, trusted ECR migration, GitHub trigger, and recurring controller backup schedule before moving the publishing job.
+- **Security owner:** replace the lab's AWS-managed Parameter Store encryption key with a customer-managed key and narrow recovery access before production credentials are stored.
