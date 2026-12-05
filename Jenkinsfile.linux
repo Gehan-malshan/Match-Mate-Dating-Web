@@ -67,7 +67,8 @@ pipeline {
                     set -eu
                     attempt=1
                     while [ "$attempt" -le 60 ]; do
-                        if curl --fail --silent http://127.0.0.1:8080/health/live >/dev/null \
+                        if curl --fail --silent http://127.0.0.1:8081/health/ready >/dev/null \
+                            && curl --fail --silent http://127.0.0.1:8080/health/live >/dev/null \
                             && curl --fail --silent http://127.0.0.1:8082/health/ready >/dev/null \
                             && curl --fail --silent http://127.0.0.1:8085/health/live >/dev/null; then
                             exit 0
