@@ -61,7 +61,9 @@ pipeline {
 
         stage('Event browser E2E') {
             steps {
-                sh 'docker compose up --build -d'
+                // The event browser journey needs the gateway and its API/database
+                // dependencies, not background relay and delivery workers.
+                sh 'docker compose up --build -d graphql-api'
                 sh 'bunx playwright install chromium'
                 sh '''
                     set -eu
