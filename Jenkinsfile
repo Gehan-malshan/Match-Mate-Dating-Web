@@ -137,12 +137,18 @@ pipeline {
                                 error("Unexpected image platform for ${service}: ${platform}")
                             }
                             bat "docker push ${image}"
-                            def manifestJson = bat(
-                                script: "@docker buildx imagetools inspect --raw ${image}",
-                                returnStdout: true
-                            ).trim()
-                            def mediaType = new groovy.json.JsonSlurperClassic()
-                                .parseText(manifestJson).mediaType
+                            def mediaType
+                            withEnv(["MATCHMATE_IMAGE=${image}"]) {
+                                mediaType = powershell(
+                                    script: '''
+                                        $ErrorActionPreference = 'Stop'
+                                        $rawManifest = docker buildx imagetools inspect --raw $env:MATCHMATE_IMAGE | Out-String
+                                        if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the pushed image manifest' }
+                                        ($rawManifest | ConvertFrom-Json).mediaType
+                                    ''',
+                                    returnStdout: true
+                                ).trim()
+                            }
                             if (!(mediaType in [
                                 'application/vnd.docker.distribution.manifest.v2+json',
                                 'application/vnd.oci.image.manifest.v1+json'

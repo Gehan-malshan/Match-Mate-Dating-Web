@@ -2,6 +2,8 @@
 
 **Owner:** Infrastructure/DevOps. **Status:** first Jenkins push completed; a scan-compatible rebuild is pending verification. **Review:** after the next successful main build and whenever registry IAM or image names change.
 
+The first single-platform rebuild (Jenkins `main` #12, commit `572ba1e`) reached ECR and pushed Account, but Jenkins rejected the Groovy `JsonSlurperClassic` constructor while checking the remote manifest. The pipeline now parses Docker's manifest JSON with its existing PowerShell step. Build #12 is incomplete and its partial tag must not be deployed; a new build number will produce a new immutable tag.
+
 ## Purpose and scope
 
 After frontend checks, Go tests, and the Event browser journey pass, the Windows Jenkins pipeline builds the eight service Dockerfiles and pushes one immutable image per `matchmate/staging/<service>` ECR repository in `ap-south-1`. It writes the pushed image references to the archived `ecr-images.txt` build artifact. This stage does not deploy or promote images.
