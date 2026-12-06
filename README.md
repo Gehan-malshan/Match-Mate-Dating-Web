@@ -58,7 +58,7 @@ Match-Mate-Dating-Web/
 |   |-- compose/                   Local multi-service environment
 |   |-- gateway/                   API gateway and edge configuration
 |   |-- kubernetes/                Future orchestration manifests
-|   `-- terraform/                 AWS staging network, registry, and opt-in Jenkins controller
+|   `-- terraform/                 Applied AWS staging VPC, ECR, Jenkins, and EKS foundation
 |-- docs/
 |   |-- architecture/              Architecture documents and diagrams
 |   |-- development/               VS Code and developer workstation setup

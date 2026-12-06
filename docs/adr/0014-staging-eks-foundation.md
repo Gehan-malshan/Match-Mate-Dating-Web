@@ -1,10 +1,10 @@
 # ADR-0014: Two-zone private-worker EKS staging foundation
 
-- **Status:** Proposed; Terraform plan reviewed, not applied
+- **Status:** Accepted and applied to staging
 - **Date:** 2026-12-06
 - **Owners:** Infrastructure/DevOps
-- **Related issue/PR/change:** Staging EKS infrastructure plan
-- **Supersedes:** The deferred egress decision in ADR-0009 when this is enabled; the original network remains the current deployed state
+- **Related issue/PR/change:** PR #24 and 2026-12-06 staging apply
+- **Supersedes:** ADR-0009's deferred private-egress decision; original VPC and subnet resources remain
 - **Superseded by:** None
 
 ## Context
@@ -15,7 +15,7 @@ The applied staging VPC, ECR registry, and Jenkins host do not run MatchMate. Th
 
 Two NAT gateways, one per zone, provide outbound access for private nodes and survive a single-zone route failure. One NAT gateway would cost less but make both zones depend on one zone. A PrivateLink-only approach would not cover external PayHere or mail endpoints and would require more endpoints. Public worker nodes would expose more surface and complicate later migration.
 
-## Proposed decision
+## Decision
 
 Add opt-in EKS 1.36 in the existing two-zone VPC, with two private on-demand managed workers, one same-zone NAT gateway per private route table, a private API endpoint plus public endpoint restricted to operator `/32` CIDRs, API-based EKS access, explicit operator access entry, encrypted gp3 worker volumes, IMDSv2, and control-plane logs. Pin and review inputs before each apply. Existing Jenkins and ECR remain independent and unchanged. This is staging infrastructure; no claim of application production readiness follows from a green Terraform plan.
 
@@ -29,8 +29,8 @@ Default-off source preserves the applied VPC/Jenkins/ECR state. Enabling EKS add
 
 ## Verification and operations
 
-`terraform fmt`, `validate`, and a refreshed staging plan passed on 2026-12-06: **21 additions, 0 changes, 0 destroys**. No `apply` was run. Before apply, verify current EKS version/add-on support, EC2 quota/availability, operator IAM scope, endpoint CIDR, live price and credit balance. After apply, verify nodes Ready in both zones, CNI/CoreDNS health, ECR pull, private outbound PayHere/DNS reachability, and control-plane audit logs. Run a single-zone disruption drill before treating this as resilient. Create a budget alert and a same-week teardown reminder; verify the cluster and both NAT gateways are absent after teardown.
+`terraform fmt`, `validate`, and a refreshed staging plan passed on 2026-12-06: **21 additions, 0 changes, 0 destroys**. The saved plan was applied from merged `main`. The cluster and node group report ACTIVE; two nodes are Ready in `ap-south-1a` and `ap-south-1b` without public IPs. Their 60 GiB gp3 roots are encrypted and IMDSv2 is required. VPC CNI, kube-proxy, and two CoreDNS replicas are healthy. The private worker pulled a MatchMate GraphQL image from ECR; a temporary pod reached PayHere Sandbox over HTTPS and received HTTP 302. The smoke pods were deleted. Control-plane log streams exist and a fresh Terraform plan returned **No changes**. The existing AWS budget alerts at USD 80 actual spend. A single-zone failure drill, workload deployment, narrower IAM, and full production observability remain open. If the staging cluster is retired, remove workloads first and verify targeted EKS/NAT teardown as described in the [runbook](../runbooks/eks-staging.md).
 
 ## Documentation updates
 
-Keep Terraform root/module READMEs, architecture and implementation handbooks, and a future EKS runbook aligned with the applied state.
+Keep Terraform root/module READMEs, architecture and implementation handbooks, and the EKS runbook aligned with the applied state.

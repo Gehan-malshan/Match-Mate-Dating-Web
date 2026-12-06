@@ -1,11 +1,11 @@
 # ADR-0009: Two-zone staging network learning lab
 
-- **Status:** Accepted for staging learning lab only
+- **Status:** Superseded for private egress by ADR-0014; retained as the original network decision
 - **Date:** 2026-12-04
 - **Owners:** Infrastructure/DevOps
 - **Related issue/PR/change:** Phase 2 staging Terraform network steps 1–3
 - **Supersedes:** None
-- **Superseded by:** None
+- **Superseded by:** ADR-0014 for the private routing and EKS enablement decision
 
 ## Context
 

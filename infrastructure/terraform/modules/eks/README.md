@@ -1,6 +1,6 @@
 # Staging EKS module
 
-This module defines a two-zone EKS cluster for MatchMate staging. It is **defined and planned, not deployed**. The staging root enables it only with `enable_eks = true`.
+This module defines the **deployed** two-zone EKS cluster for MatchMate staging. The source default is off, but the active ignored staging `terraform.tfvars` sets `enable_eks = true`. Preserve that input for all future plans while the cluster exists.
 
 - Kubernetes 1.36, API authentication mode, and no automatic creator-admin grant.
 - Private endpoint plus a public endpoint restricted to explicit operator `/32` CIDRs.
