@@ -37,13 +37,3 @@ output "eks_node_role_arn" {
   description = "Managed node role ARN, or null while disabled."
   value       = try(module.eks[0].node_role_arn, null)
 }
-
-output "postgres_endpoint" {
-  description = "Private RDS PostgreSQL endpoint, or null while disabled."
-  value       = try(module.postgres[0].endpoint, null)
-}
-
-output "postgres_master_secret_arn" {
-  description = "RDS-managed master secret ARN; never contains the secret value."
-  value       = try(module.postgres[0].master_secret_arn, null)
-}

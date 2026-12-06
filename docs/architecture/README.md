@@ -1,7 +1,5 @@
 # MatchMate System Architecture
 
-Staging infrastructure now defines a private Multi-AZ PostgreSQL instance in the existing two-zone VPC. Seven services will receive separate logical databases and roles; this shared instance is a staging operational compromise and does not change data ownership. See [ADR-0015](../adr/0015-staging-multi-az-postgres.md) and the [RDS runbook](../runbooks/rds-staging.md). Database bootstrap and workload deployment remain separate gates.
-
 ## Account security lifecycle
 
 Account owns one-time verification/recovery tokens, password and session revocation, administrator TOTP, and per-account security rate windows. Notification accepts transient security-message requests from Account over a separate internal token and delivers through SMTP; raw links are never RabbitMQ facts. GraphQL exposes the matching browser mutations. Account migration 2 revokes pre-MFA administrator sessions. Account deletion pseudonymizes email and erases Account-owned profile/credential data while retaining stable IDs for unresolved cross-service retention; see [ADR-0003](../adr/0003-account-security-lifecycle.md).

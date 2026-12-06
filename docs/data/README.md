@@ -1,9 +1,5 @@
 # MatchMate Data Architecture
 
-## Staging physical topology
-
-Staging uses one private Multi-AZ RDS PostgreSQL instance with seven separate logical service databases and roles; see [ADR-0015](../adr/0015-staging-multi-az-postgres.md). Multi-AZ handles primary-zone failover but does not isolate service performance or permit a single-service point-in-time restore. Service-specific credentials, migrations, and an isolated restore drill are required before deploying application workloads. Do not use the RDS master account as an application identity.
-
 Booking migration 6 adds venue collection and check-in timestamps, staff IDs, collection method, and a separate staff-command idempotency table. The immutable booking amount/currency remains the collection amount. Do not drop these columns during rollback after real collection; preserve financial and attendance history. See ADR-0006.
 
 Account migration 2 adds `password_reset_token` (hashed one-use token, 30-minute expiry), `security_rate_window` (hashed bucket and atomic minute count), and `admin_totp` (AES-GCM encrypted secret, confirmation and last-used step). Password reset changes credential, increments token version, and revokes refresh sessions in one Account transaction. Member deletion pseudonymizes Account email and removes Account-owned profile/preference/credential/token rows; Account ID, minimal audit/consent/booking references remain until the cross-service retention policy is approved. See ADR-0003.

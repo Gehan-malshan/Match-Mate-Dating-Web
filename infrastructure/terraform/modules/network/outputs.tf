@@ -13,11 +13,6 @@ output "private_subnet_ids" {
   value       = aws_subnet.private[*].id
 }
 
-output "database_subnet_ids" {
-  description = "IDs of isolated database subnets."
-  value       = aws_subnet.database[*].id
-}
-
 output "availability_zones" {
   description = "Selected availability zones, ordered by subnet index."
   value       = local.azs

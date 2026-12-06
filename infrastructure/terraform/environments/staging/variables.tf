@@ -51,35 +51,6 @@ variable "enable_eks" {
   default     = false
 }
 
-variable "enable_postgres" {
-  description = "Opt in to a private, encrypted Multi-AZ PostgreSQL DB instance. Requires EKS."
-  type        = bool
-  default     = false
-
-  validation {
-    condition     = !var.enable_postgres || var.enable_eks
-    error_message = "PostgreSQL staging requires the EKS cluster for private client access."
-  }
-}
-
-variable "postgres_instance_class" {
-  description = "Orderable ARM Graviton RDS class supporting Multi-AZ in ap-south-1."
-  type        = string
-  default     = "db.t4g.small"
-}
-
-variable "postgres_engine_version" {
-  description = "Reviewed PostgreSQL engine version."
-  type        = string
-  default     = "17.12"
-}
-
-variable "postgres_allocated_storage_gib" {
-  description = "Encrypted gp3 storage in GiB."
-  type        = number
-  default     = 20
-}
-
 variable "eks_kubernetes_version" {
   description = "EKS version in standard support in ap-south-1; review before apply."
   type        = string
