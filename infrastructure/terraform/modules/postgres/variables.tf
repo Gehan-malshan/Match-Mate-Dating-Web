@@ -1,0 +1,39 @@
+variable "name" {
+  description = "RDS instance identifier and naming prefix."
+  type        = string
+}
+
+variable "vpc_id" {
+  description = "VPC containing EKS workers and database subnets."
+  type        = string
+}
+
+variable "database_subnet_ids" {
+  description = "Exactly two isolated subnets in different availability zones."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.database_subnet_ids) == 2
+    error_message = "Multi-AZ RDS requires exactly two database subnets."
+  }
+}
+
+variable "client_security_group_id" {
+  description = "EKS worker security group allowed to connect to PostgreSQL."
+  type        = string
+}
+
+variable "instance_class" {
+  description = "RDS class verified to support Multi-AZ."
+  type        = string
+}
+
+variable "engine_version" {
+  description = "Pinned PostgreSQL version."
+  type        = string
+}
+
+variable "allocated_storage_gib" {
+  description = "Initial gp3 storage in GiB."
+  type        = number
+}
