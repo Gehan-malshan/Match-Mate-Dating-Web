@@ -32,8 +32,3 @@ variable "node_instance_types" {
   type        = list(string)
   description = "On-demand managed worker type."
 }
-variable "nat_gateway_ids" {
-  description = "Private egress gateways that must exist before worker bootstrap."
-  type        = list(string)
-  default     = []
-}

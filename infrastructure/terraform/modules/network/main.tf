@@ -52,30 +52,6 @@ resource "aws_subnet" "private" {
   }
 }
 
-resource "aws_subnet" "database" {
-  count = length(var.database_subnet_cidrs)
-
-  vpc_id                  = aws_vpc.this.id
-  availability_zone       = local.azs[count.index]
-  cidr_block              = var.database_subnet_cidrs[count.index]
-  map_public_ip_on_launch = false
-
-  tags = { Name = "${var.name}-database-${count.index + 1}" }
-}
-
-# Only the VPC-local route is present. Database subnets have no NAT/IGW route.
-resource "aws_route_table" "database" {
-  count  = length(var.database_subnet_cidrs)
-  vpc_id = aws_vpc.this.id
-  tags   = { Name = "${var.name}-database-rt-${count.index + 1}" }
-}
-
-resource "aws_route_table_association" "database" {
-  count          = length(var.database_subnet_cidrs)
-  subnet_id      = aws_subnet.database[count.index].id
-  route_table_id = aws_route_table.database[count.index].id
-}
-
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.this.id
 

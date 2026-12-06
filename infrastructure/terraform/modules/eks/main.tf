@@ -137,11 +137,7 @@ resource "aws_eks_node_group" "this" {
     version = aws_launch_template.node.latest_version
   }
 
-  depends_on = [aws_iam_role_policy_attachment.node, aws_eks_addon.vpc_cni, aws_eks_addon.kube_proxy, terraform_data.private_egress_ready]
-}
-
-resource "terraform_data" "private_egress_ready" {
-  input = var.nat_gateway_ids
+  depends_on = [aws_iam_role_policy_attachment.node, aws_eks_addon.vpc_cni, aws_eks_addon.kube_proxy]
 }
 
 resource "aws_eks_addon" "vpc_cni" {
