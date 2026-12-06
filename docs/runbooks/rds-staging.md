@@ -1,6 +1,6 @@
 # Staging Single-AZ RDS operations
 
-**Owner:** Infrastructure/DevOps and each service's data owner  
+**Owner:** Infrastructure/DevOps and each service's data owner
 **Scope:** `matchmate-staging-postgres`, `ap-south-1`; AWS Free Plan
 
 ## Provision and verify
