@@ -60,4 +60,6 @@ Change `enable_eks = false` in tracked `staging.auto.tfvars` through a reviewed 
 
 ## Remaining platform work
 
+On 2026-12-07, a private Multi-AZ RDS PostgreSQL plan passed Terraform validation, but AWS rejected `CreateDBInstance` with `FreeTierRestrictionError` because this account is on the Free Plan. AWS Free Tier RDS permits only Single-AZ deployments. The user chose to keep the Free Plan, so PR #28 reverted the RDS configuration and a reviewed plan removed all 13 supporting resources created by the failed apply. No RDS instance, DB subnet group, service database, or secret was created. Terraform then reported **No changes**; EKS, its nodes, Jenkins, and ECR remained intact. Do not re-enable Multi-AZ RDS on this account unless the account-plan decision changes. See [AWS RDS Free Tier limits](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html#FreeTier).
+
 Create and review database/broker infrastructure, secrets, ingress/TLS/DNS, workload manifests, GitOps and rollout policy, service-level health checks, metrics/traces/alerts, backup/restore tests, least-privilege pod identities, and a single-zone failure drill. Passing this infrastructure smoke check does not establish application production readiness.
