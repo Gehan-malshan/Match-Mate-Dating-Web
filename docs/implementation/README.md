@@ -1,5 +1,7 @@
 # MatchMate Implementation Guide
 
+Staging database phase: Terraform defines private Single-AZ RDS PostgreSQL and isolated subnets under AWS Free Plan. Before service deployment, bootstrap seven logical databases with distinct roles/secrets, run versioned service migrations, verify cross-database denial, and complete an isolated restore drill. See [ADR-0015](../adr/0015-staging-single-az-postgres.md) and [RDS operations](../runbooks/rds-staging.md). Infrastructure provisioning alone does not complete this phase.
+
 The Account hardening slice adds verification/recovery delivery, administrator TOTP, durable security rate windows, JWT overlap rotation, and Account-owned deletion minimization. Migration 2 and selected concurrency/transition tests passed against a disposable PostgreSQL 17 instance. It remains **in progress** until real SMTP, browser, multi-replica, and cross-service privacy tests pass and the retention/MFA recovery policies are approved. See ADR-0003 and `docs/runbooks/account-security.md`.
 
 Event deletion (before → after): Cancellation previously left a cancelled card in the only admin event list, with no way to remove it. Now administrators can Delete a cancelled or draft event into a recoverable archive and use Show deleted → Restore. Published/open events require cancellation before Delete. Booking references remain intact; restoring visibility never reverses cancellation. Event audit history is not retained.

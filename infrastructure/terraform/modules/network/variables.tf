@@ -28,6 +28,17 @@ variable "private_subnet_cidrs" {
   }
 }
 
+variable "database_subnet_cidrs" {
+  description = "Isolated database subnet CIDRs, one per availability zone."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = length(var.database_subnet_cidrs) == 0 || length(var.database_subnet_cidrs) == 2
+    error_message = "Provide zero or exactly two database subnet CIDRs."
+  }
+}
+
 variable "enable_private_egress" {
   description = "Create one NAT gateway and default private route per availability zone."
   type        = bool

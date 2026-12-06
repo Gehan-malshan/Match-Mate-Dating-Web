@@ -1,8 +1,8 @@
 # Terraform staging infrastructure
 
-This Terraform root has an S3 remote backend, an applied two-zone staging network, eight applied ECR repositories, the existing Jenkins host, and an **applied EKS foundation**. No MatchMate application workload is deployed by this root.
+This Terraform root has an S3 remote backend, an applied two-zone staging network, eight applied ECR repositories, the existing Jenkins host, and an **applied EKS foundation**. The private Single-AZ RDS PostgreSQL module is configured for staging; check the [RDS runbook](../../docs/runbooks/rds-staging.md) for live apply and bootstrap status. No MatchMate application workload is deployed by this root.
 
-No RDS instance is deployed. A 2026-12-07 Multi-AZ RDS attempt was blocked by AWS Free Plan restrictions; the partial support resources were removed through a reviewed Terraform cleanup, and a fresh plan reported no changes. See the [EKS staging runbook](../../docs/runbooks/eks-staging.md) before revisiting database infrastructure.
+A 2026-12-07 Multi-AZ RDS attempt was blocked by AWS Free Plan restrictions, and its partial support resources were removed. This Single-AZ configuration is a new staging deployment; verify its live status using the [RDS runbook](../../docs/runbooks/rds-staging.md).
 
 ```text
 bootstrap/              Notes for the existing remote state bucket
@@ -11,6 +11,7 @@ modules/registry/            Applied ECR repositories and lifecycle policies
 modules/jenkins-controller/  Opt-in single EC2 controller for the Free Plan lab
 modules/jenkins-agent/       Default-off EC2 SSH build-agent definition
 modules/eks/                 Opt-in private-worker EKS staging module
+modules/postgres/            Private Single-AZ RDS PostgreSQL instance
 environments/staging/        Staging inputs, provider, and module calls
 ```
 
