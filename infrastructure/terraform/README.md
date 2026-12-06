@@ -2,6 +2,8 @@
 
 This Terraform root has an S3 remote backend, an applied two-zone staging network, eight applied ECR repositories, the existing Jenkins host, and an **applied EKS foundation**. No MatchMate application workload is deployed by this root.
 
+No RDS instance is deployed. A 2026-12-07 Multi-AZ RDS attempt was blocked by AWS Free Plan restrictions; the partial support resources were removed through a reviewed Terraform cleanup, and a fresh plan reported no changes. See the [EKS staging runbook](../../docs/runbooks/eks-staging.md) before revisiting database infrastructure.
+
 ```text
 bootstrap/              Notes for the existing remote state bucket
 modules/network/             Applied two-zone VPC and subnet module
