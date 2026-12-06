@@ -1,0 +1,50 @@
+name: Staging database infrastructure
+
+on:
+  pull_request:
+    paths:
+      - 'infrastructure/terraform/**'
+      - 'infrastructure/db-bootstrap/**'
+      - '.github/workflows/staging-database-infrastructure.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infrastructure/terraform/**'
+      - 'infrastructure/db-bootstrap/**'
+      - '.github/workflows/staging-database-infrastructure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - name: Format
+        run: terraform fmt -check -recursive infrastructure/terraform
+      - name: Initialize without remote backend
+        working-directory: infrastructure/terraform/environments/staging
+        run: terraform init -backend=false -lockfile=readonly -input=false
+      - name: Validate
+        working-directory: infrastructure/terraform/environments/staging
+        run: terraform validate
+
+  bootstrap-tool:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: infrastructure/db-bootstrap/go.sum
+      - name: Compile and test
+        working-directory: infrastructure/db-bootstrap
+        run: go test ./...
+      - name: Static analysis
+        working-directory: infrastructure/db-bootstrap
+        run: go vet ./...

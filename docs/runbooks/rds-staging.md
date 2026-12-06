@@ -1,6 +1,7 @@
 # Staging Single-AZ RDS operations
 
 **Owner:** Infrastructure/DevOps and each service's data owner
+
 **Scope:** `matchmate-staging-postgres`, `ap-south-1`; AWS Free Plan
 
 **Applied state (2026-12-07):** RDS `available` in `ap-south-1a`, PostgreSQL 17.12 on `db.t4g.micro`, Single-AZ, encrypted 20 GiB gp2, private, one-day automated backups, RDS-managed master secret. Terraform reported no changes after apply. Seven service databases, 14 distinct role secrets, and all versioned migrations were created and verified. No application workloads are deployed on EKS.
@@ -19,7 +20,9 @@ Before application rollout, create workload-scoped IAM access so each pod can re
 
 ## Backups and restore
 
-Automated backups retain one day. For a restore drill, restore to a **new** instance in the private DB subnet group with a separate restrictive security group, verify seven databases and a controlled test record, then remove the drill instance after recording evidence. Never restore over the source. For one service, restore the entire instance to isolation and transfer only that service's logical database after owner validation. Check `LatestRestorableTime`, snapshot status, and backup failures daily. AWS Free Plan may constrain restore options; do not claim recovery is proven until a drill succeeds. There is no standby or zone failover. Record measured RPO/RTO.
+Automated backups retain one day. On 2026-12-07 an encrypted manual snapshot was restored to a **separate private `db.t4g.micro` instance in `ap-south-1b`**, while the source remained in `ap-south-1a`. The restored instance used its own no-ingress security group. A temporary SSM tunnel and narrowly scoped security-group rules allowed `run-staging.ps1 -DatabaseId matchmate-staging-postgres-restore-drill-20261207 -VerifyOnly` to confirm all seven schema versions and application permissions. The tunnel, temporary rules, drill instance, security group, and manual snapshot were deleted and their absence verified. A fresh Terraform plan reported no changes. This proves snapshot restoration of schema and roles, not a measured production RTO or automated point-in-time recovery.
+
+For future restore drills, restore to a **new** instance; never overwrite the source. For one service, restore the entire instance to isolation and transfer only that service's logical database after owner validation. Check `LatestRestorableTime`, snapshot status, and backup failures daily. There is no standby or zone failover. Measure RPO/RTO in a timed drill before setting recovery objectives.
 
 ## Incidents and cost
 

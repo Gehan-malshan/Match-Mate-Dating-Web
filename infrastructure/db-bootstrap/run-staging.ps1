@@ -21,13 +21,14 @@ function Invoke-AwsJson([string[]]$arguments) {
 try {
     if ($VerifyOnly -and ($RunMigrations -or $VerifyMigrations)) { throw 'VerifyOnly cannot be combined with migration or bootstrap verification.' }
     if ($DatabaseId -notmatch '^matchmate-staging-postgres(-restore-drill-20261207)?$') { throw 'Unexpected staging database identifier.' }
+    if (Get-NetTCPConnection -LocalPort $localPort -State Listen -ErrorAction SilentlyContinue) { throw "Local tunnel port $localPort is already in use." }
     $db = (Invoke-AwsJson -arguments @('rds', 'describe-db-instances', '--db-instance-identifier', $databaseId)).DBInstances[0]
     if ($db.DBInstanceStatus -ne 'available' -or $db.PubliclyAccessible -or $db.MultiAZ) {
         throw 'The expected private Single-AZ staging database is not available.'
     }
     $databaseGroup = $db.VpcSecurityGroups[0].VpcSecurityGroupId
     $endpoint = $db.Endpoint.Address
-    $masterArn = $db.MasterUserSecret.SecretArn
+    $masterArn = if ($db.PSObject.Properties['MasterUserSecret']) { $db.MasterUserSecret.SecretArn } else { $null }
     if (-not $endpoint -or -not $databaseGroup -or (-not $VerifyOnly -and -not $masterArn)) { throw 'RDS endpoint, security group or required managed secret is missing.' }
 
     $egress = Invoke-AwsJson -arguments @('ec2', 'authorize-security-group-egress', '--group-id', $controllerGroup, '--protocol', 'tcp', '--port', '5432', '--source-group', $databaseGroup)
@@ -97,6 +98,16 @@ try {
 } finally {
     Remove-Item -Path @('Env:MATCHMATE_DB_BOOTSTRAP', 'Env:MATCHMATE_VERIFY_MIGRATIONS', 'Env:MATCHMATE_VERIFY_ONLY', 'Env:DB_HOST', 'Env:DB_TUNNEL_PORT', 'Env:RDS_MASTER_SECRET_ARN') -ErrorAction SilentlyContinue
     if ($tunnel -and -not $tunnel.HasExited) { Stop-Process -Id $tunnel.Id -Force -ErrorAction SilentlyContinue }
+    # AWS CLI spawns session-manager-plugin as a child; stopping the parent can
+    # leave the plugin listening locally. This port was checked free above.
+    if ($tunnel) {
+        foreach ($listener in @(Get-NetTCPConnection -LocalPort $localPort -State Listen -ErrorAction SilentlyContinue)) {
+            $plugin = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+            if ($plugin -and $plugin.ProcessName -eq 'session-manager-plugin') {
+                Stop-Process -Id $plugin.Id -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
     if ($ingressRuleId) { & aws ec2 revoke-security-group-ingress --group-id $databaseGroup --security-group-rule-ids $ingressRuleId --region $region --profile $profile --output json | Out-Null }
     if ($egressRuleId) { & aws ec2 revoke-security-group-egress --group-id $controllerGroup --security-group-rule-ids $egressRuleId --region $region --profile $profile --output json | Out-Null }
 }
