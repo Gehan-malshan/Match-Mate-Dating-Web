@@ -6,6 +6,7 @@ Future repository templates, ownership rules, dependency automation, security co
 
 - `pull_request_template.md` enforces before/after, impact, testing, documentation, migration, security, and rollback review.
 - Root `AGENTS.md` defines mandatory engineering behavior.
+- `workflows/staging-database-infrastructure.yml` checks Terraform formatting/validation and compiles/vets the staging database bootstrap tool on affected pull requests and `main`. It has read-only repository permission and no AWS credentials; applying infrastructure, running migrations, and restore drills remain controlled operations.
 
 ## Planned CI/CD
 
