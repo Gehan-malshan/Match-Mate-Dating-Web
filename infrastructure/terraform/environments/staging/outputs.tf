@@ -27,3 +27,13 @@ output "jenkins_agent_instance_id" {
   description = "Agent instance ID for Session Manager access, or null while disabled."
   value       = try(module.jenkins_agent[0].instance_id, null)
 }
+
+output "eks_cluster_name" {
+  description = "Staging EKS cluster name, or null while disabled."
+  value       = try(module.eks[0].cluster_name, null)
+}
+
+output "eks_node_role_arn" {
+  description = "Managed node role ARN, or null while disabled."
+  value       = try(module.eks[0].node_role_arn, null)
+}

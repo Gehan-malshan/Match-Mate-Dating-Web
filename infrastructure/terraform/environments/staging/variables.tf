@@ -44,3 +44,43 @@ variable "jenkins_agent_ami_id" {
   type        = string
   default     = ""
 }
+
+variable "enable_eks" {
+  description = "Opt in to the staging EKS cluster, private workers, and two NAT gateways."
+  type        = bool
+  default     = false
+}
+
+variable "eks_kubernetes_version" {
+  description = "EKS version in standard support in ap-south-1; review before apply."
+  type        = string
+  default     = "1.36"
+}
+
+variable "eks_node_instance_type" {
+  description = "On-demand worker instance type; review capacity and cost before apply."
+  type        = string
+  default     = "m7i-flex.large"
+}
+
+variable "eks_public_access_cidrs" {
+  description = "Explicit operator IPv4 /32 CIDRs for the public Kubernetes API endpoint. Required when EKS is enabled."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = !var.enable_eks || (length(var.eks_public_access_cidrs) > 0 && alltrue([for c in var.eks_public_access_cidrs : can(cidrhost(c, 0)) && endswith(c, "/32")]))
+    error_message = "When EKS is enabled, provide at least one operator IPv4 /32 CIDR."
+  }
+}
+
+variable "eks_operator_principal_arn" {
+  description = "Non-root IAM user or role granted staging cluster-admin bootstrap access. Required when EKS is enabled."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = !var.enable_eks || can(regex("^arn:aws:iam::[0-9]{12}:(user|role)/", var.eks_operator_principal_arn))
+    error_message = "When EKS is enabled, provide a non-root IAM user or role ARN."
+  }
+}

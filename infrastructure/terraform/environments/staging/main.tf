@@ -9,10 +9,24 @@ locals {
 module "network" {
   source = "../../modules/network"
 
-  name                 = "matchmate-staging"
-  vpc_cidr             = "10.40.0.0/16"
-  public_subnet_cidrs  = ["10.40.0.0/24", "10.40.1.0/24"]
-  private_subnet_cidrs = ["10.40.10.0/24", "10.40.11.0/24"]
+  name                  = "matchmate-staging"
+  vpc_cidr              = "10.40.0.0/16"
+  public_subnet_cidrs   = ["10.40.0.0/24", "10.40.1.0/24"]
+  private_subnet_cidrs  = ["10.40.10.0/24", "10.40.11.0/24"]
+  enable_private_egress = var.enable_eks
+}
+
+module "eks" {
+  count  = var.enable_eks ? 1 : 0
+  source = "../../modules/eks"
+
+  name                   = "matchmate-staging"
+  kubernetes_version     = var.eks_kubernetes_version
+  private_subnet_ids     = module.network.private_subnet_ids
+  public_access_cidrs    = var.eks_public_access_cidrs
+  operator_principal_arn = var.eks_operator_principal_arn
+  node_instance_types    = [var.eks_node_instance_type]
+  depends_on             = [module.network]
 }
 
 module "registry" {

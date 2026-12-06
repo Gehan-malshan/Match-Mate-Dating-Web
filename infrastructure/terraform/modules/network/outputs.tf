@@ -17,3 +17,8 @@ output "availability_zones" {
   description = "Selected availability zones, ordered by subnet index."
   value       = local.azs
 }
+
+output "nat_gateway_ids" {
+  description = "NAT gateway IDs, empty when private egress is disabled."
+  value       = aws_nat_gateway.this[*].id
+}
