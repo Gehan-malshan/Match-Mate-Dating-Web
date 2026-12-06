@@ -8,7 +8,7 @@
 
 ## Current topology and cost
 
-Terraform owns an EKS 1.36 control plane, one managed on-demand node group with two private `m7i-flex.large` workers across `ap-south-1a` and `ap-south-1b`, one NAT gateway in each zone, private default routes to same-zone NAT, API endpoint public access restricted to the operator `/32` plus private access, VPC CNI/kube-proxy/CoreDNS, and 14-day control-plane logs. The source default `enable_eks = false` is overridden to **true** in ignored local `terraform.tfvars`; keep it true on every plan while the cluster exists.
+Terraform owns an EKS 1.36 control plane, one managed on-demand node group with two private `m7i-flex.large` workers across `ap-south-1a` and `ap-south-1b`, one NAT gateway in each zone, private default routes to same-zone NAT, API endpoint public access restricted to the operator `/32` plus private access, VPC CNI/kube-proxy/CoreDNS, and 14-day control-plane logs. Tracked `staging.auto.tfvars` records `enable_eks = true` and the active Jenkins inputs; keep it aligned with deployed resources.
 
 The EKS control plane, workers, two NAT gateways, EBS, public IPv4, logs, and traffic are billable while running. The existing AWS budget sends an alert at USD 80 actual spend; it is an **alert, not a spending cap**. Check Billing and credits daily while using the cluster. Do not assume credits fully cover every charge.
 
@@ -32,7 +32,7 @@ Control-plane logs are in CloudWatch log group `/aws/eks/matchmate-staging/clust
 
 ## Drift and planned changes
 
-The S3 backend is `matchmate-tfstate-gehan-matchmate`, key `staging/terraform.tfstate`. The ignored `terraform.tfvars` must retain the active Jenkins inputs and `enable_eks = true`, operator IAM ARN, Kubernetes version, worker type, and current `/32`. From the repository root:
+The S3 backend is `matchmate-tfstate-gehan-matchmate`, key `staging/terraform.tfstate`. Tracked `staging.auto.tfvars` contains active Jenkins/EKS deployment choices; ignored `terraform.tfvars` contains only operator-specific inputs such as the IAM ARN and current `/32`. A fresh checkout without those operator inputs must fail planning. From the repository root:
 
 ```powershell
 $env:AWS_PROFILE = "matchmate-terraform-staging"
@@ -56,7 +56,7 @@ Preserve Terraform plan output, AWS resource IDs, EKS health issues, and timesta
 
 First remove application workloads, ingress/load balancers, Kubernetes persistent volumes, and any add-ons created outside this Terraform root. Confirm `kubectl get all -A` has no application workloads and check AWS for orphaned load balancers, disks, and IP allocations. Back up any required application data through its owner service.
 
-Set `enable_eks = false` in the ignored staging `terraform.tfvars` **while keeping Jenkins inputs unchanged**. Generate a saved plan and review that it removes only the EKS module and its two NAT gateways, Elastic IPs, and private default routes; it must preserve the VPC, ECR, Jenkins, and S3 backend. Obtain approval for the exact destructive plan before applying it. Afterward confirm `aws eks list-clusters` no longer includes `matchmate-staging`, both NAT gateways and Elastic IPs are gone, and a fresh Terraform plan has no changes. Never delete the remote-state bucket in this procedure.
+Change `enable_eks = false` in tracked `staging.auto.tfvars` through a reviewed PR **while keeping Jenkins inputs unchanged**. Generate a saved plan and review that it removes only the EKS module and its two NAT gateways, Elastic IPs, and private default routes; it must preserve the VPC, ECR, Jenkins, and S3 backend. Obtain approval for the exact destructive plan before applying it. Afterward confirm `aws eks list-clusters` no longer includes `matchmate-staging`, both NAT gateways and Elastic IPs are gone, and a fresh Terraform plan has no changes. Never delete the remote-state bucket in this procedure.
 
 ## Remaining platform work
 

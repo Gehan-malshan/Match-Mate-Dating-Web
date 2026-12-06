@@ -19,5 +19,6 @@ ecr-images.txt
 *.tfplan
 *.tfvars
 !*.tfvars.example
+!infrastructure/terraform/environments/staging/staging.auto.tfvars
 crash.log
 crash.*.log
