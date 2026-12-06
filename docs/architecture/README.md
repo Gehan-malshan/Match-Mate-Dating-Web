@@ -1,6 +1,6 @@
 # MatchMate System Architecture
 
-Staging infrastructure defines a private Single-AZ PostgreSQL instance in the existing two-zone VPC. Seven services will receive separate logical databases and roles; this shared instance is a staging operational compromise and does not change data ownership. It has no zone failover. See [ADR-0015](../adr/0015-staging-single-az-postgres.md) and the [RDS runbook](../runbooks/rds-staging.md). Database bootstrap and workload deployment remain separate gates.
+Staging has a private Single-AZ PostgreSQL instance in the existing two-zone VPC. Seven services have separate logical databases and application/migration roles; the shared instance is a staging operational compromise and does not change data ownership. It has no zone failover. See [ADR-0015](../adr/0015-staging-single-az-postgres.md) and the [RDS runbook](../runbooks/rds-staging.md). Workload deployment remains a separate gate.
 
 ## Account security lifecycle
 

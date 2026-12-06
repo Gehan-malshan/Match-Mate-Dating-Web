@@ -1,8 +1,8 @@
 # Terraform staging infrastructure
 
-This Terraform root has an S3 remote backend, an applied two-zone staging network, eight applied ECR repositories, the existing Jenkins host, and an **applied EKS foundation**. The private Single-AZ RDS PostgreSQL module is configured for staging; check the [RDS runbook](../../docs/runbooks/rds-staging.md) for live apply and bootstrap status. No MatchMate application workload is deployed by this root.
+This Terraform root has an S3 remote backend, an applied two-zone staging network, eight applied ECR repositories, the existing Jenkins host, an **applied EKS foundation**, and an applied private Single-AZ RDS PostgreSQL instance. Check the [RDS runbook](../../docs/runbooks/rds-staging.md) for database and backup status. No MatchMate application workload is deployed by this root.
 
-A 2026-12-07 Multi-AZ RDS attempt was blocked by AWS Free Plan restrictions, and its partial support resources were removed. This Single-AZ configuration is a new staging deployment; verify its live status using the [RDS runbook](../../docs/runbooks/rds-staging.md).
+A 2026-12-07 Multi-AZ RDS attempt was blocked by AWS Free Plan restrictions, and its partial support resources were removed. The reviewed Single-AZ plan then added 14 resources with no updates/deletes; RDS reached `available` and a fresh Terraform plan reported no changes. Seven service databases and distinct roles were bootstrapped outside Terraform. The instance has no zone standby or failover.
 
 ```text
 bootstrap/              Notes for the existing remote state bucket

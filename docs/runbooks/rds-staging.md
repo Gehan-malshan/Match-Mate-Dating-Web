@@ -3,6 +3,8 @@
 **Owner:** Infrastructure/DevOps and each service's data owner
 **Scope:** `matchmate-staging-postgres`, `ap-south-1`; AWS Free Plan
 
+**Applied state (2026-12-07):** RDS `available` in `ap-south-1a`, PostgreSQL 17.12 on `db.t4g.micro`, Single-AZ, encrypted 20 GiB gp2, private, one-day automated backups, RDS-managed master secret. Terraform reported no changes after apply. Seven service databases, 14 distinct role secrets, and all versioned migrations were created and verified. No application workloads are deployed on EKS.
+
 ## Provision and verify
 
 The staging Terraform root enables `enable_postgres = true` in tracked `staging.auto.tfvars`. The ignored `terraform.tfvars` still holds the operator's EKS principal and current `/32` API address. Use profile `matchmate-terraform-staging` and run `terraform init`, `validate`, and a saved `plan` from `infrastructure/terraform/environments/staging`. Review that the only proposed actions are additions of database subnets, route tables, RDS resources, and the EKS private-egress dependency marker. No EKS, Jenkins, ECR, or existing network resource may be replaced or destroyed. Apply the exact saved plan.
@@ -11,7 +13,9 @@ Verify with `aws rds describe-db-instances --db-instance-identifier matchmate-st
 
 ## Service database bootstrap and migrations
 
-Before deploying any service, create `matchmate_account`, `matchmate_event`, `matchmate_booking`, `matchmate_payment`, `matchmate_matchmaking`, `matchmate_notification`, and `matchmate_moderation`. Give each service a distinct application role and migration role, revoke public database CONNECT, and keep credentials in Secrets Manager with access scoped to the service. Run that service's versioned migrations using its migration role and embedded migration image; do not run development seed data in staging. Test application role access to its own database and denial to another service database. This bootstrap is **not performed by Terraform** and remains a deployment gate until verified. Do not put credentials in Terraform variables, state, shell history, Jenkins logs, or Git.
+The databases are `matchmate_account`, `matchmate_event`, `matchmate_booking`, `matchmate_payment`, `matchmate_matchmaking`, `matchmate_notification`, and `matchmate_moderation`. Each has distinct application and migration roles with separate Secrets Manager credentials. Public CONNECT is revoked on all seven; application roles are denied other service databases and DDL rights. The bootstrap tool at `infrastructure/db-bootstrap` runs through the existing SSM-managed Jenkins host, adding only temporary private security-group rules. It removes those rules and the local tunnel on exit. From the repository root, run `./infrastructure/db-bootstrap/run-staging.ps1 -RunMigrations` to reconcile and migrate, or `-VerifyMigrations` to check schema versions and privileges. The verified versions are Account 2, Event 6, Booking 6, Payment 1, Matchmaking 2, Notification 5, and Moderation 1. Do not run development seeds in staging.
+
+Before application rollout, create workload-scoped IAM access so each pod can read only its own application secret and a separate migration job can read only its migration secret. Provide the AWS RDS CA bundle to the workloads for certificate-verified TLS (`sslmode=verify-full`). The tunnel's bootstrap connection uses TLS plus SSM transport, but hostname verification is a separate deployment gate. Never put credentials in Terraform variables, state, shell history, Jenkins logs, or Git.
 
 ## Backups and restore
 

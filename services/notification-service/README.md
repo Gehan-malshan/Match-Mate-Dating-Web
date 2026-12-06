@@ -56,6 +56,8 @@ Payment facts currently omit the owning account ID. Event cancellation and Match
 ```text
 notification-api       liveness/readiness on port 8086
 notification-migrate   applies ordered service-owned migrations
+
+The migration command requires only `NOTIFICATION_DATABASE_URL`; it does not start a delivery provider or require SMTP credentials. Staging and production must still configure a real verified sender before starting Notification API/worker processes.
 notification-consumer  Account/Booking RabbitMQ inbox consumer
 notification-worker    claims and delivers due records
 postgres-notification  service-owned PostgreSQL on local port 5438

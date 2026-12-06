@@ -3,19 +3,19 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 
-	"github.com/gehan-malshan/matchmate/notification-service/internal/config"
 	"github.com/gehan-malshan/matchmate/notification-service/migrations"
 	"github.com/jackc/pgx/v5"
 )
 
 func main() {
-	cfg, err := config.Load()
-	if err != nil {
-		panic(err)
+	databaseURL := os.Getenv("NOTIFICATION_DATABASE_URL")
+	if databaseURL == "" {
+		panic("NOTIFICATION_DATABASE_URL is required")
 	}
 	ctx := context.Background()
-	conn, err := pgx.Connect(ctx, cfg.DatabaseURL)
+	conn, err := pgx.Connect(ctx, databaseURL)
 	if err != nil {
 		panic(err)
 	}

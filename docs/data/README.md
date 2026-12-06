@@ -2,7 +2,7 @@
 
 ## Staging physical topology
 
-Staging uses one private Single-AZ RDS PostgreSQL instance with seven separate logical service databases and roles; see [ADR-0015](../adr/0015-staging-single-az-postgres.md). It has no zone failover, does not isolate service performance, and cannot restore a single service through instance point-in-time recovery. Service-specific credentials, migrations, and an isolated restore drill are required before deploying workloads. Do not use the RDS master account as an application identity.
+Staging uses one private Single-AZ RDS PostgreSQL instance with seven separate logical service databases and application/migration roles; see [ADR-0015](../adr/0015-staging-single-az-postgres.md). It has no zone failover, does not isolate service performance, and cannot restore a single service through instance point-in-time recovery. Versioned migrations are applied and verified on all seven databases. An isolated restore drill and workload-scoped secret access remain deployment gates. Do not use the RDS master account as an application identity.
 
 Booking migration 6 adds venue collection and check-in timestamps, staff IDs, collection method, and a separate staff-command idempotency table. The immutable booking amount/currency remains the collection amount. Do not drop these columns during rollback after real collection; preserve financial and attendance history. See ADR-0006.
 

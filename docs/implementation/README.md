@@ -1,6 +1,6 @@
 # MatchMate Implementation Guide
 
-Staging database phase: Terraform defines private Single-AZ RDS PostgreSQL and isolated subnets under AWS Free Plan. Before service deployment, bootstrap seven logical databases with distinct roles/secrets, run versioned service migrations, verify cross-database denial, and complete an isolated restore drill. See [ADR-0015](../adr/0015-staging-single-az-postgres.md) and [RDS operations](../runbooks/rds-staging.md). Infrastructure provisioning alone does not complete this phase.
+Staging database phase: Terraform has provisioned private Single-AZ RDS PostgreSQL and isolated subnets under AWS Free Plan. Seven logical databases, distinct application/migration roles and Secrets Manager credentials exist; migrations and cross-database denial are verified. An isolated restore drill and workload-scoped secret access remain deployment gates. See [ADR-0015](../adr/0015-staging-single-az-postgres.md) and [RDS operations](../runbooks/rds-staging.md). No application workload is deployed by this phase.
 
 The Account hardening slice adds verification/recovery delivery, administrator TOTP, durable security rate windows, JWT overlap rotation, and Account-owned deletion minimization. Migration 2 and selected concurrency/transition tests passed against a disposable PostgreSQL 17 instance. It remains **in progress** until real SMTP, browser, multi-replica, and cross-service privacy tests pass and the retention/MFA recovery policies are approved. See ADR-0003 and `docs/runbooks/account-security.md`.
 
