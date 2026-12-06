@@ -13,7 +13,23 @@ module "network" {
   vpc_cidr              = "10.40.0.0/16"
   public_subnet_cidrs   = ["10.40.0.0/24", "10.40.1.0/24"]
   private_subnet_cidrs  = ["10.40.10.0/24", "10.40.11.0/24"]
+  database_subnet_cidrs = var.enable_postgres ? ["10.40.20.0/24", "10.40.21.0/24"] : []
   enable_private_egress = var.enable_eks
+}
+
+module "postgres" {
+  count  = var.enable_postgres ? 1 : 0
+  source = "../../modules/postgres"
+
+  name                     = "matchmate-staging-postgres"
+  vpc_id                   = module.network.vpc_id
+  database_subnet_ids      = module.network.database_subnet_ids
+  client_security_group_id = module.eks[0].cluster_security_group_id
+  instance_class           = var.postgres_instance_class
+  engine_version           = var.postgres_engine_version
+  allocated_storage_gib    = var.postgres_allocated_storage_gib
+
+  depends_on = [module.network]
 }
 
 module "eks" {
@@ -26,7 +42,7 @@ module "eks" {
   public_access_cidrs    = var.eks_public_access_cidrs
   operator_principal_arn = var.eks_operator_principal_arn
   node_instance_types    = [var.eks_node_instance_type]
-  depends_on             = [module.network]
+  nat_gateway_ids        = module.network.nat_gateway_ids
 }
 
 module "registry" {

@@ -9,6 +9,7 @@ jenkins_controller_ami_id        = "ami-09f2a499503f06242"
 jenkins_controller_instance_type = "m7i-flex.large"
 enable_jenkins_agent             = false
 enable_eks                       = true
+enable_postgres                  = true
 eks_kubernetes_version           = "1.36"
 eks_node_instance_type           = "m7i-flex.large"
 
