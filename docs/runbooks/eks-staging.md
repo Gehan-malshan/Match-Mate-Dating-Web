@@ -1,7 +1,9 @@
 # EKS staging operations
 
-**Owner:** Infrastructure/DevOps  
-**Last verified:** 2026-12-06  
+**Owner:** Infrastructure/DevOps
+
+**Last verified:** 2026-12-06
+
 **Scope:** `matchmate-staging` in `ap-south-1`; no MatchMate application workloads are deployed yet.
 
 ## Current topology and cost
