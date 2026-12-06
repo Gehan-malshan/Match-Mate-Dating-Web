@@ -27,3 +27,9 @@ variable "private_subnet_cidrs" {
     error_message = "Provide exactly two private subnet CIDRs."
   }
 }
+
+variable "enable_private_egress" {
+  description = "Create one NAT gateway and default private route per availability zone."
+  type        = bool
+  default     = false
+}

@@ -15,3 +15,11 @@ environment  = "staging"
 # for bounded learning runs only; benchmark the full pipeline before migration.
 # enable_jenkins_agent = true
 # jenkins_agent_ami_id = "ami-REPLACE_WITH_REVIEWED_UBUNTU_24_04_AMD64_ID"
+
+# EKS is opt-in. The public CIDR must be your current operator IPv4 /32;
+# replace it if your ISP address changes. Never use 0.0.0.0/0.
+# enable_eks                 = true
+# eks_kubernetes_version     = "1.36"
+# eks_node_instance_type     = "m7i-flex.large"
+# eks_public_access_cidrs    = ["REPLACE_WITH_YOUR_IP/32"]
+# eks_operator_principal_arn = "arn:aws:iam::REPLACE_ACCOUNT_ID:role/REPLACE_OPERATOR_ROLE"
