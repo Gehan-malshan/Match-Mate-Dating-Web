@@ -1,8 +1,8 @@
 # Terraform staging infrastructure
 
-Phase 07 source proposes a ninth ECR repository for the [workload launcher](../kubernetes/workload-launcher/README.md), the EKS Secrets Store provider add-on, and fourteen database-scoped Pod Identities. These require a reviewed, saved Terraform plan and live verification before they can be described as applied. See [ADR-0018](../../docs/adr/0018-staging-workload-secrets.md).
+Phase 07 infrastructure for the [workload launcher](../kubernetes/workload-launcher/README.md) was applied on 2026-12-08 after PR #45 merged. The ninth ECR repository, EKS Secrets Store provider add-on, and fourteen database-scoped Pod Identities exist; a fresh Terraform plan reported no changes. Application images, configuration, and workloads are not deployed. See [ADR-0018](../../docs/adr/0018-staging-workload-secrets.md) and the [verified rollout state](../../docs/runbooks/staging-workload-secrets.md).
 
-This Terraform root has an S3 remote backend, an applied two-zone staging network, eight applied ECR repositories, the existing Jenkins host, an **applied EKS foundation**, and an applied private Single-AZ RDS PostgreSQL instance. Check the [RDS runbook](../../docs/runbooks/rds-staging.md) for database and backup status. No MatchMate application workload is deployed by this root.
+This Terraform root has an S3 remote backend, an applied two-zone staging network, nine applied ECR repositories, the existing Jenkins host, an **applied EKS foundation**, and an applied private Single-AZ RDS PostgreSQL instance. Check the [RDS runbook](../../docs/runbooks/rds-staging.md) for database and backup status. No MatchMate application workload is deployed by this root.
 
 A 2026-12-07 Multi-AZ RDS attempt was blocked by AWS Free Plan restrictions, and its partial support resources were removed. The reviewed Single-AZ plan then added 14 resources with no updates/deletes; RDS reached `available` and a fresh Terraform plan reported no changes. Seven service databases and distinct roles were bootstrapped outside Terraform. The instance has no zone standby or failover.
 
