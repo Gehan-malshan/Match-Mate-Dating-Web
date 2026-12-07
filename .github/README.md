@@ -2,6 +2,8 @@
 
 Staging Argo CD reads non-secret Kubernetes manifests from reviewed `main` commits. The initial bootstrap is limited to `argocd` namespace resources and a harmless ConfigMap; see [ADR-0016](../docs/adr/0016-staging-gitops-bootstrap.md). The always-running `staging-gitops-source.yml` check validates source YAML and rejects unsafe GitOps policy on every PR without AWS credentials. Jenkins builds/pushes images but has no Argo CD or Kubernetes deploy step. Future image promotion requires a reviewed manifest change.
 
+**Applied main protection (2026-12-07):** `main` requires a pull request, an up-to-date passing `source-policy` check, and resolved conversations. The rule applies to administrators and disallows force pushes and branch deletion. It currently requires **zero approving reviews** so a single maintainer can merge; a second maintainer should raise that to at least one. Path-specific application tests are still separate checks and should be made required as their always-running aggregate gates mature. Verify with `gh api repos/Gehan-malshan/Match-Mate-Dating-Web/branches/main/protection` before changing this setting.
+
 Future repository templates, ownership rules, dependency automation, security configuration, and GitHub Actions workflows will be maintained under this directory.
 
 ## Current governance

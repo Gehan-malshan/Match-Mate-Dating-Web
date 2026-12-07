@@ -19,6 +19,8 @@ The root Application reads `argocd/apps` on `main` and owns itself, its AppProje
 
 Phase 4 Git preparation is complete: the public repository needs no read credential, active versus inactive source paths are documented, all eight deployable backends have their own staging source locations, and the read-only GitHub workflow checks Kubernetes YAML and source policy. Phase 5's applied bootstrap remains unchanged. Runtime manifests, platform credentials, and child Application registration are later deployment slices; empty README-only locations are not deployable configurations.
 
+The `main` branch is protected with PR, up-to-date `source-policy`, and resolved-conversation requirements, with no administrator bypass. Approval count is zero for the current single maintainer; require independent review when a second maintainer is available. This branch rule is a GitHub repository setting, not a Kubernetes manifest.
+
 Run `go -C infrastructure/kubernetes/validation run . ..` from the repository root before proposing a GitOps change. The check rejects plaintext `Secret` objects, wildcard AppProject access, the default project, unsafe source targets, automatic prune, and mutable ECR image tags. CI repeats it on every PR without AWS or cluster credentials. A successful source check does not replace server dry-run or an application smoke test.
 
 Apply the AppProject and root Application once, only after the same manifests exist on `main`. Leave automatic pruning disabled. Validate through server dry-run before applying; record observed Git revision, sync, and health in the runbook/PR. Do not put credentials in Git or a Kubernetes manifest.
