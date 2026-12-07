@@ -1,0 +1,3 @@
+# Workload secret delivery source
+
+Reserved for a separate security deployment slice. The seven service databases and distinct application/migration secrets already exist in AWS Secrets Manager. Define one scoped Pod Identity per runtime service and a separate migration identity, then choose a reviewed retrieval/mount mechanism. No secret values, full connection strings with passwords, or plaintext Kubernetes Secret manifests belong in Git. Require certificate-verified RDS TLS (`sslmode=verify-full`) and denial tests across service identities. See [RDS operations](../../../../docs/runbooks/rds-staging.md).
