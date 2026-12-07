@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: matchmate-staging-gitops-check
+  namespace: argocd
+data:
+  purpose: Git-to-EKS reconciliation check; no application configuration or secrets
