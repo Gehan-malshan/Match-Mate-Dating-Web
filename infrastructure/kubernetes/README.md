@@ -7,7 +7,7 @@ The applied staging EKS cluster hosts Argo CD, but application workloads and Rab
 ```text
 argocd/apps/              Restricted AppProject, self-managed root Application, and bootstrap child Application
 platform/bootstrap/        Harmless ConfigMap used to verify Git-to-cluster reconciliation
-platform/rabbitmq/         Reserved messaging source; not registered
+platform/rabbitmq/         Private persistent staging broker source
 platform/secrets/          Reserved workload identity/secret source; not registered
 platform/ingress/          Reserved HTTPS edge source; not registered
 platform/observability/    Reserved telemetry source; not registered
@@ -15,9 +15,9 @@ workloads/staging/*/        Independent service source locations; not registered
 validation/                Local and CI GitOps source policy
 ```
 
-The root Application reads `argocd/apps` on `main` and owns itself, its AppProject, and the child Application. The child reads `platform/bootstrap`. Both are restricted to the `argocd` namespace. No service, broker, ingress, database, secret, or IAM permission is deployed by this bootstrap.
+The root Application reads `argocd/apps` on `main` and owns itself, its restricted bootstrap AppProject, the check child, and a dedicated messaging AppProject/child. The messaging child targets only `matchmate-messaging` and its explicit Namespace and StorageClass permissions. Terraform owns EBS CSI and its Pod Identity IAM role. The `rabbitmq-auth` Secret is bootstrapped outside Git; see [broker operations](../../docs/runbooks/rabbitmq-staging.md). No MatchMate application service is registered yet.
 
-Phase 4 Git preparation is complete: the public repository needs no read credential, active versus inactive source paths are documented, all eight deployable backends have their own staging source locations, and the read-only GitHub workflow checks Kubernetes YAML and source policy. Phase 5's applied bootstrap remains unchanged. Runtime manifests, platform credentials, and child Application registration are later deployment slices; empty README-only locations are not deployable configurations.
+Phase 4 Git preparation and Phase 5 bootstrap are complete. Phase 6 adds a separately scoped broker deployment; workload source directories remain inactive. The read-only GitHub workflow checks Kubernetes YAML and source policy. No application service, ingress, or observability stack is deployed by the broker slice.
 
 The `main` branch is protected with PR, up-to-date `source-policy`, and resolved-conversation requirements, with no administrator bypass. Approval count is zero for the current single maintainer; require independent review when a second maintainer is available. This branch rule is a GitHub repository setting, not a Kubernetes manifest.
 

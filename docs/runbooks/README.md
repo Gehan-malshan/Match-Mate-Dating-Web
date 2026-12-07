@@ -22,6 +22,7 @@ Implemented initial runbooks:
 - Deployment, smoke verification, progressive rollout, and rollback/forward recovery.
 - PostgreSQL failover, backup, point-in-time restore, and quarterly restore drill.
 - RabbitMQ outage, queue lag, retry/DLQ inspection, controlled replay, and poison-message handling.
+- Staging RabbitMQ bootstrap, PVC health, private access, restart, and snapshot recovery: [rabbitmq-staging.md](rabbitmq-staging.md).
 - Outbox relay stall and inbox/consumer failure.
 - PayHere callback failure, pending/mismatch/late payment, reconciliation, and refund.
 - Booking capacity conflict and event cancellation.
