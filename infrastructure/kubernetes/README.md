@@ -15,7 +15,7 @@ workloads/staging/*/        Independent service source locations; not registered
 validation/                Local and CI GitOps source policy
 ```
 
-The root Application reads `argocd/apps` on `main` and owns itself, its restricted bootstrap AppProject, the check child, and a dedicated messaging AppProject/child. The messaging child targets only `matchmate-messaging` and its explicit Namespace and StorageClass permissions. It uses manual sync until broker credentials are bootstrapped outside Git; the broker is not running yet. Terraform owns EBS CSI and its Pod Identity IAM role. See [broker operations](../../docs/runbooks/rabbitmq-staging.md). No MatchMate application service is registered yet.
+The root Application reads `argocd/apps` on `main` and owns itself, its restricted bootstrap AppProject, the check child, and a dedicated messaging AppProject/child. The messaging child targets only `matchmate-messaging` and its explicit Namespace and StorageClass permissions. Credentials were bootstrapped outside Git, and the broker reached Ready; restart recovery is under verification. The child remains manual-sync. Terraform owns EBS CSI and its Pod Identity IAM role. See [broker operations](../../docs/runbooks/rabbitmq-staging.md). No MatchMate application service is registered yet.
 
 Phase 4 Git preparation and Phase 5 bootstrap are complete. Phase 6 has a separately scoped broker source, but credential bootstrap and live verification remain. Workload source directories remain inactive. The read-only GitHub workflow checks Kubernetes YAML and source policy. No application service, ingress, or observability stack is deployed by the broker slice.
 
