@@ -1,0 +1,153 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+const repoURL = "https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git"
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, "usage: go run ./validation <kubernetes-source-directory>")
+		os.Exit(2)
+	}
+	root := os.Args[1]
+	checked := 0
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() || !(strings.HasSuffix(path, ".yaml") || strings.HasSuffix(path, ".yml")) {
+			return nil
+		}
+		file, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer file.Close()
+		decoder := yaml.NewDecoder(file)
+		for document := 1; ; document++ {
+			var object map[string]any
+			if err := decoder.Decode(&object); err == io.EOF {
+				break
+			} else if err != nil {
+				return fmt.Errorf("%s document %d: %w", path, document, err)
+			}
+			if len(object) == 0 {
+				continue
+			}
+			if err := validateObject(object); err != nil {
+				return fmt.Errorf("%s document %d: %w", path, document, err)
+			}
+			checked++
+		}
+		return nil
+	})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if checked == 0 {
+		fmt.Fprintln(os.Stderr, "no Kubernetes YAML objects found")
+		os.Exit(1)
+	}
+	fmt.Printf("validated %d Kubernetes YAML objects\n", checked)
+}
+
+func validateObject(object map[string]any) error {
+	if stringAt(object, "apiVersion") == "" || stringAt(object, "kind") == "" || stringAt(mapAt(object, "metadata"), "name") == "" {
+		return fmt.Errorf("apiVersion, kind, and metadata.name are required")
+	}
+	if stringAt(object, "kind") == "Secret" {
+		return fmt.Errorf("plaintext Kubernetes Secret manifests are forbidden; use approved secret delivery")
+	}
+	if err := checkImages(object); err != nil {
+		return err
+	}
+	spec := mapAt(object, "spec")
+	switch stringAt(object, "kind") {
+	case "Application":
+		if stringAt(spec, "project") == "" || stringAt(spec, "project") == "default" {
+			return fmt.Errorf("Application must use a dedicated AppProject")
+		}
+		source := mapAt(spec, "source")
+		if source == nil || stringAt(source, "repoURL") != repoURL || stringAt(source, "path") == "" {
+			return fmt.Errorf("Application must use the approved repository and a populated path")
+		}
+		if revision := stringAt(source, "targetRevision"); revision == "" || revision == "HEAD" || revision == "latest" {
+			return fmt.Errorf("Application uses missing or ambiguous targetRevision %q", revision)
+		}
+		if stringAt(mapAt(spec, "destination"), "server") != "https://kubernetes.default.svc" || stringAt(mapAt(spec, "destination"), "namespace") == "" {
+			return fmt.Errorf("Application must target the in-cluster Kubernetes API")
+		}
+		if automated := mapAt(mapAt(spec, "syncPolicy"), "automated"); automated != nil && automated["prune"] == true {
+			return fmt.Errorf("automatic pruning needs a separately reviewed policy change")
+		}
+	case "AppProject":
+		if len(listAt(spec, "sourceRepos")) == 0 || len(listAt(spec, "destinations")) == 0 {
+			return fmt.Errorf("AppProject requires explicit source repositories and destinations")
+		}
+		for _, value := range listAt(spec, "sourceRepos") {
+			if value != repoURL {
+				return fmt.Errorf("AppProject source repository must be explicit")
+			}
+		}
+		for _, value := range listAt(spec, "destinations") {
+			destination, ok := value.(map[string]any)
+			if !ok || stringAt(destination, "namespace") == "" || stringAt(destination, "namespace") == "*" || stringAt(destination, "server") != "https://kubernetes.default.svc" {
+				return fmt.Errorf("AppProject destination must be explicit")
+			}
+		}
+		for _, value := range listAt(spec, "clusterResourceWhitelist") {
+			entry, ok := value.(map[string]any)
+			if !ok || stringAt(entry, "group") == "*" || stringAt(entry, "kind") == "*" {
+				return fmt.Errorf("AppProject cluster permissions must not be wildcarded")
+			}
+		}
+	}
+	return nil
+}
+
+func checkImages(value any) error {
+	switch item := value.(type) {
+	case map[string]any:
+		for key, child := range item {
+			if key == "image" {
+				if image, ok := child.(string); ok && (strings.HasSuffix(image, ":latest") || (!strings.Contains(image, "@sha256:") && strings.Contains(image, "dkr.ecr."))) {
+					return fmt.Errorf("container image must not use latest or a mutable ECR tag: %q", image)
+				}
+			}
+			if err := checkImages(child); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for _, child := range item {
+			if err := checkImages(child); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func mapAt(object map[string]any, key string) map[string]any {
+	value, _ := object[key].(map[string]any)
+	return value
+}
+
+func stringAt(object map[string]any, key string) string {
+	value, _ := object[key].(string)
+	return value
+}
+
+func listAt(object map[string]any, key string) []any {
+	value, _ := object[key].([]any)
+	return value
+}

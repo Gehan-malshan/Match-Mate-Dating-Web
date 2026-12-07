@@ -7,6 +7,8 @@
 
 The Phase 5 bootstrap manages a restricted AppProject, a self-managed root Application, a child Application, and one non-sensitive ConfigMap in `argocd`. RabbitMQ and MatchMate workloads are **not** part of this bootstrap. See [ADR-0016](../adr/0016-staging-gitops-bootstrap.md).
 
+Phase 4 Git source preparation reserves independent platform and service locations outside the active Argo CD paths. README-only locations do not deploy. The PR source-policy workflow runs on every PR with read-only repository access and no AWS credentials. Keep executable child Application YAML out of `argocd/apps/` until a reviewed platform/workload slice is ready. See the [Kubernetes source guide](../../infrastructure/kubernetes/README.md).
+
 **Applied evidence (2026-12-07):** PR #33 merged the bootstrap manifests to `main`; PRs #34 and #35 removed redundant `directory.recurse: false` from the self-managed root and child after Argo CD normalized that field and repeatedly reported drift. EKS server dry-run accepted all four manifests. The restricted AppProject and root Application were then applied once. Argo CD created the child and ConfigMap. Both Applications reported `Synced` and `Healthy` at main commit `3891b84dc816b6c2d3f28f909639578073f141e3`; all three root resources were `Synced`. A controlled patch of the non-sensitive ConfigMap returned to its Git value, and both Applications remained `Synced` and `Healthy`. Only Argo CD and `kube-system` pods were present; no broker or MatchMate workload was deployed.
 
 ## Access and bootstrap

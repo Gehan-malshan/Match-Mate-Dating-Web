@@ -1,6 +1,6 @@
 # MatchMate
 
-Staging GitOps bootstrap uses Argo CD on the existing EKS cluster. A restricted project and root/child Applications track reviewed `main` manifests and reconcile a harmless ConfigMap; broker and MatchMate workloads remain separate deployments. See [ADR-0016](docs/adr/0016-staging-gitops-bootstrap.md) and the [Argo CD runbook](docs/runbooks/argocd-staging.md).
+Staging GitOps source preparation now reserves separate platform and service paths with a PR source-policy check. Argo CD's restricted root/child bootstrap tracks reviewed `main` manifests and reconciles a harmless ConfigMap; broker and MatchMate workloads remain separate deployments. See the [Kubernetes source guide](infrastructure/kubernetes/README.md), [ADR-0016](docs/adr/0016-staging-gitops-bootstrap.md), and the [Argo CD runbook](docs/runbooks/argocd-staging.md).
 
 Venue bookings now support administrator-recorded cash or external card collection followed by check-in for eligible confirmed attendees. Confirmed venue seats have no cancellation option. See [ADR-0006](docs/adr/0006-venue-collection-and-checkin.md).
 

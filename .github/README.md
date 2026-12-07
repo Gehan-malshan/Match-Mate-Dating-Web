@@ -1,6 +1,6 @@
 # GitHub Configuration
 
-Staging Argo CD reads non-secret Kubernetes manifests from reviewed `main` commits. The initial bootstrap is limited to `argocd` namespace resources and a harmless ConfigMap; see [ADR-0016](../docs/adr/0016-staging-gitops-bootstrap.md). Jenkins builds/pushes images but has no Argo CD or Kubernetes deploy step. Future image promotion requires a reviewed manifest change.
+Staging Argo CD reads non-secret Kubernetes manifests from reviewed `main` commits. The initial bootstrap is limited to `argocd` namespace resources and a harmless ConfigMap; see [ADR-0016](../docs/adr/0016-staging-gitops-bootstrap.md). The always-running `staging-gitops-source.yml` check validates source YAML and rejects unsafe GitOps policy on every PR without AWS credentials. Jenkins builds/pushes images but has no Argo CD or Kubernetes deploy step. Future image promotion requires a reviewed manifest change.
 
 Future repository templates, ownership rules, dependency automation, security configuration, and GitHub Actions workflows will be maintained under this directory.
 

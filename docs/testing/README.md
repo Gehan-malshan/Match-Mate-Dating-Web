@@ -1,5 +1,7 @@
 # MatchMate Testing and Quality Strategy
 
+GitOps source preparation is checked by `.github/workflows/staging-gitops-source.yml` on every pull request and `main`: it parses Kubernetes YAML, rejects plaintext Secret manifests, wildcard project access, the default Argo CD project, unsafe Application sources/targets, automatic pruning, and mutable ECR image tags. The check uses no AWS or cluster credentials. Before registering a new child Application, also run EKS server dry-run, review the AppProject/destination and dependency gates, and verify Argo CD sync/health plus workload smoke tests after merge. See [Kubernetes source guide](../../infrastructure/kubernetes/README.md).
+
 Staging database infrastructure pull requests run `.github/workflows/staging-database-infrastructure.yml`: Terraform formatting/validation without AWS credentials, plus Go bootstrap compile/test/vet. This CI check does not apply Terraform, reach RDS, or replace the controlled staging migration and restore verification in `docs/runbooks/rds-staging.md`.
 
 The Event browser E2E uses `127.0.0.1` for both the Vite origin and GraphQL endpoint. Keep their hosts aligned so the local `SameSite=Lax` refresh cookie can restore the administrator session after route navigation. Inside Docker Compose, the Event Service obtains Account JWKS through `account-api`, not a Docker Desktop host alias; otherwise Linux CI rejects valid administrator tokens. Run `docker compose up --build -d` followed by `bun run test:e2e:event`; CI retains Playwright screenshots and traces for failed runs.
