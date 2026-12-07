@@ -1,6 +1,6 @@
 # ADR-0017: Private persistent staging RabbitMQ
 
-- **Status:** Accepted for staging implementation
+- **Status:** Accepted; AWS add-ons applied, broker activation pending credential bootstrap
 - **Date:** 2026-12-07
 - **Owners:** Infrastructure/DevOps
 
@@ -12,7 +12,7 @@ EKS has two private workers but no dynamic EBS driver or broker. The application
 
 Terraform installs the managed EKS Pod Identity agent and EBS CSI add-on, with a dedicated Pod Identity role carrying the AWS cluster-scoped EBS CSI policy. The VPC CNI enables Kubernetes NetworkPolicy support. Argo CD tracks one RabbitMQ StatefulSet in `matchmate-messaging` on encrypted gp3 EBS, a Retain StorageClass, ClusterIP services, restricted ingress policy, and pinned official image digest. The root GitOps Application may register the broker through a dedicated AppProject limited to this repository and namespace. Automatic pruning remains off.
 
-Generate broker credentials outside Git, save them in AWS Secrets Manager, and bootstrap the matching namespaced Kubernetes Secret before GitOps starts the pod. The Secret is not owned by Argo CD. This manual sync is an interim staging procedure requiring documented rotation; workload identity and automated secret delivery must be completed before production. Only future explicitly labeled client namespaces may access AMQP. The management endpoint is private and accessible to operators through authenticated port forwarding, never a public Service. Services declare their own durable exchanges, queues, and DLQs from AsyncAPI; the broker does not fabricate application topology at bootstrap.
+Generate broker credentials outside Git, save them in AWS Secrets Manager, and bootstrap the matching namespaced Kubernetes Secret before manually syncing the broker child Application. The Secret is not owned by Argo CD. This manual sync is an interim staging procedure requiring documented rotation; workload identity and automated secret delivery must be completed before production. Only future explicitly labeled client namespaces may access AMQP. The management endpoint is private and accessible to operators through authenticated port forwarding, never a public Service. Services declare their own durable exchanges, queues, and DLQs from AsyncAPI; the broker does not fabricate application topology at bootstrap.
 
 ## Consequences
 
