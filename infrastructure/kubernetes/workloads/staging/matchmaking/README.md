@@ -1,6 +1,8 @@
 # Matchmaking staging deployment source
 
-Reserved for the independently deployed `matchmaking-service` image. Database owner: `matchmate_matchmaking`. No workload manifest or Argo CD Application is registered here yet.
+Phase 07 prepares `identity.yaml` with the namespace, separate application/migration ServiceAccounts, and scoped CSI SecretProviderClasses. This source is not yet registered with Argo CD and does not deploy the API. See [ADR-0018](../../../../../docs/adr/0018-staging-workload-secrets.md) and the [workload gate](../README.md).
+
+Reserved for the independently deployed `matchmaking-service` image. Database owner: `matchmate_matchmaking`. Identity manifests exist, but no API Deployment or Argo CD Application is registered here yet.
 
 Deterministic matching from confirmed Booking and current Account/Moderation facts. Require rule-version approval, consent, safety exclusions, and performance evidence before running live cohorts.
 

@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: matchmate-matchmaking
+  labels:
+    app.kubernetes.io/part-of: matchmate
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: matchmaking-app
+  namespace: matchmate-matchmaking
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: matchmaking-migrate
+  namespace: matchmate-matchmaking
+automountServiceAccountToken: false
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: matchmaking-database-app
+  namespace: matchmate-matchmaking
+spec:
+  provider: aws
+  parameters:
+    usePodIdentity: "true"
+    objects: |
+      - objectName: matchmate/staging/matchmaking/database/app
+        objectType: secretsmanager
+        objectAlias: database
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: matchmaking-database-migrate
+  namespace: matchmate-matchmaking
+spec:
+  provider: aws
+  parameters:
+    usePodIdentity: "true"
+    objects: |
+      - objectName: matchmate/staging/matchmaking/database/migrate
+        objectType: secretsmanager
+        objectAlias: database

@@ -1,6 +1,8 @@
 # Account/Profile staging deployment source
 
-Reserved for the independently deployed `account-service` image. Database owner: `matchmate_account`. No workload manifest or Argo CD Application is registered here yet.
+Phase 07 prepares `identity.yaml` with the namespace, separate application/migration ServiceAccounts, and scoped CSI SecretProviderClasses. This source is not yet registered with Argo CD and does not deploy the API. See [ADR-0018](../../../../../docs/adr/0018-staging-workload-secrets.md) and the [workload gate](../README.md).
+
+Reserved for the independently deployed `account-service` image. Database owner: `matchmate_account`. Identity manifests exist, but no API Deployment or Argo CD Application is registered here yet.
 
 Identity, sessions, verified profiles, and private preferences. Plan secure JWT keys, Notification security-mail route, and authoritative Moderation checks before runtime rollout.
 
