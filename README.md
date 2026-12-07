@@ -1,6 +1,6 @@
 # MatchMate
 
-Staging GitOps source preparation now reserves separate platform and service paths with a PR source-policy check. Argo CD's restricted root/child bootstrap tracks reviewed `main` manifests and reconciles a harmless ConfigMap; broker and MatchMate workloads remain separate deployments. See the [Kubernetes source guide](infrastructure/kubernetes/README.md), [ADR-0016](docs/adr/0016-staging-gitops-bootstrap.md), and the [Argo CD runbook](docs/runbooks/argocd-staging.md).
+Staging GitOps tracks reviewed `main` manifests. The restricted root/check bootstrap is separate from the Phase 6 private RabbitMQ deployment; MatchMate application services remain separate deployment slices. Terraform owns EBS CSI and Pod Identity. See the [Kubernetes source guide](infrastructure/kubernetes/README.md), [ADR-0017](docs/adr/0017-staging-rabbitmq-persistence.md), and the [broker runbook](docs/runbooks/rabbitmq-staging.md).
 
 Venue bookings now support administrator-recorded cash or external card collection followed by check-in for eligible confirmed attendees. Confirmed venue seats have no cancellation option. See [ADR-0006](docs/adr/0006-venue-collection-and-checkin.md).
 

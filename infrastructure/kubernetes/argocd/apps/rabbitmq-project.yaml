@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: matchmate-staging-messaging
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Private staging RabbitMQ only
+  sourceRepos:
+    - https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: matchmate-messaging
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: storage.k8s.io
+      kind: StorageClass

@@ -5,7 +5,7 @@
 
 ## Current scope
 
-The Phase 5 bootstrap manages a restricted AppProject, a self-managed root Application, a child Application, and one non-sensitive ConfigMap in `argocd`. RabbitMQ and MatchMate workloads are **not** part of this bootstrap. See [ADR-0016](../adr/0016-staging-gitops-bootstrap.md).
+The Phase 5 bootstrap manages a restricted AppProject, a self-managed root Application, a child Application, and one non-sensitive ConfigMap in `argocd`. Phase 6 adds a separate restricted RabbitMQ AppProject and child Application. MatchMate application workloads are **not** part of this bootstrap. See [ADR-0016](../adr/0016-staging-gitops-bootstrap.md) and [broker operations](rabbitmq-staging.md).
 
 Phase 4 Git source preparation reserves independent platform and service locations outside the active Argo CD paths. README-only locations do not deploy. The PR source-policy workflow runs on every PR with read-only repository access and no AWS credentials. Keep executable child Application YAML out of `argocd/apps/` until a reviewed platform/workload slice is ready. See the [Kubernetes source guide](../../infrastructure/kubernetes/README.md).
 
