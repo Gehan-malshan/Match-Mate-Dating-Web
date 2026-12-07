@@ -1,6 +1,6 @@
 # MatchMate Implementation Guide
 
-The AWS staging Phase 07 source prepares database-scoped workload identities and secret delivery; apply and service rollout require their own verification. See [ADR-0018](../adr/0018-staging-workload-secrets.md). This infrastructure sequence differs from the product Phase 7 below.
+The AWS staging Phase 07 database-scoped workload identities and Secrets Store provider are applied and verified; image publishing, application configuration, and service rollout remain. See [ADR-0018](../adr/0018-staging-workload-secrets.md) and the [verified rollout state](../runbooks/staging-workload-secrets.md). This infrastructure sequence differs from the product Phase 7 below.
 
 Staging GitOps Phases 4 and 5 are complete. Phase 6's EBS CSI/Pod Identity, CNI NetworkPolicy support, and private persistent RabbitMQ broker are applied. A trusted operator bootstrapped the credential. An init container fixed the persisted Erlang cookie permissions discovered by the first restart. Durable messages, dead-letter routing, requeue redelivery, repeated pod restarts, private-ingress allow/deny behavior, and an isolated encrypted snapshot restore passed. See the [broker runbook](../runbooks/rabbitmq-staging.md). Application workloads, ingress, automated backups/secret sync, and end-to-end deployment checks remain later slices. Empty README-only workload locations are not deployment-ready. See [ADR-0017](../adr/0017-staging-rabbitmq-persistence.md).
 

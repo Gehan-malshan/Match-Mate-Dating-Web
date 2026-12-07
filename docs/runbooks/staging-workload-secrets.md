@@ -2,6 +2,22 @@
 
 **Scope:** `matchmate-staging` EKS, `ap-south-1`. See [ADR-0018](../adr/0018-staging-workload-secrets.md).
 
+## Verified state on 2026-12-08
+
+PR #45 merged as `661513fa174c5820e5a17d48ca34e3c999c6119d`. Its saved Terraform plan applied with 45 additions and no changes or destroys. A fresh plan reported **No changes**. The `aws-secrets-store-csi-driver-provider` add-on is `ACTIVE` at `v3.2.0-eksbuild.1` with no health issues. Both the provider and CSI driver DaemonSets in `aws-secrets-manager` have 2/2 ready pods. Fourteen service database Pod Identity associations exist, one `app` and one `migrate` association for each of the seven owners. The launcher Go tests and a local single-platform `linux/amd64` Docker build passed.
+
+This verifies infrastructure and image buildability only. `matchmate/staging/workload-launcher` has **no pushed image**. The eight service repositories contain earlier images, but no image from the Phase 07 merge. The active Argo CD Applications are bootstrap, RabbitMQ, and root; no MatchMate service workload is deployed. Do not describe Phase 07 as complete or publish a public frontend against this cluster yet.
+
+### Remaining rollout gates, in order
+
+1. Run the trusted `main` Jenkins publisher with its dedicated `matchmate-jenkins-ecr-staging` credential. Archive the nine-image `ecr-images.txt`, verify each immutable tag resolves to a single `linux/amd64` manifest and digest, and inspect the ECR scan result for the tagged image. The local Docker credential helper failed with `The stub received bad data.` An attempted one-time manual ECR bootstrap was rejected by automatic approval review; no image was pushed.
+2. Define the deployment-specific configuration and secret ownership for RabbitMQ application credentials, JWT signing and validation, moderation service authentication, Google OAuth, notification email, PayHere, allowed origins, and internal service URLs. Store secret values in an approved manager, bind only the relevant workload identity, and test every required production-mode setting. Do not reuse the RabbitMQ operator credential as an application credential.
+3. Add migration Jobs and service Deployments with private Services, pinned image digests, probes, bounded resources, network policy, and separate app/migrate CSI mounts. Validate the manifests against the live API server before registering a restricted child Argo CD Application for each owner. Promote one owner at a time through `gehan` and a reviewed PR to `main`.
+4. On the live cluster, verify owner database connection with `verify-full` TLS and the regional RDS CA. Test that an app identity cannot read its migration secret or another owner's secret, and that the migration identity cannot read the app secret. Inspect only success/failure and identity metadata; never print a mounted credential.
+5. Deploy the GraphQL gateway after its dependencies, then run private service, role authorization, moderation, booking, payment, notification, and frontend smoke journeys. Record deployment digests, Argo CD health, rollback revisions, and remaining external-provider gates.
+
+## Procedure
+
 1. On `gehan`, run the launcher Go tests, `terraform fmt -check`, `terraform validate`, and a saved plan. Require only the planned CSI add-on, launcher ECR repository, and fourteen service/kind-scoped roles, inline policies, and Pod Identity associations. Check every IAM policy refers to exactly one existing secret ARN; no `GetSecretValue` data enters state. Merge the reviewed PR to `main` before applying the saved plan. Re-plan if the source or state changes.
 2. Apply the exact saved Terraform plan. Verify the `aws-secrets-store-csi-driver-provider` add-on is `ACTIVE` and provider/driver pods are Running. Verify the fourteen associations use `matchmate-<service>` namespaces and separate `<service>-app` / `<service>-migrate` accounts. These associations can exist before their ServiceAccounts.
 3. Publish the launcher image through the trusted `main` Jenkins publisher. Confirm a single Linux amd64 manifest, immutable tag, ECR scan, and digest. Resolve the digest before referencing it in a workload.
