@@ -1,6 +1,6 @@
 # MatchMate
 
-Staging GitOps tracks reviewed `main` manifests. The restricted root/check bootstrap is separate from the Phase 6 private RabbitMQ deployment; MatchMate application services remain separate deployment slices. Terraform owns EBS CSI and Pod Identity. See the [Kubernetes source guide](infrastructure/kubernetes/README.md), [ADR-0017](docs/adr/0017-staging-rabbitmq-persistence.md), and the [broker runbook](docs/runbooks/rabbitmq-staging.md).
+Staging GitOps tracks reviewed `main` manifests. The restricted root/check bootstrap is separate from the Phase 6 private RabbitMQ source; the broker is pending credential bootstrap and is not running yet. Terraform owns active EBS CSI and Pod Identity add-ons. MatchMate application services remain separate deployment slices. See the [Kubernetes source guide](infrastructure/kubernetes/README.md), [ADR-0017](docs/adr/0017-staging-rabbitmq-persistence.md), and the [broker runbook](docs/runbooks/rabbitmq-staging.md).
 
 Venue bookings now support administrator-recorded cash or external card collection followed by check-in for eligible confirmed attendees. Confirmed venue seats have no cancellation option. See [ADR-0006](docs/adr/0006-venue-collection-and-checkin.md).
 

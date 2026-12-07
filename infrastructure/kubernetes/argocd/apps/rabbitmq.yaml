@@ -14,7 +14,5 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: matchmate-messaging
-  syncPolicy:
-    automated:
-      selfHeal: true
-      prune: false
+  # Sync manually after rabbitmq-auth is bootstrapped outside Git.
+  # Enable self-healing in a reviewed follow-up once the broker is healthy.
