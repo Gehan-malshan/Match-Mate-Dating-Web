@@ -117,7 +117,7 @@ func connectionURL(data []byte, caPath string) (string, error) {
 	if err := json.Unmarshal(data, &c); err != nil {
 		return "", errors.New("mounted database credential is not valid JSON")
 	}
-	if c.Host == "" || c.Port < 1 || c.Port > 65535 || c.Database == "" || c.Username == "" || c.Password == "" || c.SSLMode != "verify-full" || !strings.HasSuffix(c.Host, ".rds.amazonaws.com") {
+	if c.Host == "" || c.Port < 1 || c.Port > 65535 || c.Database == "" || c.Username == "" || c.Password == "" || c.SSLMode != "verify-full" || !strings.HasSuffix(c.Host, ".ap-south-1.rds.amazonaws.com") {
 		return "", errors.New("mounted database credential is incomplete or does not require verified RDS TLS")
 	}
 	u := &url.URL{Scheme: "postgres", User: url.UserPassword(c.Username, c.Password), Host: net.JoinHostPort(c.Host, fmt.Sprint(c.Port)), Path: "/" + c.Database}

@@ -27,3 +27,9 @@ jobs:
       - name: Static analysis
         working-directory: infrastructure/kubernetes/validation
         run: go vet ./...
+      - name: Verify workload launcher
+        working-directory: infrastructure/kubernetes/workload-launcher
+        run: |
+          go test ./...
+          go vet ./...
+          go build -o /tmp/matchmate-workload-launcher .
