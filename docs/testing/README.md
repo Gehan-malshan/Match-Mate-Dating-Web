@@ -169,7 +169,7 @@ Use disposable dependency containers or isolated ephemeral databases. Do not sha
 
 ### RabbitMQ/AsyncAPI
 
-For the staging Phase 6 broker, verify a live bound gp3 claim, private AMQP ingress, persistent message retention across a pod restart, redelivery of unacknowledged messages, a disposable DLQ path, and an encrypted snapshot restored to an isolated broker. Record evidence in [staging broker operations](../runbooks/rabbitmq-staging.md). A Ready pod or retained PVC alone does not prove recovery. Do not use real member events in these drills.
+The staging Phase 6 broker passed a bound encrypted gp3 claim, private AMQP allow/deny ingress, persistent message retention across pod restarts, a requeue/redelivered probe, a disposable DLQ path, and an encrypted snapshot restored to an isolated broker. See [staging broker operations](../runbooks/rabbitmq-staging.md) for evidence and recovery limits. A real consumer crash/redelivery integration test remains necessary when the first application service is deployed. Do not use real member events in these drills.
 
 - Validate event envelope and payload at producer and consumer boundaries.
 - Detect incompatible required fields, type/enum changes, routing/version changes.
