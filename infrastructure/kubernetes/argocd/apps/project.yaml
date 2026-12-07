@@ -1,0 +1,13 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: matchmate-staging-bootstrap
+  namespace: argocd
+spec:
+  description: Bootstrap-only GitOps scope for the MatchMate staging cluster
+  sourceRepos:
+    - https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+  clusterResourceWhitelist: []

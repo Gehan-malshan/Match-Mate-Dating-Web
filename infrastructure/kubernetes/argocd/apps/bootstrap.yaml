@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: matchmate-staging-bootstrap
+  namespace: argocd
+spec:
+  project: matchmate-staging-bootstrap
+  source:
+    repoURL: https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git
+    targetRevision: main
+    path: infrastructure/kubernetes/platform/bootstrap
+    directory:
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
