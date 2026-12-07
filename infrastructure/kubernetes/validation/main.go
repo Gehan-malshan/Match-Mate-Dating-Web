@@ -72,6 +72,36 @@ func validateObject(object map[string]any) error {
 	}
 	spec := mapAt(object, "spec")
 	switch stringAt(object, "kind") {
+	case "SecretProviderClass":
+		metadata := mapAt(object, "metadata")
+		name := stringAt(metadata, "name")
+		namespace := stringAt(metadata, "namespace")
+		if !strings.HasPrefix(namespace, "matchmate-") || !strings.HasPrefix(name, strings.TrimPrefix(namespace, "matchmate-")+"-database-") {
+			return fmt.Errorf("database SecretProviderClass must be scoped to its service namespace")
+		}
+		kind := strings.TrimPrefix(name, strings.TrimPrefix(namespace, "matchmate-")+"-database-")
+		if kind != "app" && kind != "migrate" {
+			return fmt.Errorf("database SecretProviderClass must use app or migrate identity")
+		}
+		if _, copied := spec["secretObjects"]; copied {
+			return fmt.Errorf("database credentials must not be synced into Kubernetes Secrets")
+		}
+		parameters := mapAt(spec, "parameters")
+		if stringAt(spec, "provider") != "aws" || stringAt(parameters, "usePodIdentity") != "true" {
+			return fmt.Errorf("database SecretProviderClass requires AWS Pod Identity")
+		}
+		var objects []map[string]any
+		if err := yaml.Unmarshal([]byte(stringAt(parameters, "objects")), &objects); err != nil || len(objects) != 1 {
+			return fmt.Errorf("database SecretProviderClass requires one owner-scoped secret")
+		}
+		service := strings.TrimPrefix(namespace, "matchmate-")
+		if objects[0]["objectName"] != "matchmate/staging/"+service+"/database/"+kind || objects[0]["objectType"] != "secretsmanager" || objects[0]["objectAlias"] != "database" {
+			return fmt.Errorf("database SecretProviderClass must mount only its owner credential")
+		}
+	case "ServiceAccount":
+		if strings.HasPrefix(stringAt(mapAt(object, "metadata"), "namespace"), "matchmate-") && object["automountServiceAccountToken"] != false {
+			return fmt.Errorf("workload ServiceAccounts must disable Kubernetes API token automount")
+		}
 	case "Application":
 		if stringAt(spec, "project") == "" || stringAt(spec, "project") == "default" {
 			return fmt.Errorf("Application must use a dedicated AppProject")
