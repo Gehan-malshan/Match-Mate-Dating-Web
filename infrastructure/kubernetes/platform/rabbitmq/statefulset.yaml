@@ -23,6 +23,23 @@ spec:
         fsGroup: 999
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        - name: secure-erlang-cookie
+          image: rabbitmq:4.2.9-management@sha256:576aeaa75079aaa056cbec02de01327105d9c4dac6ab5281fc837993d0dacc20
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              if [ -e /var/lib/rabbitmq/.erlang.cookie ]; then
+                chmod 0400 /var/lib/rabbitmq/.erlang.cookie
+              fi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
       containers:
         - name: rabbitmq
           image: rabbitmq:4.2.9-management@sha256:576aeaa75079aaa056cbec02de01327105d9c4dac6ab5281fc837993d0dacc20
