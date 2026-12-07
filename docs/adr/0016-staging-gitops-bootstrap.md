@@ -1,6 +1,6 @@
 # ADR-0016: Restricted staging Argo CD bootstrap
 
-- **Status:** Accepted for staging bootstrap
+- **Status:** Accepted and applied to staging
 - **Date:** 2026-12-07
 - **Owners:** Infrastructure/DevOps
 - **Related change:** Staging GitOps Phase 5 bootstrap

@@ -7,6 +7,8 @@
 
 The Phase 5 bootstrap manages a restricted AppProject, a self-managed root Application, a child Application, and one non-sensitive ConfigMap in `argocd`. RabbitMQ and MatchMate workloads are **not** part of this bootstrap. See [ADR-0016](../adr/0016-staging-gitops-bootstrap.md).
 
+**Applied evidence (2026-12-07):** PR #33 merged the bootstrap manifests to `main`; PRs #34 and #35 removed redundant `directory.recurse: false` from the self-managed root and child after Argo CD normalized that field and repeatedly reported drift. EKS server dry-run accepted all four manifests. The restricted AppProject and root Application were then applied once. Argo CD created the child and ConfigMap. Both Applications reported `Synced` and `Healthy` at main commit `3891b84dc816b6c2d3f28f909639578073f141e3`; all three root resources were `Synced`. A controlled patch of the non-sensitive ConfigMap returned to its Git value, and both Applications remained `Synced` and `Healthy`. Only Argo CD and `kube-system` pods were present; no broker or MatchMate workload was deployed.
+
 ## Access and bootstrap
 
 Use AWS profile `matchmate-terraform-staging`. Verify `aws sts get-caller-identity`, refresh kubeconfig with `aws eks update-kubeconfig --name matchmate-staging --region ap-south-1 --profile matchmate-terraform-staging`, and require two Ready nodes plus healthy Argo CD pods. If `kubectl` times out, compare your public IP with the EKS `/32` allowlist in the ignored Terraform input; change it only through a reviewed Terraform plan. Never widen access to `0.0.0.0/0`.
