@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: matchmate-moderation
+  labels:
+    app.kubernetes.io/part-of: matchmate
+    pod-security.kubernetes.io/enforce: restricted
+    matchmate.io/messaging-client: "true"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: moderation-app
+  namespace: matchmate-moderation
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: moderation-migrate
+  namespace: matchmate-moderation
+automountServiceAccountToken: false
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: moderation-database-app
+  namespace: matchmate-moderation
+spec:
+  provider: aws
+  parameters:
+    usePodIdentity: "true"
+    objects: |
+      - objectName: matchmate/staging/moderation/database/app
+        objectType: secretsmanager
+        objectAlias: database
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: moderation-database-migrate
+  namespace: matchmate-moderation
+spec:
+  provider: aws
+  parameters:
+    usePodIdentity: "true"
+    objects: |
+      - objectName: matchmate/staging/moderation/database/migrate
+        objectType: secretsmanager
+        objectAlias: database

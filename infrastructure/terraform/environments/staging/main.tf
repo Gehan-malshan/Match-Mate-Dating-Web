@@ -59,6 +59,7 @@ module "registry" {
     "notification-service",
     "moderation-service",
     "graphql-gateway",
+    "workload-launcher",
   ])
 }
 

@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: matchmate-payment
+  labels:
+    app.kubernetes.io/part-of: matchmate
+    pod-security.kubernetes.io/enforce: restricted
+    matchmate.io/messaging-client: "true"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: payment-app
+  namespace: matchmate-payment
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: payment-migrate
+  namespace: matchmate-payment
+automountServiceAccountToken: false
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: payment-database-app
+  namespace: matchmate-payment
+spec:
+  provider: aws
+  parameters:
+    usePodIdentity: "true"
+    objects: |
+      - objectName: matchmate/staging/payment/database/app
+        objectType: secretsmanager
+        objectAlias: database
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: payment-database-migrate
+  namespace: matchmate-payment
+spec:
+  provider: aws
+  parameters:
+    usePodIdentity: "true"
+    objects: |
+      - objectName: matchmate/staging/payment/database/migrate
+        objectType: secretsmanager
+        objectAlias: database

@@ -1,5 +1,7 @@
 # Kubernetes and GitOps
 
+Phase 07 source adds scoped namespace, ServiceAccount, and CSI `SecretProviderClass` manifests for the seven database owners. They remain inactive until registered by a reviewed child Application. Source validation now rejects cross-service database secret references, secret sync into Kubernetes Secrets, missing Pod Identity, and workload Kubernetes API token automount. The GraphQL gateway remains README-only.
+
 The applied staging EKS cluster hosts Argo CD, but application workloads and RabbitMQ are separate deployment slices. Terraform owns AWS infrastructure; Argo CD reconciles Kubernetes objects from reviewed `main` commits. See [ADR-0016](../../docs/adr/0016-staging-gitops-bootstrap.md) and the [bootstrap runbook](../../docs/runbooks/argocd-staging.md).
 
 ## Source layout

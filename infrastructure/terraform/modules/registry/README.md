@@ -1,5 +1,7 @@
 # Staging ECR registry module
 
+Phase 07 proposes one additional repository for the static workload launcher. The eight-repository statements below describe the pre-Phase-07 applied state.
+
 This module is applied through the staging Terraform root. It defines private ECR repositories for the seven Go domain services and the GraphQL gateway. Each repository uses `matchmate/staging/<service>` naming, immutable image tags, AES-256 encryption at rest, and `force_delete = false`. The root outputs their URLs for the Jenkins image publishing pipeline.
 
 The per-repository lifecycle policy expires only **untagged** images after 14 days. Tagged images remain until the deployment and rollback retention policy is approved. Before adding a rule for tagged images, preview it against real images and verify that active and rollback digests remain available.

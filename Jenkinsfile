@@ -45,6 +45,7 @@ pipeline {
                 bat 'go -C services/notification-service test ./...'
                 bat 'go -C services/moderation-service test ./...'
                 bat 'go -C services/graphql-gateway test ./...'
+                bat 'go -C infrastructure/kubernetes/workload-launcher test ./...'
             }
         }
 
@@ -93,7 +94,7 @@ pipeline {
                         'account-service', 'event-service', 'booking-service',
                         'payment-service', 'matchmaking-service',
                         'notification-service', 'moderation-service',
-                        'graphql-gateway'
+                        'graphql-gateway', 'workload-launcher'
                     ]
                     def sha = bat(script: '@git rev-parse --short=12 HEAD', returnStdout: true).trim()
                     if (!(sha ==~ /[0-9a-f]{12}/) || !(env.BUILD_NUMBER ==~ /[0-9]+/)) {
@@ -128,7 +129,8 @@ pipeline {
                             def image = "${registry}/matchmate/staging/${service}:${tag}"
                             // ECR Basic Scanning cannot scan the OCI index created by default attestations.
                             // The Docker exporter writes one runnable linux/amd64 image manifest.
-                            bat "docker buildx build --pull --platform linux/amd64 --provenance=false --sbom=false --output type=docker -t ${image} services\\${service}"
+                            def context = service == 'workload-launcher' ? 'infrastructure\\kubernetes\\workload-launcher' : "services\\${service}"
+                            bat "docker buildx build --pull --platform linux/amd64 --provenance=false --sbom=false --output type=docker -t ${image} ${context}"
                             def platform = bat(
                                 script: "@docker image inspect --format={{.Os}}/{{.Architecture}} ${image}",
                                 returnStdout: true

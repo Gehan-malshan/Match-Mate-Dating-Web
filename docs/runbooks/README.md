@@ -15,6 +15,7 @@ Implemented initial runbooks:
 - [`jenkins-ec2-agent.md`](jenkins-ec2-agent.md) — review the default-off staging build agent, Free Plan costs, private connection, and opt-in Terraform plan.
 - [`jenkins-single-host.md`](jenkins-single-host.md) — current staging Jenkins controller and local agent topology, SSM access, validation, backups, and rollback. The older controller/agent runbooks retain historical setup and recovery evidence.
 - [`eks-staging.md`](eks-staging.md) — operate the deployed EKS staging foundation, check cost and health, investigate drift, and retire it without removing Jenkins, ECR, or the state bucket.
+- [`staging-workload-secrets.md`](staging-workload-secrets.md) — verify scoped Pod Identities, CSI-mounted database credentials, and certificate-verified RDS connections.
 
 ## Required runbooks
 

@@ -1,5 +1,7 @@
 # MatchMate
 
+Phase 07 source prepares scoped EKS Pod Identities and CSI-mounted RDS credentials with a static workload launcher. See [ADR-0018](docs/adr/0018-staging-workload-secrets.md) and its [runbook](docs/runbooks/staging-workload-secrets.md). These source files alone do not deploy application services.
+
 Staging GitOps tracks reviewed `main` manifests. The restricted root/check bootstrap is separate from the Phase 6 private RabbitMQ broker. A trusted operator bootstrapped credentials; durable messaging, private ingress, pod restart, and isolated snapshot restore have been verified. Terraform owns EBS CSI and Pod Identity. MatchMate application services remain separate deployment slices. See the [Kubernetes source guide](infrastructure/kubernetes/README.md), [ADR-0017](docs/adr/0017-staging-rabbitmq-persistence.md), and the [broker runbook](docs/runbooks/rabbitmq-staging.md).
 
 Venue bookings now support administrator-recorded cash or external card collection followed by check-in for eligible confirmed attendees. Confirmed venue seats have no cancellation option. See [ADR-0006](docs/adr/0006-venue-collection-and-checkin.md).

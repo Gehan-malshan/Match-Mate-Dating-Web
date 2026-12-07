@@ -1,5 +1,9 @@
 # MatchMate Testing and Quality Strategy
 
+The staging GitOps source policy validates each database `SecretProviderClass` against its owner namespace and app/migration identity, rejects secret sync into a Kubernetes Secret, and requires Pod Identity. Its unit tests include cross-service credential denial. Run `go -C infrastructure/kubernetes/validation test ./...` and `go -C infrastructure/kubernetes/validation run . ..`; live mount and RDS TLS tests remain required after deployment.
+
+The same GitHub check tests, vets, and builds the static Linux workload launcher before a Phase 07 source change can merge.
+
 GitOps source preparation is checked by `.github/workflows/staging-gitops-source.yml` on every pull request and `main`: it parses Kubernetes YAML, rejects plaintext Secret manifests, wildcard project access, the default Argo CD project, unsafe Application sources/targets, automatic pruning, and mutable ECR image tags. The check uses no AWS or cluster credentials. Before registering a new child Application, also run EKS server dry-run, review the AppProject/destination and dependency gates, and verify Argo CD sync/health plus workload smoke tests after merge. See [Kubernetes source guide](../../infrastructure/kubernetes/README.md).
 
 Staging database infrastructure pull requests run `.github/workflows/staging-database-infrastructure.yml`: Terraform formatting/validation without AWS credentials, plus Go bootstrap compile/test/vet. This CI check does not apply Terraform, reach RDS, or replace the controlled staging migration and restore verification in `docs/runbooks/rds-staging.md`.
