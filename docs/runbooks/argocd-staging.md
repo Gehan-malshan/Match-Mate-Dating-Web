@@ -1,6 +1,6 @@
 # Staging Argo CD bootstrap and operations
 
-**Owner:** Infrastructure/DevOps  
+**Owner:** Infrastructure/DevOps
 **Scope:** EKS `matchmate-staging`, region `ap-south-1`, Argo CD `v3.6.4`
 
 ## Current scope
