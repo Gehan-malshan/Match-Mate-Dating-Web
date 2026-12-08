@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: matchmate-staging-account
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Private staging account slice
+  sourceRepos:
+    - https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: matchmate-account
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ServiceAccount
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: "apps"
+      kind: Deployment
+    - group: "networking.k8s.io"
+      kind: NetworkPolicy
+    - group: "batch"
+      kind: Job
+    - group: "secrets-store.csi.x-k8s.io"
+      kind: SecretProviderClass
