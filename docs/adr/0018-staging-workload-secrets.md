@@ -8,7 +8,7 @@ RDS credentials exist as distinct application and migration JSON secrets for sev
 
 ## Decision
 
-Terraform manages the EKS AWS Secrets Store CSI provider add-on, a separate Pod Identity IAM role and association for each service's application and migration ServiceAccount, and a repository for an immutable launcher image. Each role may read exactly one Secrets Manager secret; its trust policy pins the cluster, namespace, and ServiceAccount. Terraform reads secret metadata only.
+Terraform manages the EKS AWS Secrets Store CSI provider add-on, a separate Pod Identity IAM role and association for each service's application and migration ServiceAccount, and a repository for an immutable launcher image. Each database policy reads exactly one Secrets Manager secret. The role trust policy pins the cluster, namespace, and ServiceAccount. Terraform reads secret metadata only. ADR-0019 adds a separate owner-scoped runtime policy to application roles.
 
 A service pod mounts only its own Secrets Manager JSON via `SecretProviderClass`. A non-root init container copies the static `workload-launcher` binary and the AWS ap-south-1 RDS CA bundle to an ephemeral shared volume. The application container runs the launcher, which reads the mounted JSON, validates the `verify-full` requirement and RDS hostname, constructs a URL with an explicit CA path, sets the service's expected database environment variable, and replaces itself with the service binary. Secret values are never committed or printed. Application and migration pods use separate identities and mounts.
 

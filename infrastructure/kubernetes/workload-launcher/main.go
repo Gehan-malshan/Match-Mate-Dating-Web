@@ -101,6 +101,9 @@ func launch(argv []string) error {
 	if err := os.Setenv(envName, dsn); err != nil {
 		return err
 	}
+	if err := loadRuntime(os.Getenv("MATCHMATE_RUNTIME_SECRET_FILE"), os.Getenv("MATCHMATE_RUNTIME_SERVICE")); err != nil {
+		return err
+	}
 	return replaceProcess(argv)
 }
 

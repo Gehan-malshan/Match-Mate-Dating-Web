@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payment-runtime
+  namespace: matchmate-payment
+data:
+  APP_ENV: "production"
+  ACCOUNT_JWKS_URL: "http://account-api.matchmate-account.svc.cluster.local:8081/.well-known/jwks.json"
+  PAYHERE_ENVIRONMENT: "sandbox"
+  PAYMENT_BOOKING_SNAPSHOT_URL: "http://booking-api.matchmate-booking.svc.cluster.local:8085/internal/v1/bookings/{bookingId}/payment-snapshot"

@@ -7,3 +7,4 @@ From the repository root, run `./infrastructure/db-bootstrap/run-staging.ps1 -Ru
 For an isolated restored copy, use `-DatabaseId matchmate-staging-postgres-restore-drill-20261207 -VerifyOnly`. This connects with the existing application credentials from the snapshot and verifies the seven migrated schemas without changing data. The restored instance must have its own isolated security group and must be removed after the drill.
 
 See the [RDS runbook](../../../docs/runbooks/rds-staging.md) for access, migrations, verification, and cleanup. Do not use the tool on production databases without a separate reviewed plan.
+The separate runtime initializer provisions internal staging values in AWS Secrets Manager and configures restricted broker application users. Follow the [staging runtime runbook](../../docs/runbooks/staging-runtime-configuration.md).

@@ -76,12 +76,25 @@ func validateObject(object map[string]any) error {
 		metadata := mapAt(object, "metadata")
 		name := stringAt(metadata, "name")
 		namespace := stringAt(metadata, "namespace")
-		if !strings.HasPrefix(namespace, "matchmate-") || !strings.HasPrefix(name, strings.TrimPrefix(namespace, "matchmate-")+"-database-") {
-			return fmt.Errorf("database SecretProviderClass must be scoped to its service namespace")
+		service := strings.TrimPrefix(namespace, "matchmate-")
+		switch service {
+		case "account", "event", "booking", "payment", "matchmaking", "notification", "moderation":
+		default:
+			return fmt.Errorf("SecretProviderClass requires a known workload owner")
 		}
-		kind := strings.TrimPrefix(name, strings.TrimPrefix(namespace, "matchmate-")+"-database-")
-		if kind != "app" && kind != "migrate" {
-			return fmt.Errorf("database SecretProviderClass must use app or migrate identity")
+		if namespace != "matchmate-"+service {
+			return fmt.Errorf("SecretProviderClass must be scoped to its service namespace")
+		}
+		var suffix, alias string
+		switch name {
+		case service + "-database-app":
+			suffix, alias = "/database/app", "database"
+		case service + "-database-migrate":
+			suffix, alias = "/database/migrate", "database"
+		case service + "-runtime":
+			suffix, alias = "/runtime", "runtime"
+		default:
+			return fmt.Errorf("SecretProviderClass must use an owner-scoped name")
 		}
 		if _, copied := spec["secretObjects"]; copied {
 			return fmt.Errorf("database credentials must not be synced into Kubernetes Secrets")
@@ -94,9 +107,8 @@ func validateObject(object map[string]any) error {
 		if err := yaml.Unmarshal([]byte(stringAt(parameters, "objects")), &objects); err != nil || len(objects) != 1 {
 			return fmt.Errorf("database SecretProviderClass requires one owner-scoped secret")
 		}
-		service := strings.TrimPrefix(namespace, "matchmate-")
-		if objects[0]["objectName"] != "matchmate/staging/"+service+"/database/"+kind || objects[0]["objectType"] != "secretsmanager" || objects[0]["objectAlias"] != "database" {
-			return fmt.Errorf("database SecretProviderClass must mount only its owner credential")
+		if objects[0]["objectName"] != "matchmate/staging/"+service+suffix || objects[0]["objectType"] != "secretsmanager" || objects[0]["objectAlias"] != alias {
+			return fmt.Errorf("SecretProviderClass must mount only its owner credential")
 		}
 	case "ServiceAccount":
 		if strings.HasPrefix(stringAt(mapAt(object, "metadata"), "namespace"), "matchmate-") && object["automountServiceAccountToken"] != false {
