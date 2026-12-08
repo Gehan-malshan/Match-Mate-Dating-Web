@@ -1,11 +1,11 @@
-// Validation-only Linux migration job. The Windows Jenkinsfile remains the
-// trusted main publisher until a separately reviewed ECR role/stage is proven.
+// The EC2 publisher and validation job share the same release checks.
 pipeline {
     agent { label 'matchmate-local-agent && linux-amd64-docker' }
 
     options {
         timestamps()
         disableConcurrentBuilds()
+        skipDefaultCheckout()
         timeout(time: 90, unit: 'MINUTES')
     }
 
@@ -18,6 +18,19 @@ pipeline {
     }
 
     stages {
+        stage('Checkout') {
+            steps {
+                deleteDir()
+                script {
+                    def scmInfo = checkout scm
+                    if (env.JOB_NAME == 'matchmate-ecr-publish' &&
+                        (env.CHANGE_ID || !(scmInfo.GIT_BRANCH in ['origin/main', 'main']))) {
+                        error('The EC2 publisher requires a checkout of protected main')
+                    }
+                }
+            }
+        }
+
         stage('Check tools') {
             steps {
                 sh '''
@@ -55,6 +68,7 @@ pipeline {
                         matchmaking-service notification-service moderation-service graphql-gateway; do
                         go -C "services/$service" test ./...
                     done
+                    go -C infrastructure/kubernetes/workload-launcher test ./...
                 '''
             }
         }
@@ -83,6 +97,16 @@ pipeline {
                     exit 1
                 '''
                 sh 'bun run test:e2e:event'
+            }
+        }
+
+        stage('Publish staging images to ECR') {
+            when {
+                expression { env.JOB_NAME == 'matchmate-ecr-publish' }
+            }
+            steps {
+                sh 'bash infrastructure/scripts/publish-staging-images.sh'
+                archiveArtifacts artifacts: 'ecr-images.txt,ecr-digests.txt', fingerprint: true
             }
         }
     }
