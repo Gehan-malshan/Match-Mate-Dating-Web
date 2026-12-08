@@ -1,0 +1,260 @@
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "booking-api"
+  namespace: "matchmate-booking"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "booking"
+      app.kubernetes.io/component: "booking-api"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-payment"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "payment-api"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-graphql-gateway"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "graphql-api"
+      ports:
+        - protocol: "TCP"
+          port: 8085
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-account"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "account-api"
+      ports:
+        - protocol: "TCP"
+          port: 8081
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-event"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "event-api"
+      ports:
+        - protocol: "TCP"
+          port: 8082
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-moderation"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "moderation-api"
+      ports:
+        - protocol: "TCP"
+          port: 8087
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "booking-migrate"
+  namespace: "matchmate-booking"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "booking"
+      app.kubernetes.io/component: "booking-migrate"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "booking-expiry"
+  namespace: "matchmate-booking"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "booking"
+      app.kubernetes.io/component: "booking-expiry"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "booking-outbox"
+  namespace: "matchmate-booking"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "booking"
+      app.kubernetes.io/component: "booking-outbox"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-messaging"
+          podSelector:
+            matchLabels:
+              app: "matchmate-rabbitmq"
+      ports:
+        - protocol: "TCP"
+          port: 5672
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "booking-payment-consumer"
+  namespace: "matchmate-booking"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "booking"
+      app.kubernetes.io/component: "booking-payment-consumer"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-messaging"
+          podSelector:
+            matchLabels:
+              app: "matchmate-rabbitmq"
+      ports:
+        - protocol: "TCP"
+          port: 5672

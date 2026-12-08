@@ -1,0 +1,100 @@
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "graphql-api"
+  namespace: "matchmate-graphql-gateway"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "graphql-gateway"
+      app.kubernetes.io/component: "graphql-api"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-account"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "account-api"
+      ports:
+        - protocol: "TCP"
+          port: 8081
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-event"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "event-api"
+      ports:
+        - protocol: "TCP"
+          port: 8082
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-booking"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "booking-api"
+      ports:
+        - protocol: "TCP"
+          port: 8085
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-payment"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "payment-api"
+      ports:
+        - protocol: "TCP"
+          port: 8084
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-matchmaking"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "matchmaking-api"
+      ports:
+        - protocol: "TCP"
+          port: 8083
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-notification"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "notification-api"
+      ports:
+        - protocol: "TCP"
+          port: 8086
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-moderation"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "moderation-api"
+      ports:
+        - protocol: "TCP"
+          port: 8087

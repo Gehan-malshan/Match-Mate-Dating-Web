@@ -2,6 +2,8 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: account-runtime
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   namespace: matchmate-account
 data:
   APP_ENV: "production"

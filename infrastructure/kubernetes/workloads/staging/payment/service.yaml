@@ -1,0 +1,15 @@
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "payment-api"
+  namespace: "matchmate-payment"
+spec:
+  type: "ClusterIP"
+  selector:
+    app.kubernetes.io/part-of: "matchmate"
+    app.kubernetes.io/name: "payment"
+    app.kubernetes.io/component: "payment-api"
+  ports:
+    - name: "http"
+      port: 8084
+      targetPort: "http"

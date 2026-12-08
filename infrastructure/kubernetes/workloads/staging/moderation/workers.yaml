@@ -1,0 +1,231 @@
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "moderation-outbox-relay"
+  namespace: "matchmate-moderation"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "moderation"
+      app.kubernetes.io/component: "moderation-outbox-relay"
+  strategy:
+    type: "Recreate"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: "matchmate"
+        app.kubernetes.io/name: "moderation"
+        app.kubernetes.io/component: "moderation-outbox-relay"
+    spec:
+      serviceAccountName: "moderation-app"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        kubernetes.io/os: "linux"
+        kubernetes.io/arch: "amd64"
+      initContainers:
+        - name: "install-launcher"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/workload-launcher@sha256:af0f05dc49cb75c6507d0d2768a060ccc1421fe0241547ec682798ea0c2197d2"
+          args:
+            - "install"
+            - "/runtime"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          volumeMounts:
+            - name: "launcher"
+              mountPath: "/runtime"
+              readOnly: false
+      containers:
+        - name: "worker"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/moderation-service@sha256:3ec95e8f905e24c778e021bb90d3c3964e32e9be2c1713db269d6123739134e4"
+          command:
+            - "/runtime/workload-launcher"
+            - "exec"
+            - "/moderation-outbox-relay"
+          envFrom:
+            - configMapRef:
+                name: "moderation-runtime"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          env:
+            - name: "MATCHMATE_DATABASE_ENV"
+              value: "DATABASE_URL"
+            - name: "MATCHMATE_DATABASE_SECRET_FILE"
+              value: "/secrets/database/database"
+            - name: "MATCHMATE_RUNTIME_SERVICE"
+              value: "moderation"
+            - name: "MATCHMATE_RUNTIME_SECRET_FILE"
+              value: "/secrets/runtime/runtime"
+          volumeMounts:
+            - name: "launcher"
+              mountPath: "/runtime"
+              readOnly: true
+            - name: "database"
+              mountPath: "/secrets/database"
+              readOnly: true
+            - name: "runtime-secret"
+              mountPath: "/secrets/runtime"
+              readOnly: true
+      volumes:
+        - name: "launcher"
+          emptyDir:
+            sizeLimit: "32Mi"
+        - name: "database"
+          csi:
+            driver: "secrets-store.csi.k8s.io"
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: "moderation-database-app"
+        - name: "runtime-secret"
+          csi:
+            driver: "secrets-store.csi.k8s.io"
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: "moderation-runtime"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "moderation-expiry-worker"
+  namespace: "matchmate-moderation"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "moderation"
+      app.kubernetes.io/component: "moderation-expiry-worker"
+  strategy:
+    type: "Recreate"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: "matchmate"
+        app.kubernetes.io/name: "moderation"
+        app.kubernetes.io/component: "moderation-expiry-worker"
+    spec:
+      serviceAccountName: "moderation-app"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        kubernetes.io/os: "linux"
+        kubernetes.io/arch: "amd64"
+      initContainers:
+        - name: "install-launcher"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/workload-launcher@sha256:af0f05dc49cb75c6507d0d2768a060ccc1421fe0241547ec682798ea0c2197d2"
+          args:
+            - "install"
+            - "/runtime"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          volumeMounts:
+            - name: "launcher"
+              mountPath: "/runtime"
+              readOnly: false
+      containers:
+        - name: "worker"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/moderation-service@sha256:3ec95e8f905e24c778e021bb90d3c3964e32e9be2c1713db269d6123739134e4"
+          command:
+            - "/runtime/workload-launcher"
+            - "exec"
+            - "/moderation-expiry-worker"
+          envFrom:
+            - configMapRef:
+                name: "moderation-runtime"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          env:
+            - name: "MATCHMATE_DATABASE_ENV"
+              value: "DATABASE_URL"
+            - name: "MATCHMATE_DATABASE_SECRET_FILE"
+              value: "/secrets/database/database"
+            - name: "MATCHMATE_RUNTIME_SERVICE"
+              value: "moderation"
+            - name: "MATCHMATE_RUNTIME_SECRET_FILE"
+              value: "/secrets/runtime/runtime"
+          volumeMounts:
+            - name: "launcher"
+              mountPath: "/runtime"
+              readOnly: true
+            - name: "database"
+              mountPath: "/secrets/database"
+              readOnly: true
+            - name: "runtime-secret"
+              mountPath: "/secrets/runtime"
+              readOnly: true
+      volumes:
+        - name: "launcher"
+          emptyDir:
+            sizeLimit: "32Mi"
+        - name: "database"
+          csi:
+            driver: "secrets-store.csi.k8s.io"
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: "moderation-database-app"
+        - name: "runtime-secret"
+          csi:
+            driver: "secrets-store.csi.k8s.io"
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: "moderation-runtime"

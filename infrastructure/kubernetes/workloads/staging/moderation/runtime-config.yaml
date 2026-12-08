@@ -2,6 +2,8 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: moderation-runtime
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   namespace: matchmate-moderation
 data:
   APP_ENV: "production"

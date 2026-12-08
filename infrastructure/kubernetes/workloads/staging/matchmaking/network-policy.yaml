@@ -1,0 +1,107 @@
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "matchmaking-api"
+  namespace: "matchmate-matchmaking"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "matchmaking"
+      app.kubernetes.io/component: "matchmaking-api"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-graphql-gateway"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "graphql-api"
+      ports:
+        - protocol: "TCP"
+          port: 8083
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-account"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "account-api"
+      ports:
+        - protocol: "TCP"
+          port: 8081
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-moderation"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "moderation-api"
+      ports:
+        - protocol: "TCP"
+          port: 8087
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "matchmaking-migrate"
+  namespace: "matchmate-matchmaking"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "matchmaking"
+      app.kubernetes.io/component: "matchmaking-migrate"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432

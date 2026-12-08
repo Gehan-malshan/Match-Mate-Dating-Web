@@ -1,0 +1,74 @@
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "graphql-api"
+  namespace: "matchmate-graphql-gateway"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "graphql-gateway"
+      app.kubernetes.io/component: "graphql-api"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: "matchmate"
+        app.kubernetes.io/name: "graphql-gateway"
+        app.kubernetes.io/component: "graphql-api"
+    spec:
+      serviceAccountName: "graphql-gateway-app"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        kubernetes.io/os: "linux"
+        kubernetes.io/arch: "amd64"
+      containers:
+        - name: "api"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/graphql-gateway@sha256:3f12638f430966a45f7204c525aefd63b46236f4d1a0b1deb522e831d9a47ec4"
+          command:
+            - "/graphql-api"
+          envFrom:
+            - configMapRef:
+                name: "graphql-gateway-runtime"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          ports:
+            - name: "http"
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: "/health/live"
+              port: "http"
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: "/health/live"
+              port: "http"
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            tcpSocket:
+              port: "http"
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3

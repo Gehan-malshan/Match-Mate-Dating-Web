@@ -1,0 +1,198 @@
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "account-api"
+  namespace: "matchmate-account"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "account"
+      app.kubernetes.io/component: "account-api"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-event"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "event-api"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-booking"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "booking-api"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-payment"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "payment-api"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-matchmaking"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "matchmaking-api"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-notification"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "notification-api"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-moderation"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "moderation-api"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-graphql-gateway"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "graphql-api"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-notification"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "notification-worker"
+      ports:
+        - protocol: "TCP"
+          port: 8081
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-moderation"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "moderation-api"
+      ports:
+        - protocol: "TCP"
+          port: 8087
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-notification"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "notification-api"
+      ports:
+        - protocol: "TCP"
+          port: 8086
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "account-migrate"
+  namespace: "matchmate-account"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "account"
+      app.kubernetes.io/component: "account-migrate"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "account-outbox"
+  namespace: "matchmate-account"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "account"
+      app.kubernetes.io/component: "account-outbox"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-messaging"
+          podSelector:
+            matchLabels:
+              app: "matchmate-rabbitmq"
+      ports:
+        - protocol: "TCP"
+          port: 5672

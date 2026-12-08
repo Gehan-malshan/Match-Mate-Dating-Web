@@ -1,0 +1,98 @@
+apiVersion: "batch/v1"
+kind: "Job"
+metadata:
+  name: "booking-migrate"
+  namespace: "matchmate-booking"
+  annotations:
+    argocd.argoproj.io/hook: "Sync"
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/hook-delete-policy: "BeforeHookCreation"
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: "matchmate"
+        app.kubernetes.io/name: "booking"
+        app.kubernetes.io/component: "booking-migrate"
+    spec:
+      serviceAccountName: "booking-migrate"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        kubernetes.io/os: "linux"
+        kubernetes.io/arch: "amd64"
+      restartPolicy: "Never"
+      initContainers:
+        - name: "install-launcher"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/workload-launcher@sha256:af0f05dc49cb75c6507d0d2768a060ccc1421fe0241547ec682798ea0c2197d2"
+          args:
+            - "install"
+            - "/runtime"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          volumeMounts:
+            - name: "launcher"
+              mountPath: "/runtime"
+              readOnly: false
+      containers:
+        - name: "migration"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/booking-service@sha256:35e6664f0ef35599bd2d6ec44b8c5c5fadbdda22534ecfdf41bd09dc8995e958"
+          command:
+            - "/runtime/workload-launcher"
+            - "exec"
+            - "/booking-migrate"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          env:
+            - name: "MATCHMATE_DATABASE_ENV"
+              value: "BOOKING_DATABASE_URL"
+            - name: "MATCHMATE_DATABASE_SECRET_FILE"
+              value: "/secrets/database/database"
+          volumeMounts:
+            - name: "launcher"
+              mountPath: "/runtime"
+              readOnly: true
+            - name: "database"
+              mountPath: "/secrets/database"
+              readOnly: true
+      volumes:
+        - name: "launcher"
+          emptyDir:
+            sizeLimit: "32Mi"
+        - name: "database"
+          csi:
+            driver: "secrets-store.csi.k8s.io"
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: "booking-database-migrate"

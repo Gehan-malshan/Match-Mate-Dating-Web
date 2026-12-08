@@ -1,0 +1,195 @@
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "payment-api"
+  namespace: "matchmate-payment"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "payment"
+      app.kubernetes.io/component: "payment-api"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-graphql-gateway"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "graphql-api"
+      ports:
+        - protocol: "TCP"
+          port: 8084
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-account"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "account-api"
+      ports:
+        - protocol: "TCP"
+          port: 8081
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-booking"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "booking-api"
+      ports:
+        - protocol: "TCP"
+          port: 8085
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "payment-migrate"
+  namespace: "matchmate-payment"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "payment"
+      app.kubernetes.io/component: "payment-migrate"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "payment-outbox"
+  namespace: "matchmate-payment"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "payment"
+      app.kubernetes.io/component: "payment-outbox"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "matchmate-messaging"
+          podSelector:
+            matchLabels:
+              app: "matchmate-rabbitmq"
+      ports:
+        - protocol: "TCP"
+          port: 5672
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "payment-reconciliation"
+  namespace: "matchmate-payment"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: "matchmate"
+      app.kubernetes.io/name: "payment"
+      app.kubernetes.io/component: "payment-reconciliation"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: "10.40.20.0/24"
+        - ipBlock:
+            cidr: "10.40.21.0/24"
+      ports:
+        - protocol: "TCP"
+          port: 5432

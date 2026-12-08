@@ -2,6 +2,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: matchmate-matchmaking
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   labels:
     app.kubernetes.io/part-of: matchmate
     pod-security.kubernetes.io/enforce: restricted
@@ -10,6 +12,8 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: matchmaking-app
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   namespace: matchmate-matchmaking
 automountServiceAccountToken: false
 ---
@@ -17,6 +21,8 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: matchmaking-migrate
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   namespace: matchmate-matchmaking
 automountServiceAccountToken: false
 ---
@@ -24,6 +30,8 @@ apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass
 metadata:
   name: matchmaking-database-app
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   namespace: matchmate-matchmaking
 spec:
   provider: aws
@@ -38,6 +46,8 @@ apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass
 metadata:
   name: matchmaking-database-migrate
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   namespace: matchmate-matchmaking
 spec:
   provider: aws

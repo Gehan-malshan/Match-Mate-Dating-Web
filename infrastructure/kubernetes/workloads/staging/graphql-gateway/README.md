@@ -1,6 +1,6 @@
 # GraphQL gateway staging deployment source
 
-Reserved for the independently deployed `graphql-gateway` image. Database owner: `none`. No workload manifest or Argo CD Application is registered here yet.
+This slice defines a private `graphql-api` Service and Deployment, namespace, ServiceAccount, network policy, and nonsecret upstream configuration. The gateway has no database or runtime CSI credential. See the [slice runbook](../../../../../docs/runbooks/staging-workload-rollout.md).
 
 Browser-facing BFF over owner REST APIs. Require private service routing, role/object authorization, request bounds, CORS/rate limits, and approved public HTTPS ingress.
 

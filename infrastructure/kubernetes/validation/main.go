@@ -161,7 +161,7 @@ func checkImages(value any) error {
 	case map[string]any:
 		for key, child := range item {
 			if key == "image" {
-				if image, ok := child.(string); ok && (strings.HasSuffix(image, ":latest") || (!strings.Contains(image, "@sha256:") && strings.Contains(image, "dkr.ecr."))) {
+				if image, ok := child.(string); ok && (strings.HasSuffix(image, ":latest") || (strings.Contains(image, "dkr.ecr.") && !validImageDigest(image))) {
 					return fmt.Errorf("container image must not use latest or a mutable ECR tag: %q", image)
 				}
 			}
@@ -177,6 +177,19 @@ func checkImages(value any) error {
 		}
 	}
 	return nil
+}
+
+func validImageDigest(image string) bool {
+	_, digest, ok := strings.Cut(image, "@sha256:")
+	if !ok || len(digest) != 64 || digest == strings.Repeat("0", 64) {
+		return false
+	}
+	for _, digit := range digest {
+		if !strings.ContainsRune("0123456789abcdef", digit) {
+			return false
+		}
+	}
+	return true
 }
 
 func mapAt(object map[string]any, key string) map[string]any {
