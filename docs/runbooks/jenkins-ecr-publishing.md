@@ -2,6 +2,8 @@
 
 ## EC2 publishing job
 
+**Verified on 2026-12-08.** PR #47 introduced the Linux publishing stage and scoped IAM policy. Terraform applied one policy and a fresh plan showed no drift. EC2 build #1 passed the frontend, Go, and browser checks and published the nine images tagged `sha-fa14acf80b71-ec2-b1`. Both archived lists contain nine entries, all digests match ECR, and all nine Basic Scanning results completed with zero findings reported. After verification, the EC2 job was configured to poll protected `main` using `H/5 * * * *` over outbound HTTPS, and the Windows `MatchMate-CI` multibranch project was disabled. Use the private Jenkins tunnel on port 18088 to view builds.
+
 The EC2 publisher uses the same Linux checks as the validation job. Create a top-level Pipeline named `matchmate-ecr-publish` on the private EC2 Jenkins UI. Select **Pipeline script from SCM**, **Git**, repository `https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git`, branch `*/main`, and script path `Jenkinsfile.linux`. Use the existing Linux agent and run **Build Now** for the first release. Restrict job configuration and build replay to trusted operators.
 
 The Ubuntu host needs the `docker-buildx` package and the official AWS CLI v2 snap (`snap install aws-cli --classic`). The staging Terraform root grants the existing EC2 instance role push and image metadata access on the nine exact ECR repositories. Only AWS token acquisition uses a wildcard resource, as required by ECR. Both Jenkins jobs share the host and its instance role. Run only trusted code on it. For builds of untrusted code, use a separate publishing agent and role.
