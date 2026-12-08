@@ -1,0 +1,16 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: matchmate-staging-matchmaking
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: matchmate-staging-matchmaking
+  source:
+    repoURL: https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git
+    targetRevision: main
+    path: infrastructure/kubernetes/workloads/staging/matchmaking
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: matchmate-matchmaking
