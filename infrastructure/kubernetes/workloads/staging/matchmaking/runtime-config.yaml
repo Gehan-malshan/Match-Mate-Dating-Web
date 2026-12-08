@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: matchmaking-runtime
+  namespace: matchmate-matchmaking
+data:
+  APP_ENV: "production"
+  ACCOUNT_JWKS_URL: "http://account-api.matchmate-account.svc.cluster.local:8081/.well-known/jwks.json"
+  MODERATION_API_URL: "http://moderation-api.matchmate-moderation.svc.cluster.local:8087"

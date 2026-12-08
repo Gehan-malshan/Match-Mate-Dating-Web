@@ -1,5 +1,7 @@
 # Terraform staging infrastructure
 
+The Phase 07 runtime slice defines seven Secrets Manager containers and seven exact ARN policies on the application identities. See the [runtime runbook](../../docs/runbooks/staging-runtime-configuration.md).
+
 Phase 07 infrastructure for the [workload launcher](../kubernetes/workload-launcher/README.md) was applied on 2026-12-08 after PR #45 merged. The ninth ECR repository, EKS Secrets Store provider add-on, and fourteen database-scoped Pod Identities exist; a fresh Terraform plan reported no changes. Application images, configuration, and workloads are not deployed. See [ADR-0018](../../docs/adr/0018-staging-workload-secrets.md) and the [verified rollout state](../../docs/runbooks/staging-workload-secrets.md).
 
 This Terraform root has an S3 remote backend, an applied two-zone staging network, nine applied ECR repositories, the existing Jenkins host, an **applied EKS foundation**, and an applied private Single-AZ RDS PostgreSQL instance. Check the [RDS runbook](../../docs/runbooks/rds-staging.md) for database and backup status. No MatchMate application workload is deployed by this root.

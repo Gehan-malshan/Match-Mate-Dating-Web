@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: booking-runtime
+  namespace: matchmate-booking
+data:
+  APP_ENV: "production"
+  ACCOUNT_JWKS_URL: "http://account-api.matchmate-account.svc.cluster.local:8081/.well-known/jwks.json"
+  BOOKING_EVENT_API_URL: "http://event-api.matchmate-event.svc.cluster.local:8082/api/v1/events/{eventId}"
+  MODERATION_API_URL: "http://moderation-api.matchmate-moderation.svc.cluster.local:8087"

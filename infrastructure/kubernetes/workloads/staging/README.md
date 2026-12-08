@@ -1,5 +1,7 @@
 # Staging MatchMate workload sources
 
+The runtime slice defines private service ConfigMaps and owner-scoped CSI runtime classes. These are deployment inputs. See the [runtime runbook](../../../../docs/runbooks/staging-runtime-configuration.md) for provider inputs and launcher requirements.
+
 Phase 07 now prepares `identity.yaml` in each of the seven database-owning service directories. Those files define names, scoped ServiceAccounts, and CSI SecretProviderClasses. They are not registered with Argo CD; no application Deployment is present. The GraphQL gateway directory remains README-only. See [ADR-0018](../../../../docs/adr/0018-staging-workload-secrets.md).
 
 These directories reserve **independent deployment ownership** for the seven Go services and the GraphQL gateway. They are not referenced by any Argo CD Application, and no workload YAML has been approved. Directory creation is Git source preparation, not a deployment. The unified React frontend remains a separate Vercel build; there is no second Kubernetes web frontend.
