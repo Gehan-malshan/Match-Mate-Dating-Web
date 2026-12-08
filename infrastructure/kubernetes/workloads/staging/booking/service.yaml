@@ -1,0 +1,15 @@
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "booking-api"
+  namespace: "matchmate-booking"
+spec:
+  type: "ClusterIP"
+  selector:
+    app.kubernetes.io/part-of: "matchmate"
+    app.kubernetes.io/name: "booking"
+    app.kubernetes.io/component: "booking-api"
+  ports:
+    - name: "http"
+      port: 8085
+      targetPort: "http"

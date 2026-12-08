@@ -1,0 +1,15 @@
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "matchmaking-api"
+  namespace: "matchmate-matchmaking"
+spec:
+  type: "ClusterIP"
+  selector:
+    app.kubernetes.io/part-of: "matchmate"
+    app.kubernetes.io/name: "matchmaking"
+    app.kubernetes.io/component: "matchmaking-api"
+  ports:
+    - name: "http"
+      port: 8083
+      targetPort: "http"

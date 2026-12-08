@@ -2,6 +2,8 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: payment-runtime
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   namespace: matchmate-payment
 data:
   APP_ENV: "production"

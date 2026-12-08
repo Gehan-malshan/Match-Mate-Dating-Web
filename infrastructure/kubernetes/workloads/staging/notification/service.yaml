@@ -1,0 +1,15 @@
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "notification-api"
+  namespace: "matchmate-notification"
+spec:
+  type: "ClusterIP"
+  selector:
+    app.kubernetes.io/part-of: "matchmate"
+    app.kubernetes.io/name: "notification"
+    app.kubernetes.io/component: "notification-api"
+  ports:
+    - name: "http"
+      port: 8086
+      targetPort: "http"

@@ -1,0 +1,15 @@
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "event-api"
+  namespace: "matchmate-event"
+spec:
+  type: "ClusterIP"
+  selector:
+    app.kubernetes.io/part-of: "matchmate"
+    app.kubernetes.io/name: "event"
+    app.kubernetes.io/component: "event-api"
+  ports:
+    - name: "http"
+      port: 8082
+      targetPort: "http"

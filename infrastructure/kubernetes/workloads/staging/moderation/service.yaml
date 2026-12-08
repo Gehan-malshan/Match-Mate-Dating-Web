@@ -1,0 +1,15 @@
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "moderation-api"
+  namespace: "matchmate-moderation"
+spec:
+  type: "ClusterIP"
+  selector:
+    app.kubernetes.io/part-of: "matchmate"
+    app.kubernetes.io/name: "moderation"
+    app.kubernetes.io/component: "moderation-api"
+  ports:
+    - name: "http"
+      port: 8087
+      targetPort: "http"
