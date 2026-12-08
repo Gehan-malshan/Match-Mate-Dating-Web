@@ -6,7 +6,7 @@
 
 PR #45 merged as `661513fa174c5820e5a17d48ca34e3c999c6119d`. Its saved Terraform plan applied with 45 additions and no changes or destroys. A fresh plan reported **No changes**. The `aws-secrets-store-csi-driver-provider` add-on is `ACTIVE` at `v3.2.0-eksbuild.1` with no health issues. Both the provider and CSI driver DaemonSets in `aws-secrets-manager` have 2/2 ready pods. Fourteen service database Pod Identity associations exist, one `app` and one `migrate` association for each of the seven owners. The launcher Go tests and a local single-platform `linux/amd64` Docker build passed.
 
-Phase 07 image publishing is complete. EC2 Jenkins `matchmate-ecr-publish` build #1 succeeded on reviewed `main` commit `fa14acf80b711576908365eeb378ee07343ee163` and published all nine images under `sha-fa14acf80b71-ec2-b1`. Both Jenkins artifacts contain nine references. The digests match ECR, all manifests are single Linux amd64 images, and ECR Basic Scanning completed with zero reported findings for all nine. Basic scans cover OS packages. The active Argo CD Applications remain bootstrap, RabbitMQ, and root. Application workloads still require runtime configuration and deployment.
+EC2 Jenkins published nine images and the rollout pins the later verified build #5. Account, Moderation, Event, Booking and Matchmaking now run privately on EKS. Notification, Payment and GraphQL remain gated as documented in the [rollout runbook](staging-workload-rollout.md).
 
 ### Remaining rollout gates, in order
 

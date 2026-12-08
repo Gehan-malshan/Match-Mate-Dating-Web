@@ -16,7 +16,11 @@ Account, Event, Payment, Matchmaking, Notification and Moderation use database-b
 
 ## Roll out in dependency order
 
-Account's first private sync succeeded on 2026-12-08. The migration confirmed schema version 2, the private API returned readiness HTTP 200 and JWKS key `account-staging-1`, and the outbox connected as its own RabbitMQ user on the staging vhost. Keep member registration closed until Notification is ready.
+On 2026-12-08, PRs #53 and #54 registered and manually synced Account, Moderation, Event, Booking and Matchmaking in that order. All five children were Synced and Healthy. All five migration Jobs completed, 12 Deployments had their one replica Ready, and 29 CSI mounts showed mounted. Each API has a private ClusterIP. There was no cluster ingress.
+
+Account returned readiness HTTP 200 and JWKS key `account-staging-1`. Event returned its public event list through a private port-forward. Unauthenticated protected-route checks returned HTTP 401 in Moderation, Event, Booking and Matchmaking. Account, Moderation, Event and Booking broker connections were running, and `booking.payment.v1` showed one consumer. These checks verify rollout and basic service behavior. Member sign-in, venue reservation, real matching runs, live secret denial tests and provider journeys still need separate evidence.
+
+Notification and Payment are still missing approved SMTP and PayHere Sandbox inputs respectively. Keep member registration closed until Notification delivery is verified. Register the gateway after its dependencies and browser origin are ready.
 
 1. Account. Verify migration success, `/health/ready`, `/.well-known/jwks.json` and account outbox connectivity.
 2. Moderation. Verify safety authorization against the Account signing key, then check its relay and expiry worker.
