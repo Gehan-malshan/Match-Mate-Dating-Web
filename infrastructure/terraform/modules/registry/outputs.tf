@@ -5,3 +5,8 @@ output "repository_urls" {
     name => repository.repository_url
   }
 }
+
+output "repository_arns" {
+  description = "Exact ECR repository ARNs for scoped IAM policies."
+  value       = sort([for repository in aws_ecr_repository.service : repository.arn])
+}

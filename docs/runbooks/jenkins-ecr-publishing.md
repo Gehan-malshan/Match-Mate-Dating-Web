@@ -1,5 +1,17 @@
 # Jenkins staging ECR publishing
 
+## EC2 publishing job
+
+The EC2 publisher uses the same Linux checks as the validation job. Create a top-level Pipeline named `matchmate-ecr-publish` on the private EC2 Jenkins UI. Select **Pipeline script from SCM**, **Git**, repository `https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git`, branch `*/main`, and script path `Jenkinsfile.linux`. Use the existing Linux agent and run **Build Now** for the first release. Restrict job configuration and build replay to trusted operators.
+
+The Ubuntu host needs the `docker-buildx` package and the official AWS CLI v2 snap (`snap install aws-cli --classic`). The staging Terraform root grants the existing EC2 instance role push and image metadata access on the nine exact ECR repositories. Only AWS token acquisition uses a wildcard resource, as required by ECR. Both Jenkins jobs share the host and its instance role. Run only trusted code on it. For builds of untrusted code, use a separate publishing agent and role.
+
+The job must finish successfully and archive nine tagged references in `ecr-images.txt` and nine digest references in `ecr-digests.txt`. The EC2 tags have the form `sha-<12-character-commit>-ec2-b<build-number>`. Check scan findings for all nine digests before promotion. Verify the first run before enabling automatic triggers or retiring the old publisher. A failed push can leave part of a tag set in ECR. Retry with a fresh build number and do not promote the partial set.
+
+To roll back the EC2 publisher, disable its Jenkins job and revert the IAM policy through a reviewed Terraform change. Retain published images for investigation and rollback of any later deployment.
+
+## Historical Windows publisher
+
 **Owner:** Infrastructure/DevOps. **Status:** trusted-main build #13 published and scanned eight images. **Review:** whenever registry IAM, image names, or publishing behavior changes.
 
 The first single-platform rebuild (Jenkins `main` #12, commit `572ba1e`) reached ECR and pushed Account, but Jenkins rejected the Groovy `JsonSlurperClassic` constructor while checking the remote manifest. The pipeline now parses Docker's manifest JSON with its existing PowerShell step. Build #12 is incomplete and its partial tag must not be deployed. Build #13 at commit `dcb04a7` succeeded: its archived `ecr-images.txt` lists all eight `sha-dcb04a75f3a8-b13` images, its per-image remote-manifest checks passed, and ECR Basic scanning completed for each tagged image with zero reported findings. This is scanner evidence only, not deployment approval.

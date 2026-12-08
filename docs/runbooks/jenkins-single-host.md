@@ -19,7 +19,7 @@ aws ssm start-session `
 
 Browse to `http://localhost:18088`. If an older local tunnel already holds 18088, close it first or choose a different `localPortNumber`. The systemd drop-in is `/etc/systemd/system/jenkins.service.d/matchmate-single-host.conf`; after editing, run `sudo systemctl daemon-reload` and `sudo systemctl restart jenkins`. Verify `ss -ltn` shows Jenkins on loopback 18088 and no Jenkins listener on 8080. The `ssh.socket` unit must remain disabled; `ssh.service` binds only to loopback 22.
 
-The root `Jenkinsfile` and Windows job still own trusted `main` ECR publication. `Jenkinsfile.linux` is validation only. Its Linux job `matchmate-linux-validation` follows `gehan` and targets `matchmate-local-agent`. The former remote node and its scoped Jenkins credential were removed after the local build passed; the local credential remains. No ECR role or key is placed on the single-host EC2. Use `gehan` for development and reviewed changes; merge validated changes into `main` for the production branch. A merge to `main` is not itself an application deployment.
+The Linux job `matchmate-linux-validation` follows `gehan` and targets `matchmate-local-agent`. The EC2 publishing job uses `Jenkinsfile.linux` and builds reviewed `main`. Its shared host role and first-run procedure are documented in the [ECR publishing runbook](jenkins-ecr-publishing.md). The former remote node and its scoped Jenkins credential were removed after the local build passed. Use `gehan` for development and reviewed changes, then merge validated changes into `main`. Argo CD handles application deployment separately.
 
 ## Backup, migration, and verification
 
