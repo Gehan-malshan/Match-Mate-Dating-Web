@@ -16,6 +16,8 @@ Account, Event, Payment, Matchmaking, Notification and Moderation use database-b
 
 ## Roll out in dependency order
 
+Account's first private sync succeeded on 2026-12-08. The migration confirmed schema version 2, the private API returned readiness HTTP 200 and JWKS key `account-staging-1`, and the outbox connected as its own RabbitMQ user on the staging vhost. Keep member registration closed until Notification is ready.
+
 1. Account. Verify migration success, `/health/ready`, `/.well-known/jwks.json` and account outbox connectivity.
 2. Moderation. Verify safety authorization against the Account signing key, then check its relay and expiry worker.
 3. Event. Verify public reads privately, protected admin routes and the Event outbox relay.
