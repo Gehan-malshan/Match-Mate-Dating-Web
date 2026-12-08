@@ -1,5 +1,7 @@
 # Staging workload launcher
 
+The database mount uses the existing bootstrap credential format, including the `dbname` field.
+
 Application pods set `MATCHMATE_RUNTIME_SERVICE` and `MATCHMATE_RUNTIME_SECRET_FILE` to import their CSI runtime JSON. The launcher checks required keys and rejects keys outside the named service's allowlist. See the [staging runtime runbook](../../../docs/runbooks/staging-runtime-configuration.md).
 
 This tiny static Linux binary bridges CSI-mounted AWS Secrets Manager database JSON to the existing service URL environment variables. It has no AWS credentials or SDK; Pod Identity and the Secrets Store CSI provider mount the file. `install /runtime` copies the binary and bundled RDS CA to an ephemeral volume; `exec /service-binary` reads `MATCHMATE_DATABASE_SECRET_FILE`, sets `MATCHMATE_DATABASE_ENV`, and replaces itself with the service process. Supported destination names are `DATABASE_URL`, `BOOKING_DATABASE_URL`, `PAYMENT_DATABASE_URL`, and `NOTIFICATION_DATABASE_URL`.
