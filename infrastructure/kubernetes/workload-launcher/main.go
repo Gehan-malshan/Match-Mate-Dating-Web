@@ -19,7 +19,7 @@ var rdsCA []byte
 type credential struct {
 	Host     string `json:"host"`
 	Port     int    `json:"port"`
-	Database string `json:"database"`
+	Database string `json:"dbname"`
 	Username string `json:"username"`
 	Password string `json:"password"`
 	SSLMode  string `json:"sslmode"`
