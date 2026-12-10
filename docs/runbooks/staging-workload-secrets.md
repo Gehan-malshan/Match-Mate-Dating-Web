@@ -6,7 +6,7 @@
 
 PR #45 merged as `661513fa174c5820e5a17d48ca34e3c999c6119d`. Its saved Terraform plan applied with 45 additions and no changes or destroys. A fresh plan reported **No changes**. The `aws-secrets-store-csi-driver-provider` add-on is `ACTIVE` at `v3.2.0-eksbuild.1` with no health issues. Both the provider and CSI driver DaemonSets in `aws-secrets-manager` have 2/2 ready pods. Fourteen service database Pod Identity associations exist, one `app` and one `migrate` association for each of the seven owners. The launcher Go tests and a local single-platform `linux/amd64` Docker build passed.
 
-EC2 Jenkins published nine images and the rollout pins the later verified build #5. Account, Moderation, Event, Booking and Matchmaking now run privately on EKS. Notification, Payment and GraphQL remain gated as documented in the [rollout runbook](staging-workload-rollout.md).
+EC2 Jenkins published nine images and the rollout pins verified build #5. Account, Moderation, Event, Booking and Matchmaking passed private rollout checks before the EKS cluster was retired on 2026-12-10. Secret values and images were retained. Workload identities and their EKS associations must be recreated before a new rollout. See the [rollout runbook](staging-workload-rollout.md).
 
 ### Remaining rollout gates, in order
 

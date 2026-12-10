@@ -1,6 +1,6 @@
 # MatchMate Implementation Guide
 
-AWS staging Phase 07 has deployed Account, Moderation, Event, Booking and Matchmaking privately. Notification and Payment await external provider configuration, and the GraphQL gateway follows its dependencies. See the [verified rollout state](../runbooks/staging-workload-rollout.md). This infrastructure sequence differs from the product Phase 7 below.
+AWS staging Phase 07 verified five private service deployments before the EKS and NAT infrastructure was retired on 2026-12-10. Workload manifests and ECR images are retained. RDS, secrets, the stopped Jenkins controller, and the RabbitMQ disk remain in AWS. See the [prior rollout evidence](../runbooks/staging-workload-rollout.md) and [recovery procedure](../runbooks/eks-staging.md#retirement-procedure-only-when-approved). This infrastructure sequence differs from the product Phase 7 below.
 
 Staging GitOps Phases 4 to 6 established Argo CD, EBS CSI, Pod Identity, network policy support, and a private persistent RabbitMQ broker. Broker verification covered durable messages, dead-letter routing, requeue redelivery, pod restart, private ingress and an isolated encrypted snapshot restore. Ingress, automated backups and full end-to-end deployment checks remain pending. See the [broker runbook](../runbooks/rabbitmq-staging.md) and [ADR-0017](../adr/0017-staging-rabbitmq-persistence.md).
 
