@@ -19,8 +19,15 @@ variable "database_subnet_ids" {
 }
 
 variable "client_security_group_id" {
-  description = "EKS worker security group allowed to connect to PostgreSQL."
+  description = "EKS worker security group allowed to connect to PostgreSQL when EKS client access is configured."
   type        = string
+  default     = null
+}
+
+variable "enable_eks_client" {
+  description = "Create the PostgreSQL ingress rule for the EKS worker security group."
+  type        = bool
+  default     = false
 }
 
 variable "instance_class" {

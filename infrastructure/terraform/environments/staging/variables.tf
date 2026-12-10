@@ -52,14 +52,9 @@ variable "enable_eks" {
 }
 
 variable "enable_postgres" {
-  description = "Opt in to a private Single-AZ PostgreSQL DB instance allowed by AWS Free Plan. Requires EKS."
+  description = "Opt in to a private Single-AZ PostgreSQL DB instance allowed by AWS Free Plan. The database can be retained while EKS is disabled."
   type        = bool
   default     = false
-
-  validation {
-    condition     = !var.enable_postgres || var.enable_eks
-    error_message = "PostgreSQL staging requires the EKS cluster for private client access."
-  }
 }
 
 variable "postgres_instance_class" {

@@ -24,7 +24,8 @@ module "postgres" {
   name                     = "matchmate-staging-postgres"
   vpc_id                   = module.network.vpc_id
   database_subnet_ids      = module.network.database_subnet_ids
-  client_security_group_id = module.eks[0].cluster_security_group_id
+  enable_eks_client        = var.enable_eks
+  client_security_group_id = try(module.eks[0].cluster_security_group_id, null)
   instance_class           = var.postgres_instance_class
   engine_version           = var.postgres_engine_version
   allocated_storage_gib    = var.postgres_allocated_storage_gib

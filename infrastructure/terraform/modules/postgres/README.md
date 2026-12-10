@@ -5,3 +5,4 @@ This module creates one encrypted Single-AZ RDS PostgreSQL DB instance. Its DB s
 The module creates **infrastructure only**. MatchMate's seven logical databases, distinct application and migration roles, per-service secrets, migrations, application workloads, and a restore drill are separate operational steps. Do not connect a service with the master role. The shared instance has a common failure and maintenance domain and no availability-zone failover.
 
 See [ADR-0015](../../../../docs/adr/0015-staging-single-az-postgres.md) and the [RDS runbook](../../../../docs/runbooks/rds-staging.md).
+The staging PostgreSQL instance can be retained with EKS disabled. In that state Terraform removes the EKS client ingress rule and preserves the database, subnet group and stored data.

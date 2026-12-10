@@ -14,12 +14,18 @@ resource "aws_security_group" "this" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "eks_postgres" {
+  count                        = var.enable_eks_client ? 1 : 0
   security_group_id            = aws_security_group.this.id
   referenced_security_group_id = var.client_security_group_id
   ip_protocol                  = "tcp"
   from_port                    = 5432
   to_port                      = 5432
   description                  = "PostgreSQL from private EKS workers"
+}
+
+moved {
+  from = aws_vpc_security_group_ingress_rule.eks_postgres
+  to   = aws_vpc_security_group_ingress_rule.eks_postgres[0]
 }
 
 resource "aws_db_parameter_group" "this" {

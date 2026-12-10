@@ -124,6 +124,10 @@ resource "aws_instance" "controller" {
   }
 
   lifecycle {
+    # EC2 releases the auto-assigned public address when the instance stops.
+    # Ignore that read-back drift so an unrelated plan preserves Jenkins home.
+    ignore_changes = [associate_public_ip_address]
+
     precondition {
       condition     = !endswith(data.aws_caller_identity.current.arn, ":root")
       error_message = "Do not plan or create the Jenkins controller with the AWS account root identity."
