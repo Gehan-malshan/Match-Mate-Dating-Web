@@ -2,13 +2,13 @@
 
 **Owner:** Infrastructure/DevOps
 
-**Last verified:** 2026-12-06
+**Last verified:** 2026-12-10
 
-**Scope:** `matchmate-staging` in `ap-south-1`; no MatchMate application workloads are deployed yet.
+**Scope:** `matchmate-staging` in `ap-south-1`. The cluster, both NAT gateways, and their Elastic IPs were retired on 2026-12-10. The operational commands below apply after the cluster is recreated.
 
-## Current topology and cost
+## Former topology and cost
 
-Terraform owns an EKS 1.36 control plane, one managed on-demand node group with two private `m7i-flex.large` workers across `ap-south-1a` and `ap-south-1b`, one NAT gateway in each zone, private default routes to same-zone NAT, API endpoint public access restricted to the operator `/32` plus private access, VPC CNI/kube-proxy/CoreDNS, and 14-day control-plane logs. Tracked `staging.auto.tfvars` records `enable_eks = true` and the active Jenkins inputs; keep it aligned with deployed resources.
+Terraform previously managed EKS 1.36, an on-demand node group with two private `m7i-flex.large` workers across `ap-south-1a` and `ap-south-1b`, one NAT gateway in each zone, private default routes to same-zone NAT, an API restricted to the operator `/32` plus private access, and control-plane logs. Tracked `staging.auto.tfvars` now has `enable_eks = false`.
 
 The EKS control plane, workers, two NAT gateways, EBS, public IPv4, logs, and traffic are billable while running. The existing AWS budget sends an alert at USD 80 actual spend; it is an **alert, not a spending cap**. Check Billing and credits daily while using the cluster. Do not assume credits fully cover every charge.
 
@@ -53,6 +53,8 @@ Exit code 0 means no changes, 2 means proposed changes, and 1 means an error. In
 Preserve Terraform plan output, AWS resource IDs, EKS health issues, and timestamps when escalating; do not paste credentials or customer data into tickets.
 
 ## Retirement procedure, only when approved
+
+**Applied evidence (2026-12-10).** PR #56 merged and the reviewed plan applied with zero additions, zero changes and 77 scoped deletions. The first plan was rejected because public IPv4 drift on the stopped Jenkins instance triggered replacement. The final plan preserved the stopped instance and its original disk. AWS verified no staging cluster or live NAT gateways, both former Elastic IPs absent, the original protected RDS instance available, all 22 staging secrets with current versions, all nine ECR repositories and the pinned launcher, and the detached encrypted RabbitMQ volume. The state bucket remained accessible. A fresh Terraform plan reported no changes.
 
 Stop workloads and check for any ingress or load balancers created outside Terraform. If the workers are already gone, verify their EC2 and Auto Scaling state in AWS. Record the detached RabbitMQ EBS volume and retain it if recovery is required. Check AWS for load balancers, disks and IP allocations, and back up data through its owner service. Deleting the cluster removes Kubernetes API objects such as Argo CD Applications and PV/PVC definitions. Reinstall Argo CD and rebind preserved storage or restore its snapshot before syncing workloads to a new cluster.
 

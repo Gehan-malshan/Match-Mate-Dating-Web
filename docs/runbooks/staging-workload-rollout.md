@@ -1,5 +1,7 @@
 # Staging workload slices
 
+**Current status:** EKS was retired on 2026-12-10. The checks below document the earlier deployment. Restore the cluster, Argo CD and retained broker storage before a new rollout. See the [EKS recovery procedure](eks-staging.md#retirement-procedure-only-when-approved).
+
 Phase 07 Step 5 prepares the eight independent sources in `infrastructure/kubernetes/workloads/staging/`. Step 6 registers and syncs each child Application after its prerequisites are ready. Use the actual [runtime settings](staging-runtime-configuration.md), [database baseline](rds-staging.md) and [Argo CD access procedure](argocd-staging.md).
 
 The first slice set pins EC2 Jenkins build #5 (`sha-85a89d3a1678-ec2-b5`). Both Jenkins artifacts contain nine references. All nine ECR Basic scans completed with zero reported OS findings. The corrected launcher digest is `sha256:af0f05dc49cb75c6507d0d2768a060ccc1421fe0241547ec682798ea0c2197d2`.

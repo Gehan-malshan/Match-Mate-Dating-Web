@@ -1,10 +1,6 @@
 # Terraform staging infrastructure
 
-The Phase 07 runtime slice defines seven Secrets Manager containers and seven exact ARN policies on the application identities. See the [runtime runbook](../../docs/runbooks/staging-runtime-configuration.md).
-
-Phase 07 infrastructure for the [workload launcher](../kubernetes/workload-launcher/README.md) was applied on 2026-12-08 after PR #45 merged. The ninth ECR repository, EKS Secrets Store provider add-on, and fourteen database-scoped Pod Identities exist; a fresh Terraform plan reported no changes. Application images, configuration, and workloads are not deployed. See [ADR-0018](../../docs/adr/0018-staging-workload-secrets.md) and the [verified rollout state](../../docs/runbooks/staging-workload-secrets.md).
-
-This Terraform root has an S3 remote backend, an applied two-zone staging network, nine applied ECR repositories, the existing Jenkins host, an **applied EKS foundation**, and an applied private Single-AZ RDS PostgreSQL instance. Check the [RDS runbook](../../docs/runbooks/rds-staging.md) for database and backup status. No MatchMate application workload is deployed by this root.
+On 2026-12-10 the EKS cluster, its workload identities, and both NAT gateways were retired. The S3 backend, staging VPC and subnets, nine ECR repositories, stopped Jenkins host, private Single-AZ RDS instance, and runtime secret containers were retained. See the [retirement and recovery runbook](../../docs/runbooks/eks-staging.md#retirement-procedure-only-when-approved).
 
 A 2026-12-07 Multi-AZ RDS attempt was blocked by AWS Free Plan restrictions, and its partial support resources were removed. The reviewed Single-AZ plan then added 14 resources with no updates/deletes; RDS reached `available` and a fresh Terraform plan reported no changes. Seven service databases and distinct roles were bootstrapped outside Terraform. The instance has no zone standby or failover.
 
@@ -19,7 +15,7 @@ modules/postgres/            Private Single-AZ RDS PostgreSQL instance
 environments/staging/        Staging inputs, provider, and module calls
 ```
 
-The staging backend uses bucket `matchmate-tfstate-gehan-matchmate` in `ap-south-1`, with S3 lockfiles. The bucket was created outside this Terraform root and verified to have versioning, blocked public access, and SSE-S3 encryption. The applied network has a VPC, four subnets, internet gateway, and one NAT gateway per zone with same-zone private default routes; see [ADR-0014](../../docs/adr/0014-staging-eks-foundation.md). Review each plan and cost before `apply`.
+The staging backend uses bucket `matchmate-tfstate-gehan-matchmate` in `ap-south-1`, with S3 lockfiles. The bucket was created outside this Terraform root and verified to have versioning, blocked public access, and SSE-S3 encryption. The retained network has public, private and database subnets. With EKS disabled, the two NAT gateways and private default routes are absent. Review each plan and cost before `apply`.
 
 The applied [registry module](modules/registry/README.md) owns eight private ECR repositories with immutable tags and an untagged-image lifecycle policy. The staging root also owns Basic scan on push for `matchmate/staging/*` at the AWS account-and-region registry level. See [ADR-0010](../../docs/adr/0010-staging-ecr-registry.md). No images have been pushed by this Terraform configuration.
 

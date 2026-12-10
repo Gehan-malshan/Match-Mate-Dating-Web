@@ -1,6 +1,6 @@
 # MatchMate
 
-Phase 07 staging EKS runs Account, Moderation, Event, Booking and Matchmaking as private Argo CD slices. Notification and Payment await provider settings, and the GraphQL gateway follows its dependencies. See the [verified rollout state](docs/runbooks/staging-workload-rollout.md).
+AWS staging is paused. EKS and both NAT gateways were retired on 2026-12-10. RDS, runtime secrets, ECR images, the stopped Jenkins controller, and the RabbitMQ disk were retained. See the [retirement and recovery runbook](docs/runbooks/eks-staging.md#retirement-procedure-only-when-approved) and [prior rollout evidence](docs/runbooks/staging-workload-rollout.md).
 
 Staging GitOps tracks reviewed `main` manifests. The restricted root/check bootstrap is separate from the Phase 6 private RabbitMQ broker. A trusted operator bootstrapped credentials; durable messaging, private ingress, pod restart, and isolated snapshot restore have been verified. Terraform owns EBS CSI and Pod Identity. MatchMate application services remain separate deployment slices. See the [Kubernetes source guide](infrastructure/kubernetes/README.md), [ADR-0017](docs/adr/0017-staging-rabbitmq-persistence.md), and the [broker runbook](docs/runbooks/rabbitmq-staging.md).
 
