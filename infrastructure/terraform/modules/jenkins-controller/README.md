@@ -6,6 +6,8 @@ The instance uses the first existing public staging subnet and explicitly reques
 
 An instance precondition rejects the AWS account root identity when the module is enabled. Use a scoped infrastructure user or role for Terraform; the controller's SSM role is not the Terraform operator identity.
 
+EC2 releases the auto-assigned public IPv4 address when Jenkins stops. Terraform ignores read-back drift on the launch-time association field to avoid replacing a stopped controller during unrelated staging changes.
+
 Inputs require a reviewed, **pinned** Ubuntu 24.04 amd64 AMI ID. Terraform verifies Canonical ownership, image name, x86 architecture, and EBS root device. Do not use a moving latest-AMI data source for the running controller: an AMI update would otherwise propose replacement. Check region and Free Plan eligibility before enabling the module. The module defaults to `t3.small` with 30 GiB root storage; staging overrides the type to `m7i-flex.large` for the trusted single-host controller and agent lab. See [ADR-0013](../../../../docs/adr/0013-single-host-jenkins-lab.md). `m7i-flex.large` and storage consume finite AWS credits; verify current eligibility and budget before extended use.
 
 On termination the root volume and Jenkins home are lost. Before creating real jobs or credentials, establish and test a protected backup and key recovery process. Stopping the instance does not remove EBS storage usage. Disable this module only after backing up and reviewing the destruction plan; it shares state with the existing network and registry.
