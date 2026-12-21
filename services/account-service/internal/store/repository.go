@@ -35,6 +35,7 @@ type Repository interface {
 	VerifyAdminTOTP(context.Context, string, string, time.Time, []byte) error
 	CredentialsByEmail(context.Context, string) (Credential, error)
 	CredentialsByUsername(context.Context, string) (Credential, error)
+	CredentialsByAccountID(context.Context, string) (Credential, error)
 	AccountByEmail(context.Context, string) (domain.Account, error)
 	AccountByID(context.Context, string) (domain.Account, error)
 	CreateSession(context.Context, domain.Session) error

@@ -517,7 +517,7 @@ func (s *Service) DeleteAccount(ctx context.Context, id, password, correlation s
 	if hasRole(a.Roles, "admin") {
 		return problem(403, "ADMIN_DELETION_REQUIRES_REVIEW", "Administrator account deletion requires operator review", nil)
 	}
-	c, err := s.store.CredentialsByEmail(ctx, a.Email)
+	c, err := s.store.CredentialsByAccountID(ctx, a.ID)
 	if err != nil {
 		return err
 	}
