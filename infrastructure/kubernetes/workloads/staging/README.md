@@ -1,8 +1,8 @@
 # Staging MatchMate workload sources
 
-The seven Go services and GraphQL gateway have independent workload sources. Each directory defines a private API Service, Deployment, namespace, configuration and network policies. Database owners include a migration Job with its own ServiceAccount and CSI credential. Background binaries already shipped by service images have separate Deployments. The unified React frontend remains a separate Vercel build.
+The seven Go services and GraphQL gateway have independent workload sources. Each directory defines an API Service, Deployment, namespace, configuration and network policies. Database owners include a separate migration identity and CSI credential. Background binaries have independent Deployments. Six selected slices are now registered and healthy in the Spot rebuild. Payment and SMTP-dependent Notification remain inactive. The unified frontend is published by cloud Jenkins to private S3/CloudFront; the existing Vercel integration is a separate preview path.
 
-The sources are inactive until each owner is registered through a reviewed Argo CD child Application and passes the deployment gates. See the [runtime runbook](../../../../docs/runbooks/staging-runtime-configuration.md) and [slice rollout runbook](../../../../docs/runbooks/staging-workload-rollout.md).
+Follow the [current rebuild runbook](../../../../docs/runbooks/spot-rebuild.md) for live status and remaining gates. Historic runtime/slice guides describe earlier deployment phases. Future inactive slices still require provider setup and reviewed first syncs.
 
 | Directory | ECR repository | Data owner |
 |---|---|---|

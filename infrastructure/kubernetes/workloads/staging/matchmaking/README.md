@@ -1,6 +1,6 @@
 # Matchmaking staging deployment source
 
-Phase 07 prepares `identity.yaml` with the namespace, separate application/migration ServiceAccounts, and scoped CSI SecretProviderClasses. This source is not yet registered with Argo CD and does not deploy the API. See [ADR-0018](../../../../../docs/adr/0018-staging-workload-secrets.md) and the [workload gate](../README.md).
+This source is registered and healthy in the current Spot staging rebuild. It includes the namespace, separate application/migration identities, owner-scoped CSI secrets, API and existing worker binaries. Follow the [current rebuild runbook](../../../../../docs/runbooks/spot-rebuild.md) for verified release status and remaining provider/MFA gates. Earlier Phase 07 preparation records are historical.
 
 This slice uses the independently published `matchmaking-service` image and owns PostgreSQL database `matchmate_matchmaking`. Argo CD registration follows the reviewed rollout.
 
