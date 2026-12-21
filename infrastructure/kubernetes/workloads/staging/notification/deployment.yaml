@@ -32,7 +32,7 @@ spec:
         kubernetes.io/arch: "amd64"
       initContainers:
         - name: "install-launcher"
-          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/workload-launcher@sha256:af0f05dc49cb75c6507d0d2768a060ccc1421fe0241547ec682798ea0c2197d2"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/workload-launcher@sha256:790a9b35be0117e9c2deafee85b56c0743a76e1c2025256d69e3f170db190b49"
           args:
             - "install"
             - "/runtime"
@@ -55,7 +55,7 @@ spec:
               readOnly: false
       containers:
         - name: "api"
-          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/notification-service@sha256:af5aa16e4d7047023266dd59a7d9ea68961a0d5667269c321ec862242997ca84"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/notification-service@sha256:f43c3be3d6e3709ec6c2671b511ca476de6573304a00de83ada73237a2816870"
           command:
             - "/runtime/workload-launcher"
             - "exec"

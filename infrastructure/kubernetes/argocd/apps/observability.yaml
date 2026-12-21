@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: matchmate-staging-observability
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: matchmate-staging-observability
+  source:
+    repoURL: https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git
+    targetRevision: main
+    path: infrastructure/kubernetes/platform/observability
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: matchmate-observability
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

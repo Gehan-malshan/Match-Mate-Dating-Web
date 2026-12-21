@@ -33,7 +33,7 @@ spec:
       restartPolicy: "Never"
       initContainers:
         - name: "install-launcher"
-          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/workload-launcher@sha256:af0f05dc49cb75c6507d0d2768a060ccc1421fe0241547ec682798ea0c2197d2"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/workload-launcher@sha256:790a9b35be0117e9c2deafee85b56c0743a76e1c2025256d69e3f170db190b49"
           args:
             - "install"
             - "/runtime"
@@ -56,7 +56,7 @@ spec:
               readOnly: false
       containers:
         - name: "migration"
-          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/payment-service@sha256:16b5a7298d17577cbe59ee0c7aa26bf154fdaaa5cfa2efa160fd23788b19aa28"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/payment-service@sha256:2fc26505e0917d15be0b0fad09569589ccefd6833736ab179b5258bc06069c28"
           command:
             - "/runtime/workload-launcher"
             - "exec"

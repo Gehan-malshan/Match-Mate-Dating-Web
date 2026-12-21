@@ -1,5 +1,13 @@
 # Account and Profile Service
 
+## Initial private administrator
+
+`cmd/bootstrap-admin` provisions the first owner-authorized administrator on an empty deployment. It requires an explicit enable flag, a non-root operator ARN, an owner-supplied adult date of birth and nickname, a random password, and an encrypted TOTP seed. The transaction takes an advisory lock, grants only the administrator role, creates a private pending profile and records `ADMIN_BOOTSTRAPPED`. It records operator verification rather than claiming email delivery or member consent. MFA remains unconfirmed until the owner proves possession of their authenticator.
+
+Run `infrastructure/scripts/bootstrap-owner.ps1` only after deploying an image containing `/account-bootstrap-admin`. Inputs and the password are passed through a temporary Kubernetes Secret, never process arguments or Git. The initial credential and authenticator setup remain in `matchmate/staging/account/bootstrap-admin` in AWS Secrets Manager. The helper deletes the temporary Job and Secret. A repeated identical bootstrap is idempotent; a different owner, password or seed cannot reset an existing administrator. This is a private operator tool, not a public registration endpoint. See the [Spot rebuild runbook](../../docs/runbooks/spot-rebuild.md).
+
+Unit tests validate the configuration. Set `ACCOUNT_BOOTSTRAP_TEST_DATABASE_URL` to an isolated loopback PostgreSQL instance to run the component test for concurrent creation, retry safety, privacy, audit contents and refusal to overwrite an existing administrator. Jenkins runs this test on a disposable database before publishing an image.
+
 ## Moderation enforcement
 
 Login and refresh responses include the issued `roles` list so the browser gateway can identify a restricted appeal session without requesting `/users/me`. This is an additive v1 field and mirrors the signed token roles.

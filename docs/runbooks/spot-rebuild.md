@@ -23,7 +23,13 @@ The replacement selects a persistent Spot Jenkins instance, one managed Spot wor
 
 ## Tests and rollback
 
+Protected-main application changes queue Jenkins through the OIDC/SSM GitHub workflow. Terraform owns the narrowly trusted role and the nonsecret instance-ID parameter, avoiding stale EC2 IDs and public inbound Jenkins access. The publisher tests the release, publishes nine ECR images and uploads the frontend to the private web bucket. GitOps image promotion remains a reviewed manifest change. The workflow's success proves the command was accepted, while the Jenkins job result and artifact set prove the release checks.
+
+Monitoring uses the pinned kube-prometheus-stack chart with local-only dashboard access, bounded retention and persistent EBS. Bootstrap its admin secret before the first manual Argo sync. No SMTP alerts are configured. Kubernetes metrics do not imply complete application traces or business metrics.
+
 The owner excluded online Payment and verification email from this rollout. Payment and the SMTP-dependent Notification application are not synced. Set GRAPHQL_REGISTRATION_ENABLED=false and GRAPHQL_ONLINE_PAYMENTS_ENABLED=false. Keep Account verification and MFA enabled. No development seed jobs run in AWS. Configure venue events only for this release.
+
+After the Account image with the bootstrap command is healthy, invoke infrastructure/scripts/bootstrap-owner.ps1 with the actual owner's Email, Nickname and DateOfBirth parameters. The date must be YYYY-MM-DD. It stores a generated password and authenticator setup in matchmate/staging/account/bootstrap-admin in Secrets Manager, creates a private pending administrator profile and removes its temporary Job and input Secret. It grants no member role and invents no consent. Repeating the same credentials is safe; conflicting credentials are refused. Retrieve setup privately through the AWS console, enroll an authenticator, then confirm through the Account MFA operator tool. Never print credentials or TOTP setup in SSM logs. Authenticator confirmation is a human release gate.
 
 Wait for the database bootstrap and its temporary security-group cleanup to finish before making a Terraform plan. Planning during that temporary access window can capture an egress rule that cleanup later removes and invalidate the saved plan. If that occurs, inspect the live rules and use a fresh full plan. Do not weaken the security group or ignore all egress changes.
 

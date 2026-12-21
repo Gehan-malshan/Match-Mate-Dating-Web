@@ -1,5 +1,7 @@
 # Unified MatchMate Web Application
 
+The AWS Spot rebuild also supports private S3/CloudFront hosting through the Terraform edge module. The trusted Jenkins publisher builds VITE_GRAPHQL_API_URL from infrastructure/deployments/staging.json and uploads index.html after its assets. The public API shares the same HTTPS website origin, preserving refresh-cookie behavior. This rollout explicitly closes public signup and online payments at the gateway while email and Payment are excluded. Existing owner/admin setup and verification rules remain enforced.
+
 Password sign-in with an Account-issued `appeal` role opens `/appeal`, where the member can list their active action summaries and submit a private review request. This route never loads the ordinary profile. The GraphQL gateway and Moderation enforce ownership; regular member/admin routes remain unavailable. After reversal, sign in again to restore the normal route.
 
 Account security routes include `/verify-email`, `/forgot-password`, and `/reset-password`. The shared login accepts an optional administrator authenticator code. The profile workspace offers password-confirmed account deletion. Security link pages use a `no-referrer` policy to reduce token leakage. Real email delivery requires SMTP configuration; the local development sink does not deliver recovery links. See `docs/runbooks/account-security.md`.

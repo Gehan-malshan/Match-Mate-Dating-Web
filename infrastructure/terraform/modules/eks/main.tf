@@ -185,6 +185,15 @@ resource "aws_eks_addon" "coredns" {
   depends_on                  = [aws_eks_node_group.this]
 }
 
+resource "aws_eks_addon" "metrics_server" {
+  count                       = var.spot_single_worker ? 1 : 0
+  cluster_name                = aws_eks_cluster.this.name
+  addon_name                  = "metrics-server"
+  addon_version               = "v0.9.1-eksbuild.4"
+  resolve_conflicts_on_create = "OVERWRITE"
+  depends_on                  = [aws_eks_node_group.this]
+}
+
 data "aws_iam_policy_document" "ebs_csi_assume" {
   statement {
     actions = ["sts:AssumeRole", "sts:TagSession"]

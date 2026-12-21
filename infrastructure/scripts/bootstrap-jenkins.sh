@@ -122,9 +122,11 @@ for attempt in $(seq 1 120); do
     if curl -fsS http://127.0.0.1:18088/login >/dev/null; then break; fi
     sleep 3
 done
-curl -fsS http://127.0.0.1:18088/jnlpJars/jenkins-cli.jar -o /tmp/jenkins-cli.jar
+install -d -m 0755 /usr/local/lib/matchmate
+curl -fsS http://127.0.0.1:18088/jnlpJars/jenkins-cli.jar -o /usr/local/lib/matchmate/jenkins-cli.jar
+chmod 0644 /usr/local/lib/matchmate/jenkins-cli.jar
 printf 'matchmate-admin:%s' "$(cat /var/lib/jenkins/bootstrap-admin-password)" > /root/matchmate-jenkins-cli.auth
 chmod 0600 /root/matchmate-jenkins-cli.auth
-java -jar /tmp/jenkins-cli.jar -s http://127.0.0.1:18088/ -auth @/root/matchmate-jenkins-cli.auth install-plugin git workflow-aggregator ssh-slaves credentials-binding matrix-auth pipeline-stage-view junit timestamper
+java -jar /usr/local/lib/matchmate/jenkins-cli.jar -s http://127.0.0.1:18088/ -auth @/root/matchmate-jenkins-cli.auth install-plugin git workflow-aggregator ssh-slaves credentials-binding matrix-auth pipeline-stage-view junit timestamper
 systemctl restart jenkins
 echo 'Jenkins software installed. Complete the agent/job initialization and verify readiness.'
