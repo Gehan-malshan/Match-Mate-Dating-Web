@@ -251,7 +251,7 @@ func (s *Service) Login(ctx context.Context, email, password string, totpCode ..
 	if c.Account.Status != domain.AccountActive {
 		return domain.TokenPair{}, problem(403, "ACCOUNT_UNAVAILABLE", "Account is not active", nil)
 	}
-	if c.Account.Verification == domain.VerificationPending {
+	if c.Account.Verification != domain.VerificationVerified && c.Account.Verification != domain.VerificationNotRequired {
 		return domain.TokenPair{}, problem(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in", nil)
 	}
 	decision, err := s.safetyFor(ctx, c.Account.ID)

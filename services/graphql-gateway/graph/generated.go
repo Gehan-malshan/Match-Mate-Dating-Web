@@ -148,6 +148,7 @@ type ComplexityRoot struct {
 		Nickname              func(childComplexity int) int
 		PaymentMethod         func(childComplexity int) int
 		State                 func(childComplexity int) int
+		Username              func(childComplexity int) int
 		VenueCollectedAt      func(childComplexity int) int
 		VenueCollectionMethod func(childComplexity int) int
 	}
@@ -918,6 +919,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.EventRegistration.State(childComplexity), true
+	case "EventRegistration.username":
+		if e.ComplexityRoot.EventRegistration.Username == nil {
+			break
+		}
+
+		return e.ComplexityRoot.EventRegistration.Username(childComplexity), true
 	case "EventRegistration.venueCollectedAt":
 		if e.ComplexityRoot.EventRegistration.VenueCollectedAt == nil {
 			break
@@ -2287,6 +2294,8 @@ func (ec *executionContext) childFields_EventRegistration(ctx context.Context, f
 		return ec.fieldContext_EventRegistration_accountId(ctx, field)
 	case "nickname":
 		return ec.fieldContext_EventRegistration_nickname(ctx, field)
+	case "username":
+		return ec.fieldContext_EventRegistration_username(ctx, field)
 	case "email":
 		return ec.fieldContext_EventRegistration_email(ctx, field)
 	case "eventId":
@@ -5297,6 +5306,29 @@ func (ec *executionContext) _EventRegistration_nickname(ctx context.Context, fie
 	)
 }
 func (ec *executionContext) fieldContext_EventRegistration_nickname(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("EventRegistration", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _EventRegistration_username(ctx context.Context, field graphql.CollectedField, obj *model.EventRegistration) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_EventRegistration_username(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Username, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_EventRegistration_username(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("EventRegistration", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
@@ -12120,6 +12152,11 @@ func (ec *executionContext) _EventRegistration(ctx context.Context, sel ast.Sele
 			}
 		case "nickname":
 			out.Values[i] = ec._EventRegistration_nickname(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "username":
+			out.Values[i] = ec._EventRegistration_username(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

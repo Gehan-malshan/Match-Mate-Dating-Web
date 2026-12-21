@@ -32,6 +32,7 @@ type Account struct {
 type AdminMemberIdentity struct {
 	AccountID string `json:"accountId"`
 	Nickname  string `json:"nickname"`
+	Username  string `json:"username"`
 	Email     string `json:"email"`
 }
 type Profile struct {

@@ -49,7 +49,7 @@ export function RegistrationsView({ events, eventsLoading, eventsError, selected
       {items.length > 0 && <div className="registrations-scroll"><table>
         <thead><tr><th>Member</th><th>Event</th><th>Booked</th><th>Status</th><th>Entry</th><th>Payment</th><th>Check-in</th><th>Amount</th><th>Booking reference</th></tr></thead>
         <tbody>{items.map((item) => <tr key={item.bookingId}>
-          <td><strong>{item.nickname || 'Member unavailable'}</strong><small>{item.email || item.accountId}</small></td>
+          <td><strong>{item.nickname || 'Member unavailable'}</strong><small>{item.username || item.email || item.accountId}</small></td>
           <td><strong>{eventNames.get(item.eventId) ?? 'Event unavailable'}</strong><small>{item.eventId}</small></td>
           <td>{new Date(item.createdAt).toLocaleString()}</td>
           <td><span className={`status-badge status-${item.state.toLowerCase()}`}>{item.state.replaceAll('_', ' ')}</span>{item.confirmedAt && <small>Confirmed {new Date(item.confirmedAt).toLocaleString()}</small>}</td>

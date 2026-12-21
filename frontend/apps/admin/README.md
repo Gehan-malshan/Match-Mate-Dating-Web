@@ -1,5 +1,7 @@
 # Administrator UI Source
 
+ADR-0021: the unified login now accepts username/password and routes the privately provisioned `admin` to this portal using the Account-issued role. The Registrations view displays the member's private username where no email exists; this lookup remains admin-only. The older standalone admin login source is not a separate deployment.
+
 The Registrations table lets administrators record cash or external card collection for eligible venue bookings and check in confirmed eligible members. The table shows persisted collection and check-in timestamps after refresh. Collection is a staff record of the booking's immutable price, not a PayHere transaction. Confirmed venue reservations have no cancellation option.
 
 Publishing an event opens a required `event-publication-v1` review. The administrator must confirm image rights, image-content moderation, and the event safety plan. Event Service rejects bypassed or incomplete approvals and retains the approving account, UTC time, and review version. Follow `docs/runbooks/event-publication-safety.md`.

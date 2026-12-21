@@ -6,7 +6,7 @@ paths:
   /api/v1/admin/member-identities:
     post:
       operationId: adminMemberIdentities
-      description: Admin-only batch lookup for event registrations; returns accountId, nickname and an email only when a legacy verified address exists.
+      description: Admin-only batch lookup for event registrations; returns accountId, nickname, private username and an email only when a legacy verified address exists.
       requestBody: {required: true, content: {application/json: {schema: {type: object, required: [accountIds], properties: {accountIds: {type: array, maxItems: 50, items: {type: string, format: uuid}}}}}}}
       responses:
         '200': {description: Restricted member identities, content: {application/json: {schema: {type: object, required: [items], properties: {items: {type: array, items: {type: object}}}}}}}

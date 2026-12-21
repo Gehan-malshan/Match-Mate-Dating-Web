@@ -21,7 +21,7 @@ type Repository struct{ pool *pgxpool.Pool }
 func New(pool *pgxpool.Pool) *Repository             { return &Repository{pool} }
 func (r *Repository) Ping(ctx context.Context) error { return r.pool.Ping(ctx) }
 func (r *Repository) AdminMemberIdentities(ctx context.Context, ids []string) ([]domain.AdminMemberIdentity, error) {
-	rows, err := r.pool.Query(ctx, `SELECT a.account_id::text, COALESCE(p.nickname,''), COALESCE(a.normalized_email,'') FROM account a LEFT JOIN profile p USING(account_id) WHERE a.account_id::text = ANY($1)`, ids)
+	rows, err := r.pool.Query(ctx, `SELECT a.account_id::text, COALESCE(p.nickname,''), a.username, COALESCE(a.normalized_email,'') FROM account a LEFT JOIN profile p USING(account_id) WHERE a.account_id::text = ANY($1)`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -29,7 +29,7 @@ func (r *Repository) AdminMemberIdentities(ctx context.Context, ids []string) ([
 	result := make([]domain.AdminMemberIdentity, 0, len(ids))
 	for rows.Next() {
 		var item domain.AdminMemberIdentity
-		if err := rows.Scan(&item.AccountID, &item.Nickname, &item.Email); err != nil {
+		if err := rows.Scan(&item.AccountID, &item.Nickname, &item.Username, &item.Email); err != nil {
 			return nil, err
 		}
 		result = append(result, item)

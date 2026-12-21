@@ -139,6 +139,7 @@ type EventRegistration struct {
 	BookingID             string  `json:"bookingId"`
 	AccountID             string  `json:"accountId"`
 	Nickname              string  `json:"nickname"`
+	Username              string  `json:"username"`
 	Email                 string  `json:"email"`
 	EventID               string  `json:"eventId"`
 	State                 string  `json:"state"`
