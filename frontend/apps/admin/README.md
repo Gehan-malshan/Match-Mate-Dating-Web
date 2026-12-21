@@ -12,6 +12,8 @@ The draft event editor now has an optional event-photo picker and preview. It ac
 
 The event draft editor lets an administrator choose pay at venue, PayHere online, or both. The setting is visible in managed events and becomes immutable after publication under the current draft-only edit API. New drafts default to pay at venue; older events stay online-only until deliberately edited while still drafts.
 
+When the unified staging frontend is built with `VITE_ONLINE_PAYMENTS_ENABLED=false`, online and both choices are disabled in the editor. The GraphQL gateway independently rejects new or updated event inputs without explicit `AT_VENUE` while online payments are closed. Existing online events remain visible for administrative review.
+
 In Event manager, choose **View registrations** on an event card to see the admin-only, paginated booking list with member nickname/email, booking state, payment method, collection, check-in, and amount. Pending, expired, cancelled, and payment-review records remain distinguishable.
 
 The sidebar **Registrations** section is the main ledger across all events. Its event selector narrows the server query to one event, and previous/next load bounded pages. Event cards open this section with their event preselected. The list includes event name, booking reference, creation/confirmation times, payment method, venue collection, and check-in. It does not verify an external card settlement.

@@ -8,6 +8,7 @@ metadata:
 data:
   APP_ENV: "production"
   GRAPHQL_REGISTRATION_ENABLED: "false"
+  GRAPHQL_EMAIL_DELIVERY_ENABLED: "false"
   GRAPHQL_ONLINE_PAYMENTS_ENABLED: "false"
   GRAPHQL_ALLOWED_ORIGINS: "https://dnv6vo8dv7ehr.cloudfront.net"
   ACCOUNT_API_URL: "http://account-api.matchmate-account.svc.cluster.local:8081/api/v1"

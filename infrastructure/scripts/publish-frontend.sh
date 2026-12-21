@@ -8,6 +8,9 @@ account=$(aws sts get-caller-identity --query Account --output text)
 [[ $bucket == "matchmate-staging-web-$account" ]]
 [[ $website =~ ^https://[a-z0-9]+\.cloudfront\.net$ ]]
 export VITE_GRAPHQL_API_URL="$website/graphql"
+export VITE_REGISTRATION_ENABLED=false
+export VITE_ONLINE_PAYMENTS_ENABLED=false
+export VITE_EMAIL_DELIVERY_ENABLED=false
 bun run build:web
 # Retain previous hashed assets so a reverted index can still load its bundle.
 aws s3 sync frontend/apps/web/dist/assets "s3://$bucket/assets/" --cache-control 'public,max-age=31536000,immutable' --no-progress

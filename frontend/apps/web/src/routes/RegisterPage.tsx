@@ -3,12 +3,40 @@ import { Link } from '@tanstack/react-router'
 import { useForm } from '@tanstack/react-form'
 import { z } from 'zod'
 import { ApiProblem, register, verifyEmail } from '../lib/account-api'
+import { registrationEnabled } from '../lib/feature-availability'
 
 const schema = z.object({ email: z.email(), password: z.string().min(12), nickname: z.string().min(2).max(40), dateOfBirth: z.string().min(10), consent: z.boolean().refine(Boolean) })
 const steps = ['Identity', 'The veil', 'Visibility', 'Vow']
 type FormShape = { email: string; password: string; nickname: string; dateOfBirth: string; consent: boolean }
 
 export function RegisterPage() {
+  if (!registrationEnabled) return <RegistrationUnavailablePage />
+  return <RegistrationFormPage />
+}
+
+function RegistrationUnavailablePage() {
+  const [message, setMessage] = useState('')
+  return <main className="register-page">
+    <div className="register-atmosphere" aria-hidden="true" />
+    <header className="register-header">
+      <Link className="register-brand" to="/"><img src="/brand/matchmate-logo-nav.png" alt="" /><span>MatchMate</span></Link>
+      <nav><a href="/#about">How it works</a><a href="/#trust">Privacy</a><Link to="/login">Sign in</Link></nav>
+    </header>
+    <section className="register-stage" aria-labelledby="register-title">
+      <div className="register-intro"><p>Coming soon</p><h1 id="register-title">Your journey <em>starts soon.</em></h1><span>New account registration is temporarily unavailable while we prepare email verification.</span></div>
+      <div className="registration-unavailable-card">
+        <h2>Create your private profile</h2>
+        <p>Choose a registration method to see its current availability.</p>
+        <button className="button" type="button" onClick={() => setMessage('Email registration will be available in a future release.')}>Register with email</button>
+        <button className="login-google" type="button" onClick={() => setMessage('Google registration will be available in a future release. Existing verified members can sign in with Google.') }><img src="/brand/google-g.png" alt="" width="20" height="20" /> Sign up with Google</button>
+        {message && <p className="form-message" role="status">{message}</p>}
+        <p>Already a member? <Link to="/login">Sign in</Link></p>
+      </div>
+    </section>
+  </main>
+}
+
+function RegistrationFormPage() {
   const [step, setStep] = useState(0)
   const [message, setMessage] = useState('')
   const [token, setToken] = useState('')
@@ -25,7 +53,7 @@ export function RegisterPage() {
         const result = await register(toRegistrationRequest(value))
         setToken(result.verificationToken ?? '')
         setMessage('Your private profile was created. Verify your email before signing in.')
-      } catch (error) { setMessage((error as ApiProblem).detail ?? 'Registration failed.') }
+      } catch (error) { setMessage(error instanceof TypeError ? 'Cannot reach the registration server. Check that the GraphQL backend is running.' : (error as ApiProblem).detail ?? 'Registration failed. Please try again.') }
     },
   })
 

@@ -2,6 +2,10 @@
 
 Deployment switches GRAPHQL_REGISTRATION_ENABLED and GRAPHQL_ONLINE_PAYMENTS_ENABLED default to true for compatibility. Any explicit value other than true closes that capability. The current Spot rollout sets both false because verification email and online Payment are excluded. Register returns REGISTRATION_UNAVAILABLE and checkout/online booking returns ONLINE_PAYMENTS_UNAVAILABLE with GraphQL error httpStatus 503 before contacting an owner. Only an explicit AT_VENUE booking reaches Booking when online payments are disabled. Existing account verification, owner authorization and venue eligibility rules remain unchanged.
 
+`GRAPHQL_EMAIL_DELIVERY_ENABLED` also defaults to true for local compatibility and is false in staging. When false, resend-verification and password-reset requests return `EMAIL_DELIVERY_UNAVAILABLE` before contacting Account. Token-bearing verify/reset mutations remain available for previously issued links; Account still requires verified email for ordinary members.
+
+While online payments are closed, administrator create/update event mutations also require explicit `AT_VENUE`; omitted, `ONLINE`, and `BOTH` options return `ONLINE_PAYMENTS_UNAVAILABLE` after administrator authorization and before calling Event. This prevents publishing new unbookable online events. Existing event records and contracts are unchanged.
+
 Administrator-only `collectVenuePayment` and `checkInBooking` forward idempotent commands to Booking. The gateway checks the admin role; Booking repeats authorization and eligibility. Booking and registration GraphQL types expose venue collection and check-in timestamps.
 
 Event publication accepts an optional `EventPublicationApprovalInput` only through the administrator mutation. The gateway forwards it to Event Service, which requires all `event-publication-v1` confirmations for `publish`; other lifecycle actions do not require the approval object.

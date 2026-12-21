@@ -10,5 +10,6 @@ import "github.com/gehan-malshan/matchmate/graphql-gateway/internal/upstream"
 type Resolver struct {
 	Upstream               *upstream.Client
 	RegistrationDisabled   bool
+	EmailDeliveryDisabled  bool
 	OnlinePaymentsDisabled bool
 }

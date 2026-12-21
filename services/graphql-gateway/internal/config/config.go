@@ -15,6 +15,7 @@ type Config struct {
 	MaxQueryDepth          int
 	MaxQueryBytes          int64
 	RegistrationDisabled   bool
+	EmailDeliveryDisabled  bool
 	OnlinePaymentsDisabled bool
 }
 
@@ -22,6 +23,7 @@ func Load() Config {
 	return Config{
 		Address:                value("GRAPHQL_HTTP_ADDRESS", ":8080"),
 		RegistrationDisabled:   !strings.EqualFold(value("GRAPHQL_REGISTRATION_ENABLED", "true"), "true"),
+		EmailDeliveryDisabled:  !strings.EqualFold(value("GRAPHQL_EMAIL_DELIVERY_ENABLED", "true"), "true"),
 		OnlinePaymentsDisabled: !strings.EqualFold(value("GRAPHQL_ONLINE_PAYMENTS_ENABLED", "true"), "true"),
 		AllowedOrigins:         origins(value("GRAPHQL_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")),
 		MaxQueryDepth:          positiveInt("GRAPHQL_MAX_QUERY_DEPTH", 12),
