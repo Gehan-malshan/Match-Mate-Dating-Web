@@ -14,16 +14,17 @@ import (
 
 type fakeRepo struct {
 	store.Repository
-	credential        store.Credential
-	registered        domain.RegisterInput
-	passwordHash      string
-	session           domain.Session
-	account           domain.Account
-	resetHash         []byte
-	resetPasswordHash string
-	resetUsed         bool
-	mfaCode           string
-	deactivated       bool
+	credential         store.Credential
+	registered         domain.RegisterInput
+	passwordHash       string
+	session            domain.Session
+	account            domain.Account
+	resetHash          []byte
+	resetPasswordHash  string
+	resetUsed          bool
+	mfaCode            string
+	deactivated        bool
+	credentialLookupID string
 }
 
 func (f *fakeRepo) Register(_ context.Context, in domain.RegisterInput, hash string, _ domain.Event) (domain.Me, error) {
@@ -35,6 +36,10 @@ func (f *fakeRepo) CredentialsByEmail(context.Context, string) (store.Credential
 	return f.credential, nil
 }
 func (f *fakeRepo) CredentialsByUsername(context.Context, string) (store.Credential, error) {
+	return f.credential, nil
+}
+func (f *fakeRepo) CredentialsByAccountID(_ context.Context, id string) (store.Credential, error) {
+	f.credentialLookupID = id
 	return f.credential, nil
 }
 func (f *fakeRepo) AccountByEmail(context.Context, string) (domain.Account, error) {
@@ -276,13 +281,16 @@ func TestAdminRequiresMFAAndGoogleCannotBypass(t *testing.T) {
 }
 func TestDeletionRequiresPasswordAndRejectsAdmin(t *testing.T) {
 	hash, _ := auth.HashPassword("correct horse battery staple")
-	repo := &fakeRepo{account: domain.Account{ID: "a1", Email: "member@example.test", Status: domain.AccountActive, Roles: []string{"member"}}, credential: store.Credential{PasswordHash: hash}}
+	repo := &fakeRepo{account: domain.Account{ID: "a1", Username: "member_one", Status: domain.AccountActive, Roles: []string{"member"}}, credential: store.Credential{PasswordHash: hash}}
 	s := testService(t, repo)
 	if err := s.DeleteAccount(context.Background(), "a1", "wrong", "correlation"); err == nil || repo.deactivated {
 		t.Fatal("deletion accepted wrong password")
 	}
 	if err := s.DeleteAccount(context.Background(), "a1", "correct horse battery staple", "correlation"); err != nil || !repo.deactivated {
 		t.Fatal("verified deletion failed")
+	}
+	if repo.credentialLookupID != "a1" {
+		t.Fatal("deletion did not look up credentials by account ID")
 	}
 	repo.deactivated = false
 	repo.account.Roles = []string{"admin"}

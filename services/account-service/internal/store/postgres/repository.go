@@ -227,6 +227,9 @@ func (r *Repository) CredentialsByEmail(ctx context.Context, email string) (stor
 func (r *Repository) CredentialsByUsername(ctx context.Context, username string) (store.Credential, error) {
 	return r.credentialsBy(ctx, "a.username", username)
 }
+func (r *Repository) CredentialsByAccountID(ctx context.Context, id string) (store.Credential, error) {
+	return r.credentialsBy(ctx, "a.account_id", id)
+}
 func (r *Repository) credentialsBy(ctx context.Context, column, identifier string) (store.Credential, error) {
 	var c store.Credential
 	var roles []string

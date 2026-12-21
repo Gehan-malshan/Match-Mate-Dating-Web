@@ -48,6 +48,10 @@ func TestUsernameRegistrationPersistsNoEmailAndRejectsDuplicates(t *testing.T) {
 	if err != nil || credential.Account.ID != me.Account.ID || credential.PasswordHash != "stored-hash" {
 		t.Fatalf("username lookup failed: %+v %v", credential, err)
 	}
+	byID, err := repo.CredentialsByAccountID(ctx, me.Account.ID)
+	if err != nil || byID.Account.Username != username || byID.PasswordHash != "stored-hash" {
+		t.Fatalf("account ID credential lookup failed: %v", err)
+	}
 	var email *string
 	var tokenCount int
 	if err := pool.QueryRow(ctx, `SELECT normalized_email FROM account WHERE account_id=$1`, me.Account.ID).Scan(&email); err != nil {
