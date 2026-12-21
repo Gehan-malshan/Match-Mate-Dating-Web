@@ -44,3 +44,13 @@ variable "enable_private_egress" {
   type        = bool
   default     = false
 }
+
+variable "nat_gateway_count" {
+  description = "One gateway for non-HA staging, or two for same-zone egress."
+  type        = number
+  default     = 2
+  validation {
+    condition     = contains([1, 2], var.nat_gateway_count)
+    error_message = "Use one or two NAT gateways."
+  }
+}

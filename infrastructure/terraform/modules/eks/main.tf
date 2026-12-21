@@ -94,6 +94,24 @@ resource "aws_iam_role_policy_attachment" "node" {
 resource "aws_launch_template" "node" {
   name_prefix            = "${var.name}-node-"
   update_default_version = true
+  # A single small worker needs more pod IPs than its secondary-IP ENI limit.
+  # EKS merges the managed cluster metadata into this AL2023 NodeConfig.
+  user_data = var.spot_single_worker ? base64encode(<<-USERDATA
+    MIME-Version: 1.0
+    Content-Type: multipart/mixed; boundary="MATCHMATE"
+
+    --MATCHMATE
+    Content-Type: application/node.eks.aws
+
+    apiVersion: node.eks.aws/v1alpha1
+    kind: NodeConfig
+    spec:
+      kubelet:
+        config:
+          maxPods: 58
+    --MATCHMATE--
+    USERDATA
+  ) : null
 
   block_device_mappings {
     device_name = "/dev/xvda"
@@ -117,17 +135,17 @@ resource "aws_launch_template" "node" {
 
 resource "aws_eks_node_group" "this" {
   cluster_name    = aws_eks_cluster.this.name
-  node_group_name = "${var.name}-on-demand"
+  node_group_name = "${var.name}-${var.spot_single_worker ? "spot" : "on-demand"}"
   node_role_arn   = aws_iam_role.node.arn
-  subnet_ids      = var.private_subnet_ids
+  subnet_ids      = var.spot_single_worker ? [var.private_subnet_ids[0]] : var.private_subnet_ids
   instance_types  = var.node_instance_types
-  capacity_type   = "ON_DEMAND"
+  capacity_type   = var.spot_single_worker ? "SPOT" : "ON_DEMAND"
   ami_type        = "AL2023_x86_64_STANDARD"
 
   scaling_config {
-    desired_size = 2
-    min_size     = 2
-    max_size     = 4
+    desired_size = var.spot_single_worker ? 1 : 2
+    min_size     = var.spot_single_worker ? 1 : 2
+    max_size     = var.spot_single_worker ? 2 : 4
   }
 
   update_config { max_unavailable = 1 }
@@ -145,9 +163,12 @@ resource "terraform_data" "private_egress_ready" {
 }
 
 resource "aws_eks_addon" "vpc_cni" {
-  cluster_name                = aws_eks_cluster.this.name
-  addon_name                  = "vpc-cni"
-  configuration_values        = jsonencode({ enableNetworkPolicy = "true" })
+  cluster_name = aws_eks_cluster.this.name
+  addon_name   = "vpc-cni"
+  configuration_values = jsonencode(merge(
+    { enableNetworkPolicy = "true" },
+    var.spot_single_worker ? { env = { ENABLE_PREFIX_DELEGATION = "true", WARM_PREFIX_TARGET = "1" } } : {}
+  ))
   resolve_conflicts_on_create = "OVERWRITE"
 }
 

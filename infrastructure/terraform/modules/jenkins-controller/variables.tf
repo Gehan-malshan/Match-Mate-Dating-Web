@@ -35,8 +35,8 @@ variable "instance_type" {
   default     = "t3.small"
 
   validation {
-    condition     = contains(["t3.small", "m7i-flex.large"], var.instance_type)
-    error_message = "Controller size must be a reviewed t3.small or m7i-flex.large."
+    condition     = contains(["t3.small", "m7i-flex.large", "m6a.large", "m6a.xlarge", "m6i.large"], var.instance_type)
+    error_message = "Select a reviewed x86 controller instance type."
   }
 }
 
@@ -46,7 +46,13 @@ variable "root_volume_gib" {
   default     = 30
 
   validation {
-    condition     = var.root_volume_gib >= 20 && var.root_volume_gib <= 30
-    error_message = "Phase 1 root volume must be between 20 and 30 GiB."
+    condition     = var.root_volume_gib >= 20 && var.root_volume_gib <= 100
+    error_message = "Root volume must be between 20 and 100 GiB."
   }
+}
+
+variable "use_spot" {
+  description = "Use persistent Spot with stop interruption behavior and retained root storage."
+  type        = bool
+  default     = false
 }

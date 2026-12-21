@@ -3,6 +3,11 @@ output "cluster_name" {
   description = "EKS cluster name."
 }
 
+output "worker_autoscaling_group" {
+  description = "Managed node ASG for automatic private ALB target registration."
+  value       = aws_eks_node_group.this.resources[0].autoscaling_groups[0].name
+}
+
 output "node_role_arn" {
   value       = aws_iam_role.node.arn
   description = "Private managed-worker IAM role ARN."

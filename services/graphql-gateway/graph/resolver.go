@@ -8,5 +8,7 @@ package graph
 import "github.com/gehan-malshan/matchmate/graphql-gateway/internal/upstream"
 
 type Resolver struct {
-	Upstream *upstream.Client
+	Upstream               *upstream.Client
+	RegistrationDisabled   bool
+	OnlinePaymentsDisabled bool
 }

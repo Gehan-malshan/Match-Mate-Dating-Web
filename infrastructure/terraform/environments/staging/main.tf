@@ -15,6 +15,7 @@ module "network" {
   private_subnet_cidrs  = ["10.40.10.0/24", "10.40.11.0/24"]
   database_subnet_cidrs = var.enable_postgres ? ["10.40.20.0/24", "10.40.21.0/24"] : []
   enable_private_egress = var.enable_eks
+  nat_gateway_count     = var.spot_rebuild ? 1 : 2
 }
 
 module "postgres" {
@@ -43,6 +44,7 @@ module "eks" {
   public_access_cidrs    = var.eks_public_access_cidrs
   operator_principal_arn = var.eks_operator_principal_arn
   node_instance_types    = [var.eks_node_instance_type]
+  spot_single_worker     = var.spot_rebuild
   nat_gateway_ids        = module.network.nat_gateway_ids
 }
 
@@ -75,6 +77,8 @@ module "jenkins_controller" {
   public_subnet_id        = module.network.public_subnet_ids[0]
   ami_id                  = var.jenkins_controller_ami_id
   instance_type           = var.jenkins_controller_instance_type
+  use_spot                = var.spot_rebuild
+  root_volume_gib         = var.spot_rebuild ? 60 : 30
   agent_security_group_id = try(module.jenkins_agent[0].security_group_id, null)
 }
 

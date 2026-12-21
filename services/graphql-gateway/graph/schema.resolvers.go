@@ -11,10 +11,14 @@ import (
 	"net/http"
 
 	"github.com/gehan-malshan/matchmate/graphql-gateway/graph/model"
+	"github.com/gehan-malshan/matchmate/graphql-gateway/internal/upstream"
 )
 
 // Register is the resolver for the register field.
 func (r *mutationResolver) Register(ctx context.Context, input model.RegisterInput) (*model.RegistrationPayload, error) {
+	if r.RegistrationDisabled {
+		return nil, &upstream.Problem{Code: "REGISTRATION_UNAVAILABLE", Detail: "Registration is temporarily unavailable.", Status: http.StatusServiceUnavailable}
+	}
 	var result model.RegistrationPayload
 	err := r.Upstream.Do(ctx, r.Upstream.Services.Account, "/auth/register", http.MethodPost, input, &result, nil)
 	return &result, err
@@ -123,6 +127,9 @@ func (r *mutationResolver) BlockMember(ctx context.Context, accountID string) (*
 
 // CreateBooking is the resolver for the createBooking field.
 func (r *mutationResolver) CreateBooking(ctx context.Context, eventID string, paymentMethod *string, idempotencyKey string) (*model.Booking, error) {
+	if r.OnlinePaymentsDisabled && (paymentMethod == nil || *paymentMethod != "AT_VENUE") {
+		return nil, &upstream.Problem{Code: "ONLINE_PAYMENTS_UNAVAILABLE", Detail: "Online payments are unavailable. Select pay at venue for an eligible event.", Status: http.StatusServiceUnavailable}
+	}
 	var result model.Booking
 	method := ""
 	if paymentMethod != nil {
@@ -161,6 +168,9 @@ func (r *mutationResolver) CheckInBooking(ctx context.Context, bookingID string,
 
 // InitiatePayment is the resolver for the initiatePayment field.
 func (r *mutationResolver) InitiatePayment(ctx context.Context, input model.CheckoutCustomerInput, idempotencyKey string) (*model.Checkout, error) {
+	if r.OnlinePaymentsDisabled {
+		return nil, &upstream.Problem{Code: "ONLINE_PAYMENTS_UNAVAILABLE", Detail: "Online payments are temporarily unavailable.", Status: http.StatusServiceUnavailable}
+	}
 	var result model.Checkout
 	err := r.Upstream.Do(ctx, r.Upstream.Services.Payment, "/payments/initiate", http.MethodPost, input, &result, map[string]string{"Idempotency-Key": idempotencyKey})
 	return &result, err

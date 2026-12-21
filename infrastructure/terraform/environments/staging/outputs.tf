@@ -23,6 +23,11 @@ output "jenkins_controller_instance_id" {
   value       = try(module.jenkins_controller[0].instance_id, null)
 }
 
+output "jenkins_controller_security_group_id" {
+  description = "Controller security group for the controlled database bootstrap tunnel."
+  value       = try(module.jenkins_controller[0].security_group_id, null)
+}
+
 output "jenkins_agent_instance_id" {
   description = "Agent instance ID for Session Manager access, or null while disabled."
   value       = try(module.jenkins_agent[0].instance_id, null)

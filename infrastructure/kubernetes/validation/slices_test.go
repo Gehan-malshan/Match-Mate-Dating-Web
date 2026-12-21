@@ -22,7 +22,23 @@ func TestStagingSlices(t *testing.T) {
 			}
 			svc := mapAt(objects["Service/"+api], "spec")
 			servicePorts := listAt(svc, "ports")
-			if stringAt(svc, "type") != "ClusterIP" || len(servicePorts) != 1 || servicePorts[0].(map[string]any)["port"] != port {
+			wantType := "ClusterIP"
+			if owner == "graphql-gateway" {
+				wantType = "NodePort"
+				if stringAt(svc, "externalTrafficPolicy") != "Local" || len(servicePorts) != 1 || servicePorts[0].(map[string]any)["nodePort"] != 30080 {
+					t.Fatal("gateway must preserve the private ALB source on NodePort 30080")
+				}
+				policy := mapAt(objects["NetworkPolicy/"+api], "spec")
+				ingress := listAt(policy, "ingress")
+				if len(ingress) != 1 {
+					t.Fatal("gateway must have exactly one private ALB ingress rule")
+				}
+				from := listAt(ingress[0].(map[string]any), "from")
+				if len(from) != 1 || stringAt(mapAt(from[0].(map[string]any), "ipBlock"), "cidr") != "10.40.10.0/23" {
+					t.Fatal("gateway ingress must be limited to the private ALB subnet addresses")
+				}
+			}
+			if stringAt(svc, "type") != wantType || len(servicePorts) != 1 || servicePorts[0].(map[string]any)["port"] != port {
 				t.Fatal("private API Service has an unexpected port or type")
 			}
 			if objects["Namespace/"+ns] == nil || objects["ConfigMap/"+owner+"-runtime"] == nil || objects["Deployment/"+api] == nil {

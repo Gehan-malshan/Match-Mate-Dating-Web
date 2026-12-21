@@ -14,7 +14,13 @@ spec:
   policyTypes:
     - "Ingress"
     - "Egress"
-  ingress: []
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: "10.40.10.0/23"
+      ports:
+        - protocol: "TCP"
+          port: 8080
   egress:
     - to:
         - namespaceSelector:

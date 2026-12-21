@@ -1,5 +1,7 @@
 # Terraform staging infrastructure
 
+The current non-HA rebuild recreates deleted state and imports surviving network, IAM and RDS support objects using temporary import blocks. Their completed imports now live in remote state. It selects Spot Jenkins with retained encrypted storage, one single-zone Spot worker, one NAT and Single-AZ RDS. Follow [the rebuild runbook](../../docs/runbooks/spot-rebuild.md). Earlier deployment records below are historical.
+
 On 2026-12-10 the EKS cluster, its workload identities, and both NAT gateways were retired. The S3 backend, staging VPC and subnets, nine ECR repositories, stopped Jenkins host, private Single-AZ RDS instance, and runtime secret containers were retained. See the [retirement and recovery runbook](../../docs/runbooks/eks-staging.md#retirement-procedure-only-when-approved).
 
 A 2026-12-07 Multi-AZ RDS attempt was blocked by AWS Free Plan restrictions, and its partial support resources were removed. The reviewed Single-AZ plan then added 14 resources with no updates/deletes; RDS reached `available` and a fresh Terraform plan reported no changes. Seven service databases and distinct roles were bootstrapped outside Terraform. The instance has no zone standby or failover.

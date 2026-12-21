@@ -1,5 +1,7 @@
 # MatchMate Testing and Quality Strategy
 
+The non-HA Spot rebuild adds credential-free Terraform mock-provider plans for single NAT routing, Spot worker count and zone placement, and CNI prefix delegation. The staging infrastructure workflow runs terraform test after validation. Kubernetes source tests preserve ClusterIP for owner APIs and require the gateway's private ALB NodePort 30080, Local traffic policy and restricted private-subnet ingress. Live rollout, node replacement and ALB target checks remain required.
+
 The staging GitOps source policy validates each database `SecretProviderClass` against its owner namespace and app/migration identity, rejects secret sync into a Kubernetes Secret, and requires Pod Identity. Its unit tests include cross-service credential denial. Run `go -C infrastructure/kubernetes/validation test ./...` and `go -C infrastructure/kubernetes/validation run . ..`; live mount and RDS TLS tests remain required after deployment.
 
 The same GitHub check tests, vets, and builds the static Linux workload launcher before a Phase 07 source change can merge.

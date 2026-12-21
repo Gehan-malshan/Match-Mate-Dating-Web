@@ -27,7 +27,7 @@ func main() {
 	cfg := config.Load()
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	client := upstream.New(cfg.Services)
-	server := handler.New(graph.NewExecutableSchema(graph.Config{Resolvers: &graph.Resolver{Upstream: client}}))
+	server := handler.New(graph.NewExecutableSchema(graph.Config{Resolvers: &graph.Resolver{Upstream: client, RegistrationDisabled: cfg.RegistrationDisabled, OnlinePaymentsDisabled: cfg.OnlinePaymentsDisabled}}))
 	server.AddTransport(transport.Options{})
 	server.AddTransport(transport.GET{})
 	server.AddTransport(transport.POST{})

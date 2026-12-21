@@ -1,5 +1,7 @@
 # Staging network module
 
+The nat_gateway_count input defaults to two. The non-HA staging rebuild sets it to one and routes both private subnet defaults through the first zone. This removes egress zone redundancy. Mock-provider tests cover the single-gateway behavior.
+
 This module defines the applied two-zone staging network. The original VPC/subnets were applied on 2026-12-04; same-zone NAT egress was added on 2026-12-06 for private EKS workers. The decisions are recorded in [ADR-0009](../../../../docs/adr/0009-staging-network-lab.md) and [ADR-0014](../../../../docs/adr/0014-staging-eks-foundation.md).
 
 | Component | Configuration |

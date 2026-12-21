@@ -1,5 +1,7 @@
 # MatchMate GraphQL Gateway
 
+Deployment switches GRAPHQL_REGISTRATION_ENABLED and GRAPHQL_ONLINE_PAYMENTS_ENABLED default to true for compatibility. Any explicit value other than true closes that capability. The current Spot rollout sets both false because verification email and online Payment are excluded. Register returns REGISTRATION_UNAVAILABLE and checkout/online booking returns ONLINE_PAYMENTS_UNAVAILABLE with GraphQL error httpStatus 503 before contacting an owner. Only an explicit AT_VENUE booking reaches Booking when online payments are disabled. Existing account verification, owner authorization and venue eligibility rules remain unchanged.
+
 Administrator-only `collectVenuePayment` and `checkInBooking` forward idempotent commands to Booking. The gateway checks the admin role; Booking repeats authorization and eligibility. Booking and registration GraphQL types expose venue collection and check-in timestamps.
 
 Event publication accepts an optional `EventPublicationApprovalInput` only through the administrator mutation. The gateway forwards it to Event Service, which requires all `event-publication-v1` confirmations for `publish`; other lifecycle actions do not require the approval object.

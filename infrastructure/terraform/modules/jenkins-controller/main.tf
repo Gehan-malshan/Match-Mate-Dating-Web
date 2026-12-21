@@ -101,6 +101,17 @@ resource "aws_instance" "controller" {
   associate_public_ip_address          = true
   instance_initiated_shutdown_behavior = "stop"
 
+  dynamic "instance_market_options" {
+    for_each = var.use_spot ? [true] : []
+    content {
+      market_type = "spot"
+      spot_options {
+        spot_instance_type             = "persistent"
+        instance_interruption_behavior = "stop"
+      }
+    }
+  }
+
   metadata_options {
     http_endpoint               = "enabled"
     http_tokens                 = "required"
@@ -120,7 +131,7 @@ resource "aws_instance" "controller" {
     volume_type           = "gp3"
     volume_size           = var.root_volume_gib
     encrypted             = true
-    delete_on_termination = true
+    delete_on_termination = !var.use_spot
   }
 
   lifecycle {
