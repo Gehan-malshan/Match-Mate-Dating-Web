@@ -245,5 +245,22 @@ test('guest navigation reflows and works by keyboard on a narrow screen', async 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    if (path === '/' || path === '/events') {
+      const header = page.locator('.top-bar')
+      for (const name of ['Log in', 'Sign up']) {
+        const action = header.getByRole('link', { name, exact: true })
+        await expect(action).toBeVisible()
+        const size = await action.boundingBox()
+        expect(size?.width).toBeGreaterThanOrEqual(44)
+        expect(size?.height).toBeGreaterThanOrEqual(44)
+        expect(
+          await action.evaluate((link) => {
+            const text = document.createRange()
+            text.selectNodeContents(link)
+            return text.getClientRects().length
+          }),
+        ).toBe(1)
+      }
+    }
   }
 })

@@ -80,8 +80,8 @@ export function PublicNavigation({ home = false, viewer }: { home?: boolean; vie
         </nav>
         <div className="bar-actions">
           {viewer === 'admin' ? (
-            <a className="button small" href="/admin">
-              Admin dashboard
+            <a className="button small" href="/admin" aria-label="Admin dashboard">
+              Dashboard
             </a>
           ) : (
             <>

@@ -240,7 +240,7 @@ Event discovery cards use the same tonal hierarchy without member imagery. They 
 
 ### Navigation
 
-- Guest navigation prioritizes Events, How it works, Safety and FAQ, with separate Log in and Sign up actions. The phone menu can be closed with Escape.
+- Guest navigation prioritizes Events, How it works, Safety and FAQ. Keep Log in and Sign up on one line with at least 44×44 CSS pixels per action even at 320px. The phone menu can be closed with Escape. Signed-in administrators can return to their Dashboard from public pages.
 - Member navigation preserves the order Events, Bookings, Community, Updates and Profile. It occupies the bottom edge on screens up to 760px wide. Users can skip navigation with the first keyboard link.
 - Admin navigation uses a sidebar on larger screens and a two-column menu with sign out on phones.
 - Mobile application routes may use a bottom-fixed glass navigation bar; public marketing pages may retain an accessible compact top navigation when more appropriate.

@@ -57,6 +57,11 @@
 .bar-actions > a {
   min-height: 44px;
 }
+.bar-actions > a {
+  min-width: 44px;
+  justify-content: center;
+  white-space: nowrap;
+}
 .bar-inner nav a:hover,
 .bar-actions > a:not(.button):hover,
 .bar-inner nav [aria-current='page'] {
@@ -107,9 +112,6 @@
     margin-left: auto;
     font-size: 14px;
   }
-  .bar-actions .button {
-    padding: 8px 15px;
-  }
   .bar-inner #primary-nav {
     display: none;
   }
@@ -158,14 +160,23 @@
   .bar-actions {
     gap: 10px;
   }
-  .bar-actions .button {
-    padding-inline: 12px;
+  .bar-actions .button.small {
+    padding-inline: 10px;
   }
   .brand {
     font-size: 16px;
   }
   .brand-mark {
     width: 29px;
+  }
+}
+@media (max-width: 340px) {
+  .bar-inner .brand {
+    font-size: 15px;
+    gap: 3px;
+  }
+  .bar-actions {
+    gap: 6px;
   }
 }
 
