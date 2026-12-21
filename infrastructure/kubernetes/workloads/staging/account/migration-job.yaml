@@ -56,7 +56,7 @@ spec:
               readOnly: false
       containers:
         - name: "migration"
-          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/account-service@sha256:d388c10fff57c6aa2bd23df4b4cd87652abb45ea8b9dec5edcd2d21f4317278f"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/account-service@sha256:ca71b0230fd3af7bd93755c62496ec4849dc4419f98befcad68e102b76f3067e"
           command:
             - "/runtime/workload-launcher"
             - "exec"
