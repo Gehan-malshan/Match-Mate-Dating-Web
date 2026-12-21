@@ -32,7 +32,7 @@ test('a member creates a username account and signs in without email', async ({ 
   await expect(page).toHaveURL(/\/app\/profile$/)
 })
 
-test('administrator completes the event lifecycle and opens registrations', async ({ page }) => {
+test('administrator completes the event lifecycle and opens registrations', async ({ page, request }) => {
   // The full local stack shares a small Jenkins agent with Chromium. Keep
   // per-action assertions bounded while allowing the complete journey time.
   test.setTimeout(240_000)
@@ -58,6 +58,7 @@ test('administrator completes the event lifecycle and opens registrations', asyn
     await expect(card).toBeVisible()
     await expect(card).toContainText('DRAFT')
     await expect(card).toContainText('Attached')
+    await expect(page.locator('.event-catalog .operation-message')).toContainText('Publish on the event card')
   })
 
   await test.step('require rights, moderation, and safety approval before publication', async () => {
@@ -69,6 +70,23 @@ test('administrator completes the event lifecycle and opens registrations', asyn
     await page.getByLabel(/confirmed the venue contact/i).check()
     await page.getByRole('button', { name: 'Approve and publish' }).click()
     await expect(card).toContainText('PUBLISHED')
+  })
+
+  await test.step('show the published event and attached image in member discovery', async () => {
+    await page.goto('/events')
+    const publicCard = page.locator('article.event-experience-card').filter({ hasText: eventName })
+    await expect(publicCard).toBeVisible()
+    const detailLink = publicCard.getByRole('link', { name: /View details/i })
+    const href = await detailLink.getAttribute('href')
+    expect(href).toBeTruthy()
+    const eventId = new URL(href!, 'http://127.0.0.1:5173').pathname.split('/').at(-1)
+    const media = await request.get(`http://127.0.0.1:8080/media/events/${eventId}`)
+    expect(media).toBeOK()
+    expect(media.headers()['content-type']).toContain('image/jpeg')
+    await detailLink.click()
+    await expect(page.locator('.event-detail-hero')).toHaveCSS('background-image', /media\/events/)
+    await page.goto('/admin')
+    await page.getByRole('button', { name: 'Event manager' }).click()
   })
 
   await test.step('cancel, recoverably delete, and restore the event', async () => {
