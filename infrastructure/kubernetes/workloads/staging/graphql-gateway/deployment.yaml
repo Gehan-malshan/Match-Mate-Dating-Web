@@ -12,6 +12,8 @@ spec:
       app.kubernetes.io/component: "graphql-api"
   template:
     metadata:
+      annotations:
+        matchmate.dev/config-revision: "cloudfront-vercel-origins-1"
       labels:
         app.kubernetes.io/part-of: "matchmate"
         app.kubernetes.io/name: "graphql-gateway"

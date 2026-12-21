@@ -9,6 +9,8 @@
 
 Staging rollout: migration 3 and the Account/gateway images have been promoted. Gateway registration and the staged publisher's `VITE_REGISTRATION_ENABLED=true` enable username/password signup on the public website. Keep the previous schema expanded for rollback; migration 3 down is unsafe after email-free accounts exist. Account `ALLOWED_ORIGINS` and gateway `GRAPHQL_ALLOWED_ORIGINS` must both include the exact public web origin, or browser refresh, logout, and account deletion can return `ORIGIN_NOT_ALLOWED`. If a new frontend release must be paused, revert the publisher flag and publish a new frontend artifact; gate GraphQL registration separately if writes must also stop.
 
+The additional Vercel Production frontend needs its own build variables and same-origin `/graphql` rewrite. Its exact origin is approved in both runtime allowlists; Preview origins are not. See [Vercel staging registration](vercel-staging.md). A working CloudFront registration page does not imply a Vercel build has the same environment variables.
+
 The email-verification and TOTP procedures below are **historical** for existing email-linked accounts and are not required for the current username signup or admin login.
 
 ## Local setup

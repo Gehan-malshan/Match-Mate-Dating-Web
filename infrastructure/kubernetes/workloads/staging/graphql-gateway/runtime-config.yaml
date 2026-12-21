@@ -10,7 +10,7 @@ data:
   GRAPHQL_REGISTRATION_ENABLED: "true"
   GRAPHQL_EMAIL_DELIVERY_ENABLED: "false"
   GRAPHQL_ONLINE_PAYMENTS_ENABLED: "false"
-  GRAPHQL_ALLOWED_ORIGINS: "https://dnv6vo8dv7ehr.cloudfront.net"
+  GRAPHQL_ALLOWED_ORIGINS: "https://dnv6vo8dv7ehr.cloudfront.net,https://match-mate-dating-web.vercel.app"
   ACCOUNT_API_URL: "http://account-api.matchmate-account.svc.cluster.local:8081/api/v1"
   EVENT_API_URL: "http://event-api.matchmate-event.svc.cluster.local:8082/api/v1"
   MATCHMAKING_API_URL: "http://matchmaking-api.matchmate-matchmaking.svc.cluster.local:8083/api/v1"
