@@ -7,7 +7,7 @@ import { EventsView } from './views/EventsView'
 import { MatchmakingView } from './views/MatchmakingView'
 import { RegistrationsView } from './views/RegistrationsView'
 
-const memberLoginUrl = import.meta.env.VITE_MEMBER_LOGIN_URL ?? 'http://localhost:5173/login'
+const memberLoginUrl = '/login'
 
 export function App() {
   const [account, setAccount] = useState<AdminAccount>()
@@ -27,17 +27,39 @@ export function App() {
   }, [account, checkingSession])
 
   if (checkingSession) {
-    return <main className="admin-loading"><span aria-hidden="true" /><p>Opening the protected workspace…</p></main>
+    return (
+      <main className="admin-loading">
+        <span aria-hidden="true" />
+        <p>Opening the protected workspace…</p>
+      </main>
+    )
   }
 
   if (!account) {
-    return <main className="admin-loading"><span aria-hidden="true" /><p>Redirecting to MatchMate sign in…</p></main>
+    return (
+      <main className="admin-loading">
+        <span aria-hidden="true" />
+        <p>Redirecting to MatchMate sign in…</p>
+      </main>
+    )
   }
 
-  return <AdminWorkspace account={account} activeView={activeView} onViewChange={setActiveView} onSignedOut={() => setAccount(undefined)} />
+  return (
+    <AdminWorkspace
+      account={account}
+      activeView={activeView}
+      onViewChange={setActiveView}
+      onSignedOut={() => setAccount(undefined)}
+    />
+  )
 }
 
-function AdminWorkspace({ account, activeView, onViewChange, onSignedOut }: {
+function AdminWorkspace({
+  account,
+  activeView,
+  onViewChange,
+  onSignedOut,
+}: {
   account: AdminAccount
   activeView: AdminView
   onViewChange: (view: AdminView) => void
@@ -47,6 +69,12 @@ function AdminWorkspace({ account, activeView, onViewChange, onSignedOut }: {
   const events = eventsQuery.data?.items ?? []
   const [registrationEventId, setRegistrationEventId] = useState('')
 
+  const [newDraft, setNewDraft] = useState(false)
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    document.querySelector<HTMLElement>('.admin-content')?.focus({ preventScroll: true })
+  }, [activeView])
   function openRegistrations(eventId: string) {
     setRegistrationEventId(eventId)
     onViewChange('registrations')
@@ -56,13 +84,50 @@ function AdminWorkspace({ account, activeView, onViewChange, onSignedOut }: {
     <AdminShell
       account={account}
       active={activeView}
-      onNavigate={(view) => { if (view === 'registrations') setRegistrationEventId(''); onViewChange(view) }}
-      onSignOut={async () => { await logout(); onSignedOut() }}
+      onNavigate={(view) => {
+        setNewDraft(false)
+        if (view === 'registrations') setRegistrationEventId('')
+        onViewChange(view)
+      }}
+      onSignOut={async () => {
+        await logout()
+        onSignedOut()
+      }}
     >
-      {activeView === 'dashboard' && <DashboardView events={events} loading={eventsQuery.isPending} onNavigate={onViewChange} />}
-      {activeView === 'events' && <EventsView account={account} events={events} loading={eventsQuery.isPending} error={eventsQuery.isError} onViewRegistrations={openRegistrations} />}
-      {activeView === 'registrations' && <RegistrationsView events={events} eventsLoading={eventsQuery.isPending} eventsError={eventsQuery.isError} selectedEventId={registrationEventId} onSelectedEventIdChange={setRegistrationEventId} />}
-      {activeView === 'matchmaking' && <MatchmakingView events={events} loadingEvents={eventsQuery.isPending} />}
+      {activeView === 'dashboard' && (
+        <DashboardView
+          events={events}
+          loading={eventsQuery.isPending}
+          error={eventsQuery.isError}
+          onCreate={() => {
+            setNewDraft(true)
+            onViewChange('events')
+          }}
+          onNavigate={onViewChange}
+        />
+      )}
+      {activeView === 'events' && (
+        <EventsView
+          startNew={newDraft}
+          account={account}
+          events={events}
+          loading={eventsQuery.isPending}
+          error={eventsQuery.isError}
+          onViewRegistrations={openRegistrations}
+        />
+      )}
+      {activeView === 'registrations' && (
+        <RegistrationsView
+          events={events}
+          eventsLoading={eventsQuery.isPending}
+          eventsError={eventsQuery.isError}
+          selectedEventId={registrationEventId}
+          onSelectedEventIdChange={setRegistrationEventId}
+        />
+      )}
+      {activeView === 'matchmaking' && (
+        <MatchmakingView events={events} loadingEvents={eventsQuery.isPending} />
+      )}
     </AdminShell>
   )
 }

@@ -40,6 +40,12 @@ The event payment-choice slice adds unit coverage for allowed methods and server
 
 This guide defines mandatory testing levels, ownership, critical scenarios, environments, and CI gates. Tests are part of the architecture: they prove privacy, money, capacity, matching, moderation, and compatibility invariants.
 
+### Frontend workflow regression checks
+
+Run `bun run test:web`, `bun run build:web` and the [event browser suite](../../tests/e2e/README.md). Check guest navigation at 320 CSS pixels with Tab, Enter and Escape. Check the selected event after password login, profile section retention, the photo retry after an interrupted upload, and staff payment and check-in controls. Review long names and unavailable listings. Confirm disabled online payment and email actions respect build flags.
+
+Verify reduced motion, focus visibility, reading order, contrast, accessible names and safe mobile spacing on the rendered app. Automated accessibility checks complement manual screen-reader review and participant testing.
+
 ## 1. Principles
 
 - Test behavior and invariants, not framework implementation details.

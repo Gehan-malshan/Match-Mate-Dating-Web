@@ -1,24 +1,106 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { MemberNavigation } from '../components/MemberNavigation'
-import { eventImageUrl, listEvents } from '../lib/event-api'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { CalendarDays, Search } from 'lucide-react'
+import { PublicNavigation, useViewer } from '../components/MemberNavigation'
+import { EventCard, soonest } from '../components/EventCard'
+import { listEvents } from '../lib/event-api'
 import './EventsPage.css'
 
-function formatDate(value: string, timeZone: string) { return new Intl.DateTimeFormat('en-LK', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(value)) }
-function label(status: string) { return status === 'REGISTRATION_OPEN' ? 'Registration open' : status === 'REGISTRATION_CLOSED' ? 'Registration closed' : 'Announced' }
-
 export function EventsPage() {
-  const query = useQuery({ queryKey: ['events'], queryFn: () => listEvents() })
-  return <main className="events-page event-experience-page">
-    <MemberNavigation active="events" />
-    <section className="events-hero event-experience-hero"><p className="eyebrow"><span /> Curated event catalogue</p><h1>Available <em>encounters.</em></h1><p>Explore confirmed MatchMate gatherings. Exact venues, member identities, and booking availability stay protected until the right stage.</p><div className="event-trust-pills"><span>Upcoming only</span><span>Privacy-first check-in</span><span>Colombo time</span></div></section>
-    <section className="event-catalog event-experience-catalog" aria-busy={query.isPending}>
-      {query.isPending && <p className="catalog-message" role="status">Loading confirmed events…</p>}
-      {query.isError && <div className="catalog-message" role="alert"><strong>Events are temporarily unavailable.</strong><span>Start the local Event Service, then try again.</span><button className="button button-ghost" onClick={() => void query.refetch()}>Try again</button></div>}
-      {query.data?.items.length === 0 && <div className="catalog-message"><strong>No confirmed events yet.</strong><span>New dates will appear here after an organizer publishes them.</span></div>}
-      <div className="event-experience-grid">{query.data?.items.map(event => <article className="event-experience-card" key={event.eventId} style={eventImageUrl(event) ? {backgroundImage:`url("${eventImageUrl(event)}")`} : undefined}>
-        <div className="event-experience-wash" aria-hidden="true" /><div className="event-card-content"><p className="event-card-status"><span aria-hidden="true" />{label(event.status)}</p><p className="event-card-location">{event.broadLocation}</p><h2>{event.name}</h2><p className="event-card-date">{formatDate(event.startsAt, event.timeZone)}</p><p className="event-card-description">{event.description}</p><div className="event-card-footer"><span>{event.currency} {event.price}</span><Link to="/events/$eventId" params={{ eventId: event.eventId }}>View details <b aria-hidden="true">→</b></Link></div></div>
-      </article>)}</div>
-    </section>
-  </main>
+  const viewer = useViewer()
+  const [search, setSearch] = useState('')
+  const [open, setOpen] = useState(false)
+  const query = useInfiniteQuery({
+    queryKey: ['events', 'catalogue'],
+    initialPageParam: '',
+    queryFn: ({ pageParam }) => listEvents(pageParam),
+    getNextPageParam: (page) => page.nextCursor || undefined,
+  })
+  const events = soonest(query.data?.pages.flatMap((page) => page.items) ?? [])
+  const results = events.filter(
+    (event) =>
+      (!open || event.status === 'REGISTRATION_OPEN') &&
+      (event.name + ' ' + event.broadLocation).toLowerCase().includes(search.trim().toLowerCase()),
+  )
+  return (
+    <>
+      <PublicNavigation viewer={viewer.data} />
+      <main className="workspace frame">
+        <div className="page-heading">
+          <div>
+            <h1>Explore events</h1>
+            <p>Find a gathering and check when you can reserve a seat.</p>
+          </div>
+        </div>
+        <div className="filters">
+          <label>
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search loaded events by name or area"
+              value={search}
+              placeholder="Search by event or area"
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <button type="button" aria-pressed={open} onClick={() => setOpen(!open)}>
+            Registration open {open ? '✓' : ''}
+          </button>
+          <span role="status">
+            {!query.isPending && !query.isError && results.length + ' of ' + events.length + ' loaded'}
+          </span>
+        </div>
+        {query.isPending && <p role="status">Loading events…</p>}
+        {query.isError && (
+          <div role="alert" className="empty">
+            Couldn’t load events.
+            <button
+              className="button secondary"
+              onClick={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {query.isSuccess && !results.length && (
+          <div className="empty">
+            <CalendarDays />
+            {events.length ? (
+              <>
+                <h2>No matches in the events shown</h2>
+                <button
+                  className="text-link"
+                  onClick={() => {
+                    setOpen(false)
+                    setSearch('')
+                  }}
+                >
+                  Clear filters
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>No upcoming events yet</h2>
+                <p>Check back for new dates.</p>
+              </>
+            )}
+          </div>
+        )}
+        <div className="public-grid">
+          {results.map((event) => (
+            <EventCard heading="h2" key={event.eventId} event={event} />
+          ))}
+        </div>
+        {query.hasNextPage && !query.isFetchNextPageError && (
+          <button
+            className="button secondary load-events"
+            disabled={query.isFetching}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {query.isFetching ? 'Loading…' : 'Load more events'}
+          </button>
+        )}
+      </main>
+    </>
+  )
 }

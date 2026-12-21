@@ -2,7 +2,7 @@
 
 The current login and registration copy follows ADR-0021: one shared username/password login for members and the private admin, with no TOTP field; the registration form collects username rather than email and keeps Google signup as a future option. Preserve the existing visual tokens, accessible labels, and clear password-recovery limitation text.
 
-Security link pages (`/verify-email`, `/forgot-password`, `/reset-password`) reuse the existing dark login card and action tokens. The administrator authenticator field belongs to the shared login form and uses the same accessible label/input treatment. Account deletion uses a plain confirmation panel in the private profile workspace; security and confirmation text take priority over decorative motion.
+Security link pages (`/verify-email`, `/forgot-password`, `/reset-password`) reuse the existing dark login card and action tokens. Account deletion uses a plain confirmation panel in the private profile workspace; security and confirmation text take priority over decorative motion.
 
 Event-specific artwork may replace the existing catalogue and detail hero images only when attached by an administrator to a draft and served through the Event media route after publication. Keep the current dark gradient wash for legible text, cover crop rather than stretch, and the existing project artwork as fallback. Avoid imagery that reveals attendees, contact details, or exact private venue details without approved rights and consent. See [ADR-0002](../adr/0002-event-image-storage.md).
 
@@ -131,7 +131,7 @@ Error, warning, success, pending, selected, disabled, and focus states require a
 
 ## 4. Typography
 
-Use **Plus Jakarta Sans** for display and headline text and **Manrope** for body, label, form, and functional text. Font files must be loaded through an approved, performant, privacy-aware method with appropriate fallbacks. The interface must remain usable if custom fonts fail.
+The browser bundles Fontsource assets locally. Instrument Serif italic is reserved for a short accent in the public hero. Use **Plus Jakarta Sans** for display and headline text and **Manrope** for body, label, form, and functional text. Font files must be loaded through an approved, performant, privacy-aware method with appropriate fallbacks. The interface must remain usable if custom fonts fail.
 
 | Token | Family | Size | Weight | Line height | Letter spacing |
 |---|---|---:|---:|---:|---:|
@@ -202,7 +202,7 @@ Icons use rounded caps and corners. Rounded shapes should support hierarchy and 
 
 ### Buttons
 
-- **Primary:** brand-gradient fill, white text, clear disabled/loading states, and a restrained magenta glow on hover.
+- **Primary:** the darker `--action` gradient (#DE005E to #BD3821) under white text, clear disabled/loading states, and a restrained magenta glow on hover.
 - **Secondary:** transparent or dark surface with a visible gradient/primary outline and high-contrast text.
 - **Ghost:** minimal surface treatment; text cannot begin below required contrast and then become readable only on hover.
 - Interactive targets must be at least 44×44 CSS pixels where practical.
@@ -240,7 +240,9 @@ Event discovery cards use the same tonal hierarchy without member imagery. They 
 
 ### Navigation
 
-- Desktop uses a minimal top-aligned navigation bar.
+- Guest navigation prioritizes Events, How it works, Safety and FAQ, with separate Log in and Sign up actions. The phone menu can be closed with Escape.
+- Member navigation preserves the order Events, Bookings, Community, Updates and Profile. It occupies the bottom edge on screens up to 760px wide. Users can skip navigation with the first keyboard link.
+- Admin navigation uses a sidebar on larger screens and a two-column menu with sign out on phones.
 - Mobile application routes may use a bottom-fixed glass navigation bar; public marketing pages may retain an accessible compact top navigation when more appropriate.
 - Active items may use the brand gradient but also require a shape, label, weight, or indicator.
 - Fixed navigation must respect safe-area insets and must not cover focused content, toasts, forms, or payment controls.
@@ -270,19 +272,31 @@ Event discovery cards use the same tonal hierarchy without member imagery. They 
 
 ### 9.1 Public landing-page expression
 
-The member landing page applies Midnight Chemistry as a cinematic AIDA narrative rather than a repeated card template:
+The guest homepage opens with a single main action, Explore events. The manual photo controls never auto-advance. The public preview follows immediately, then the five steps, safety guidance and FAQ. The catalogue uses a full-card link, date, area, time, price and registration state. Search and the open-registration filter operate on loaded pages. Keep the loaded count and Load more events action visible when applicable.
 
-- Attention uses the approved full-bleed event image, a strong left editorial gradient, a two-line headline, a restrained privacy note, and a glass navigation surface. Do not replace it with a detached portrait or partially visible decorative image.
-- Interest introduces the product through a concise image-led About composition, then pairs one large visual with one open editorial column containing the privacy and mutual-choice principles instead of stacking separate cards. Sections use warm tonal changes rather than decorative grid lines or large empty gaps.
-- Desire places local event imagery beside a fully visible five-stage process list with short, understandable headings and descriptions. The public event preview appears after this process in the middle of the landing page, before the matching explanation. It uses only published Event Service data and offers a clear path to the complete public catalogue; decorative marquees and dashboard-like dividers are avoided.
 - Event discovery is public: visitors can view published event summaries and detail pages without signing in. Public event content may include the approved event name, description, schedule, broad location, price/currency, configured capacity, and lifecycle label. Attendee identity and exact venue remain private. Booking and payment actions continue through their authenticated flow.
 - Never invent sample events in the live landing page. When the public catalogue is empty, show an honest empty/pre-launch state and retain the link to all events. If the Event Service is unavailable, show a retryable error state.
 
-The public footer provides only real in-page navigation, trust guidance, development status, copyright, and a back-to-top action. Do not add placeholder social, contact, policy, or legal destinations before those routes and owners exist.
+The public footer provides only real in-page navigation, trust guidance and a back-to-top action. Do not add placeholder social, contact, policy, or legal destinations before those routes and owners exist.
 
-GSAP motion is progressive enhancement. Entrance, text-reveal, and image-scale effects must be scoped to the landing page, cleaned up with the owning React lifecycle, and skipped when reduced motion is requested. CSS animation must also stop under the same preference. Content cannot begin hidden in the reduced-motion or no-animation experience.
+Use CSS transitions for short, user-triggered changes. Respect reduced motion and keep content visible without animation.
 
 Use project-local approved imagery rather than third-party random-image services. Hover scaling stays inside clipped image containers, and decorative motion must not introduce horizontal scrolling.
+
+### 9.2 Decisions and research
+
+This is a heuristic review. It does not establish task completion rates for real guests, members or staff.
+
+Review the local sample screens for [desktop discovery](previews/home.jpg), [mobile discovery](previews/mobile.jpg), [registration](previews/signup.jpg) and [administration](previews/admin.jpg). Dates and counts come from development data.
+
+| Observed friction | Applied principle and reference | Result |
+|---|---|---|
+| Multiple marketing sections before the first event | [Luma discovery](https://luma.com/discover) and [Timeleft](https://timeleft.com/) place discovery and the next action prominently | Visitors can go directly to events, see the nearest dates in the loaded page and read the process later. |
+| Four registration screens with abstract names | [W3C forms tutorial](https://www.w3.org/WAI/tutorials/forms/) on short forms and explicit labels | One form groups identity, login and consent. Invalid fields are identified and the success state links to login. |
+| A saved draft looked like a public listing | [Nielsen Norman Group](https://www.nngroup.com/articles/ten-usability-heuristics/) on status, prevention and recovery | A focused editor returns to the saved card with its state, photo status and next action. Publishing still requires review. |
+| Nine columns during entry checks | [W3C reflow guidance](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) | Staff see five main columns on desktop. Narrow views stack a record with labels and put technical references under Details. |
+
+For a follow-up usability study, ask a guest to find an open event, a member to find the payment due, and an administrator to publish a photo and check in a guest. Record completion without prompting, errors and backtracking using fictional accounts and events.
 
 ## 10. Accessibility requirements
 
@@ -305,7 +319,7 @@ This design system does not authorize new product behavior. All interfaces must 
 - Private matchmaking preferences remain private.
 - Matchmaking is deterministic and explainable without machine learning.
 - Blocking, reporting, moderation, administrator matchmaking review, consent, and audit states are first-class UI requirements.
-- The protected administration app uses a persistent dark sidebar, compact operational cards, editorial serif headings, and the brand magenta/orange accent. Event creation and matchmaking controls must clearly show administrator authority, non-ML behavior, and version state; matchmaking retains its own audit consequences. Participant imagery and private preference details are excluded in favor of participant codes and generalized reasons.
+- The protected administration app uses a persistent dark sidebar, compact operational cards, task-based headings, and the brand magenta/orange accent. Event creation and matchmaking controls must clearly show administrator authority, non-ML behavior, and version state; matchmaking retains its own audit consequences. Participant imagery and private preference details are excluded in favor of participant codes and generalized reasons.
 - Payment success is confirmed from server state, not browser redirects alone.
 - Unapproved events, metrics, availability, verification claims, or safety promises must not be presented as facts.
 

@@ -1,26 +1,125 @@
 import { Link } from '@tanstack/react-router'
-import {NotificationCenter} from './NotificationCenter'
+import { useQuery } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { Bell, CalendarDays, CircleUserRound, Menu, Ticket, UsersRound, X } from 'lucide-react'
+import { graphqlClient } from '../lib/account-api'
+import { NotificationCenter } from './NotificationCenter'
 import './MemberNavigation.css'
 
-type Section = 'events' | 'community' | 'bookings' | 'notifications' | 'profile'
-
-export function MemberNavigation({ active }: { active: Section }) {
-  const item = (section: Section, to: '/events' | '/community' | '/app/bookings' | '/app/notifications' | '/app/profile', label: string) => (
-    <Link className={active === section ? 'is-active' : ''} to={to} aria-current={active === section ? 'page' : undefined}>{label}</Link>
+export function Brand({ footer = false }: { footer?: boolean }) {
+  return (
+    <a
+      className="brand"
+      href={footer ? '#top' : '/'}
+      aria-label={footer ? 'MatchMate back to top' : 'MatchMate home'}
+    >
+      <img className="brand-mark" src="/brand/matchmate-logo-nav.png" alt="" width="44" height="44" />
+      MatchMate
+    </a>
   )
+}
 
-  return <>
-    <header className="member-header">
-      <Link className="member-brand" to="/" aria-label="MatchMate home"><img src="/brand/matchmate-logo-nav.png" alt="" /><span>MatchMate</span></Link>
-      <nav aria-label="Member navigation">{item('events', '/events', 'Events')}{item('community', '/community', 'Community')}{item('bookings', '/app/bookings', 'Bookings')}{item('profile', '/app/profile', 'Profile')}</nav>
-      <div className="member-header-actions"><NotificationCenter/><Link className="member-account" to="/app/profile" aria-label="Open my profile"><span aria-hidden="true">M</span></Link></div>
+// Public pages need only a role to offer the right navigation. Route guards still verify access.
+export function useViewer() {
+  return useQuery({
+    queryKey: ['viewer-role'],
+    queryFn: async () => {
+      const { me } = await graphqlClient.execute<{ me: { account: { roles: string[] } } }>(
+        'query Viewer { me { account { roles } } }',
+      )
+      return me.account.roles.includes('admin') ? 'admin' : 'member'
+    },
+    staleTime: 30_000,
+    retry: false,
+  })
+}
+
+export function PublicNavigation({ home = false, viewer }: { home?: boolean; viewer?: string }) {
+  const [open, setOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  if (viewer === 'member') return <MemberNavigation active={home ? 'home' : 'events'} />
+  const root = home ? '' : '/'
+  return (
+    <header
+      className="top-bar"
+      onKeyDown={(e) => {
+        if (open && e.key === 'Escape') {
+          setOpen(false)
+          toggle.current?.focus()
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      }}
+    >
+      <div className="frame bar-inner">
+        <Brand />
+        <button
+          type="button"
+          className="mobile-toggle"
+          ref={toggle}
+          aria-label={open ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={open}
+          aria-controls="primary-nav"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav
+          id="primary-nav"
+          className={open ? 'expanded' : ''}
+          aria-label="Primary navigation"
+          onClick={() => setOpen(false)}
+        >
+          <a href="/events" aria-current={home ? undefined : 'page'}>
+            Events
+          </a>
+          <a href={root + '#how-it-works'}>How it works</a>
+          <a href={root + '#trust'}>Safety</a>
+          <a href={root + '#faq'}>FAQ</a>
+        </nav>
+        <div className="bar-actions">
+          {viewer === 'admin' ? (
+            <a className="button small" href="/admin">
+              Admin dashboard
+            </a>
+          ) : (
+            <>
+              <a href="/login">Log in</a>
+              <a className="button small" href="/register">
+                Sign up
+              </a>
+            </>
+          )}
+        </div>
+      </div>
     </header>
-    <nav className="member-mobile-nav" aria-label="Mobile member navigation">
-      <Link className={active === 'bookings' ? 'is-active' : ''} to="/app/bookings"><span aria-hidden="true">◇</span>Bookings</Link>
-      <Link className={active === 'events' ? 'is-active' : ''} to="/events"><span aria-hidden="true">◇</span>Events</Link>
-      <Link className={active === 'community' ? 'is-active' : ''} to="/community"><span aria-hidden="true">●</span>Community</Link>
-      <Link className={active === 'notifications' ? 'is-active' : ''} to="/app/notifications"><span aria-hidden="true">♢</span>Updates</Link>
-      <Link className={active === 'profile' ? 'is-active' : ''} to="/app/profile"><span aria-hidden="true">○</span>Profile</Link>
-    </nav>
-  </>
+  )
+}
+
+const links = [
+  ['events', '/events', 'Events', CalendarDays],
+  ['bookings', '/app/bookings', 'Bookings', Ticket],
+  ['community', '/community', 'Community', UsersRound],
+  ['notifications', '/app/notifications', 'Updates', Bell],
+  ['profile', '/app/profile', 'Profile', CircleUserRound],
+] as const
+
+export function MemberNavigation({ active }: { active: (typeof links)[number][0] | 'home' }) {
+  return (
+    <header className="top-bar member-bar">
+      <div className="frame bar-inner">
+        <Brand />
+        <nav className="member-links" aria-label="Member navigation">
+          {links.map(([id, to, label, Icon]) => (
+            <Link key={id} to={to} aria-current={id === active ? 'page' : undefined}>
+              <Icon aria-hidden="true" />
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <NotificationCenter />
+      </div>
+    </header>
+  )
 }
