@@ -1,5 +1,9 @@
 # Administrator UI Source
 
+**Overview → Create new event** opens the editor directly. **Event manager** searches loaded records by name, area and status. Save a private draft, review the photo and safety checks, publish, then open registration separately. The most recently saved card moves to the top. Times are entered in the browser’s local time and displayed in the event time zone.
+
+On phones the four admin destinations form a two-column menu. **Registrations** keeps eligibility, venue collection and check-in visible together. Expand **Details** for booking and event IDs and the original booking time. **Matchmaking** shows run history, rules, review and publication actions. Backend role, version and eligibility checks remain authoritative.
+
 ADR-0021: the unified login now accepts username/password and routes the privately provisioned `admin` to this portal using the Account-issued role. The Registrations view displays the member's private username where no email exists; this lookup remains admin-only. The older standalone admin login source is not a separate deployment.
 
 The Registrations table lets administrators record cash or external card collection for eligible venue bookings and check in confirmed eligible members. The table shows persisted collection and check-in timestamps after refresh. Collection is a staff record of the booking's immutable price, not a PayHere transaction. Confirmed venue reservations have no cancellation option.
@@ -10,7 +14,7 @@ Registration rows now show current `entryEligible` from Booking through GraphQL.
 
 Event manager has **Delete** for draft/cancelled events (published or open events must first be cancelled). Delete requests confirmation, then archives the record; it is removed from the normal list without erasing bookings. **Show deleted** displays archived cards and **Restore** returns one to the managed list. Restoring a cancelled event does not reopen registration. Event audit history is not stored.
 
-The draft event editor now has an optional event-photo picker and preview. It accepts JPEG/PNG/WebP, compresses to a bounded JPEG, saves the draft, then uploads the image. If upload fails, the draft remains saved and can be reopened to retry. Images cannot be replaced after publication. Choose only artwork the project has rights and consent to publish.
+The draft event editor now has an optional event-photo picker and preview. It accepts JPEG/PNG/WebP, compresses to a bounded JPEG, saves the draft, then uploads the image. If image upload fails after saving, retry in the same editor. The retry updates the existing draft using its returned version, then retries upload. You can also reopen the saved draft. Images cannot be replaced after publication. Choose only artwork the project has rights and consent to publish.
 
 After a successful save, the Event manager states whether the photo was attached and directs the administrator to **Publish**. A draft and its photo are private; the member catalogue and public media route expose them only after the required publication review. Opening registration is a later step that allows bookings within the configured registration window.
 

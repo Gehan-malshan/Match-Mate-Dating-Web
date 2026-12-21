@@ -6,9 +6,9 @@ Critical journeys will cover registration, profile setup, event discovery, booki
 
 `browser/event-administration.spec.ts` uses Playwright Chromium against the real local GraphQL gateway and service stack. It signs in with a development administrator, creates a uniquely named draft with a fictional image, completes the publication review, publishes, cancels, deletes/restores, and opens the event-scoped registration ledger.
 
-After publication, the browser case confirms the event appears in member discovery and its public media route serves the attached JPEG. Drafts remain private; saving an image alone does not publish an event.
+The test interrupts one photo upload after the draft is saved. Retrying must update the same draft and issue only one create mutation. After publication, the browser case confirms the event appears in member discovery and its public media route serves the attached JPEG. Drafts remain private; saving an image alone does not publish an event.
 
-The same suite also creates a separate fictional member and venue-only event, opens registration, reserves a confirmed seat through the member browser, and verifies that staff must record venue collection before check-in. The booking remains a confirmed seat even while payment is due. This is a local Compose test; it does not create public events or members in AWS staging.
+A 320px browser case opens and dismisses the guest menu by keyboard and checks reflow on the main public routes. The member case changes profile sections and checks that an unsaved introduction is preserved. The mobile booking case starts from a public event, follows signup and login, and verifies the return to that event. The same suite also creates a separate fictional member and venue-only event, opens registration, reserves a confirmed seat through the member browser, and verifies that staff must record venue collection before check-in. The booking remains a confirmed seat even while payment is due. This is a local Compose test; it does not create public events or members in AWS staging.
 
 Start Docker Desktop and the backend, then run:
 
@@ -21,4 +21,3 @@ bun run test:e2e:event
 The tests create uniquely named fictional events and members. They never use real people, venue details, or production credentials. On CI, traces, screenshots, and video are retained only when a test fails.
 
 For a quick local run with an already installed Chromium-based browser, set `PLAYWRIGHT_CHROME_PATH` to its executable path. CI leaves this unset and installs Playwright's pinned Chromium build for reproducibility.
-

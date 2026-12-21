@@ -5,7 +5,11 @@ const adminEmail = process.env.MATCHMATE_E2E_ADMIN_EMAIL ?? 'admin@example.test'
 const adminPassword = process.env.MATCHMATE_E2E_ADMIN_PASSWORD ?? 'MatchMateDev123!'
 
 test.beforeAll(async ({ request }) => {
-  for (const url of ['http://localhost:8080/health/live', 'http://localhost:8082/health/ready', 'http://localhost:8085/health/live']) {
+  for (const url of [
+    'http://localhost:8080/health/live',
+    'http://localhost:8082/health/ready',
+    'http://localhost:8085/health/live',
+  ]) {
     const response = await request.get(url)
     expect(response, `${url} must be ready; start the backend with docker compose up --build -d`).toBeOK()
   }
@@ -16,20 +20,27 @@ test('a member creates a username account and signs in without email', async ({ 
   const password = 'MatchMateBrowserTest123!'
   await page.goto('/register', { waitUntil: 'domcontentloaded' })
   await page.getByLabel('Nickname').fill('Browser Member')
-  await page.getByLabel('Date of birth').fill('1995-01-01')
-  await page.getByRole('button', { name: /Continue journey/i }).click()
+  await page.getByLabel('Date of birth', { exact: true }).fill('1995-01-01')
+
   await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /Continue journey/i }).click()
-  await page.getByRole('button', { name: /Continue journey/i }).click()
+  await page.getByLabel('Password', { exact: true }).fill(password)
+
   await page.getByRole('checkbox').check()
-  await page.getByRole('button', { name: /Create private profile/i }).click()
+  await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('status')).toContainText('created')
-  await page.goto('/login')
+  await page.getByRole('link', { name: 'Log in' }).click()
   await page.getByLabel('Username').fill(username)
   await page.locator('input[autocomplete="current-password"]').fill(password)
-  await page.getByRole('button', { name: /Continue your journey/i }).click()
+  await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page).toHaveURL(/\/app\/profile$/)
+  await page.getByLabel('Your introduction').fill('An unsaved introduction')
+  await page.getByRole('button', { name: 'Matching preferences' }).click()
+  await expect(page.getByLabel('Minimum age')).toBeVisible()
+  await expect(page.locator('summary').filter({ hasText: 'Delete my account' })).not.toBeVisible()
+  await page.getByRole('button', { name: 'Introduction' }).click()
+  await expect(page.getByLabel('Your introduction')).toHaveValue('An unsaved introduction')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
 })
 
 test('administrator completes the event lifecycle and opens registrations', async ({ page, request }) => {
@@ -42,22 +53,42 @@ test('administrator completes the event lifecycle and opens registrations', asyn
     await page.goto('/login', { waitUntil: 'domcontentloaded' })
     await page.getByLabel('Username').fill(adminEmail)
     await page.locator('input[autocomplete="current-password"]').fill(adminPassword)
-    await page.getByRole('button', { name: /Continue your journey/i }).click()
+    await page.getByRole('button', { name: 'Log in' }).click()
     await expect(page).toHaveURL(/\/admin$/)
 
-    await page.getByRole('button', { name: 'Event manager' }).click()
     await page.getByRole('button', { name: /Create new event/i }).click()
     await page.getByLabel('Event name').fill(eventName)
-    await page.getByLabel('Public description').fill('A browser-tested event using fictional data and the approved safety workflow.')
+    await page
+      .getByLabel('Public description')
+      .fill('A browser-tested event using fictional data and the approved safety workflow.')
     await page.getByLabel(/Exact venue/).fill('Test venue — not a real address')
-    await page.getByLabel(/Upload event photo/).setInputFiles(path.resolve('frontend/apps/web/public/images/matchmate-event.png'))
+    await page
+      .getByLabel(/Upload event photo/)
+      .setInputFiles(path.resolve('frontend/apps/web/public/images/matchmate-event.png'))
     await expect(page.getByAltText('Preview of selected event artwork')).toBeVisible()
-    await page.getByRole('button', { name: 'Save private draft' }).click()
+    let interruptUpload = true
+    let creates = 0
+    await page.route('**/graphql', async (route) => {
+      const operation = route.request().postData() ?? ''
+      if (operation.includes('mutation CreateEvent(')) creates++
+      if (interruptUpload && operation.includes('mutation UploadEventImage(')) {
+        interruptUpload = false
+        await route.abort()
+        return
+      }
+      await route.continue()
+    })
+    const save = page.getByRole('button', { name: 'Save private draft' })
+    await save.click()
+    await expect(page.getByRole('alert')).toContainText('the image upload failed')
+    await save.click()
 
     const card = page.locator('article.event-card').filter({ hasText: eventName })
     await expect(card).toBeVisible()
     await expect(card).toContainText('DRAFT')
     await expect(card).toContainText('Attached')
+    await expect(card).toHaveCount(1)
+    expect(creates).toBe(1)
     await expect(page.locator('.event-catalog .operation-message')).toContainText('Publish on the event card')
   })
 
@@ -113,7 +144,7 @@ test('administrator completes the event lifecycle and opens registrations', asyn
   await test.step('open the event-scoped registration view', async () => {
     const card = page.locator('article.event-card').filter({ hasText: eventName })
     await card.getByRole('button', { name: 'View registrations' }).click()
-    await expect(page.getByRole('heading', { name: 'Event registrations.' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Event registrations' })).toBeVisible()
     await expect(page.getByRole('heading', { name: eventName })).toBeVisible()
     await expect(page.locator('#registration-event-filter')).toHaveValue(/.+/)
     await expect(page.getByText('No bookings have been created for this selection yet.')).toBeVisible()
@@ -132,7 +163,7 @@ test('member reserves a venue seat and staff records collection before check-in'
     await admin.goto('/login')
     await admin.getByLabel('Username').fill(adminEmail)
     await admin.locator('input[autocomplete="current-password"]').fill(adminPassword)
-    await admin.getByRole('button', { name: /Continue your journey/i }).click()
+    await admin.getByRole('button', { name: 'Log in' }).click()
     await expect(admin).toHaveURL(/\/admin$/)
     await admin.getByRole('button', { name: 'Event manager' }).click()
     await admin.getByRole('button', { name: /Create new event/i }).click()
@@ -154,27 +185,31 @@ test('member reserves a venue seat and staff records collection before check-in'
     await expect(card).toContainText('REGISTRATION OPEN')
 
     const member = await memberContext.newPage()
-    await member.goto('/register')
+    await member.setViewportSize({ width: 390, height: 844 })
+    await member.goto('/events')
+    await member.getByRole('searchbox').fill(eventName)
+    await member.getByRole('link', { name: 'View details for ' + eventName }).click()
+    await expect(member.getByRole('button', { name: /Reserve now/ })).toHaveCount(0)
+    await member.getByRole('link', { name: 'Create an account' }).click()
     await member.getByLabel('Nickname').fill('Venue Browser Member')
-    await member.getByLabel('Date of birth').fill('1995-01-01')
-    await member.getByRole('button', { name: /Continue journey/i }).click()
+    await member.getByLabel('Date of birth', { exact: true }).fill('1995-01-01')
+
     await member.getByLabel('Username').fill(username)
-    await member.getByLabel('Password').fill(password)
-    await member.getByRole('button', { name: /Continue journey/i }).click()
-    await member.getByRole('button', { name: /Continue journey/i }).click()
+    await member.getByLabel('Password', { exact: true }).fill(password)
+
     await member.getByRole('checkbox').check()
-    await member.getByRole('button', { name: /Create private profile/i }).click()
+    await member.getByRole('button', { name: 'Create account' }).click()
     await expect(member.getByRole('status')).toContainText('created')
-    await member.goto('/login')
+    await member.getByRole('link', { name: 'Log in' }).click()
     await member.getByLabel('Username').fill(username)
     await member.locator('input[autocomplete="current-password"]').fill(password)
-    await member.getByRole('button', { name: /Continue your journey/i }).click()
-    await expect(member).toHaveURL(/\/app\/profile$/)
-    await member.goto('/events')
-    await member.locator('article.event-experience-card').filter({ hasText: eventName }).getByRole('link', { name: /View details/i }).click()
+    await member.getByRole('button', { name: 'Log in' }).click()
+    await expect(member.getByRole('heading', { name: eventName })).toBeVisible()
+    await expect(member.getByRole('navigation', { name: 'Member navigation' })).toBeVisible()
     await member.getByRole('button', { name: /Reserve now.*pay at venue/i }).click()
     await expect(member.locator('.purchase-flow .purchase-message')).toContainText('Seat confirmed')
     await member.getByRole('link', { name: 'View my bookings' }).click()
+    await expect(member.getByRole('heading', { name: eventName })).toBeVisible()
     await expect(member.getByText('Payment due at venue')).toBeVisible()
 
     await card.getByRole('button', { name: 'View registrations' }).click()
@@ -190,5 +225,42 @@ test('member reserves a venue seat and staff records collection before check-in'
   } finally {
     await adminContext.close()
     await memberContext.close()
+  }
+})
+
+test('guest navigation reflows and works by keyboard on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'Open navigation' })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Events' }),
+  ).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(button).toBeFocused()
+  for (const path of ['/', '/events', '/register', '/login']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    if (path === '/' || path === '/events') {
+      const header = page.locator('.top-bar')
+      for (const name of ['Log in', 'Sign up']) {
+        const action = header.getByRole('link', { name, exact: true })
+        await expect(action).toBeVisible()
+        const size = await action.boundingBox()
+        expect(size?.width).toBeGreaterThanOrEqual(44)
+        expect(size?.height).toBeGreaterThanOrEqual(44)
+        expect(
+          await action.evaluate((link) => {
+            const text = document.createRange()
+            text.selectNodeContents(link)
+            return text.getClientRects().length
+          }),
+        ).toBe(1)
+      }
+    }
   }
 })

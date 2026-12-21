@@ -1,37 +1,48 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { AuthLayout, PasswordInput, authPath, selectedEvent } from '../components/AuthLayout'
+import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useForm } from '@tanstack/react-form'
 import { ApiProblem, getMe, login, refresh } from '../lib/account-api'
 
 export function LoginPage() {
   const [message, setMessage] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const client = useQueryClient()
+  const eventId = selectedEvent()
   const navigate = useNavigate()
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search)
     const googleError = query.get('googleError')
     if (googleError) {
-      setMessage(googleError === 'GOOGLE_ACCOUNT_NOT_FOUND' ? 'Google sign in is available only to existing linked accounts.' : 'Google sign in could not be completed. Please try again.')
+      setMessage(
+        googleError === 'GOOGLE_ACCOUNT_NOT_FOUND'
+          ? 'Google sign in is available only to existing linked accounts.'
+          : 'Google sign in could not be completed. Please try again.',
+      )
       return
     }
     if (query.get('google') !== 'success') return
     void (async () => {
       try {
-        if (!await refresh()) throw new Error('Google session was not created')
+        if (!(await refresh())) throw new Error('Google session was not created')
         const me = await getMe()
-        await navigate({ to: me.account.roles.includes('admin') ? '/admin' : '/app/profile' })
+        client.clear()
+        if (me.account.roles.includes('admin')) await navigate({ to: '/admin' })
+        else if (eventId) await navigate({ to: '/events/$eventId', params: { eventId } })
+        else await navigate({ to: '/app/profile' })
       } catch {
         setMessage('Google sign in finished, but the session could not be restored. Please try again.')
       }
     })()
-  }, [navigate])
+  }, [navigate, client, eventId])
   const form = useForm({
     defaultValues: { username: '', password: '' },
     onSubmit: async ({ value }) => {
       setMessage('')
       try {
         const { me, roles } = await login(value.username, value.password)
+        client.clear()
         if (roles.length === 1 && roles[0] === 'appeal') {
           await navigate({ to: '/appeal' })
           return
@@ -41,7 +52,8 @@ export function LoginPage() {
           await navigate({ to: '/admin' })
           return
         }
-        await navigate({ to: '/app/profile' })
+        if (eventId) await navigate({ to: '/events/$eventId', params: { eventId } })
+        else await navigate({ to: '/app/profile' })
       } catch (error) {
         setMessage((error as ApiProblem).detail ?? 'Sign in failed. Please try again.')
       }
@@ -49,75 +61,66 @@ export function LoginPage() {
   })
 
   return (
-    <main className="login-page">
-      <div className="login-atmosphere" aria-hidden="true" />
-      <div className="login-portrait" aria-hidden="true" />
-
-      <header className="login-header">
-        <Link className="login-brand" to="/" aria-label="MatchMate home">
-          <img src="/brand/matchmate-logo-nav.png" alt="" width="48" height="48" />
-          <span>MatchMate</span>
-        </Link>
-        <nav aria-label="Login page navigation">
-          <a href="/#about">The experience</a>
-          <a href="/#trust">Privacy and safety</a>
-        </nav>
-      </header>
-
-      <section className="login-stage" aria-labelledby="login-title">
-        <div className="login-card">
-          <div className="login-welcome">
-            <p className="login-kicker">Member sign in</p>
-            <h1 id="login-title">Welcome <em>back.</em></h1>
-            <p>Return to your private MatchMate space and pick up where you left off.</p>
-          </div>
-
-          <form onSubmit={(event) => { event.preventDefault(); void form.handleSubmit() }}>
-            <form.Field name="username">
-              {(field) => (
-                <label className="login-field">
-                  <span>Username</span>
-                  <input autoComplete="username" type="text" placeholder="Your username" required value={field.state.value} onBlur={field.handleBlur} onChange={(event) => field.handleChange(event.target.value)} />
-                </label>
-              )}
-            </form.Field>
-
-            <form.Field name="password">
-              {(field) => (
-                <label className="login-field">
-                  <span>Password</span>
-                  <div className="password-control">
-                    <input autoComplete="current-password" type={showPassword ? 'text' : 'password'} required value={field.state.value} onBlur={field.handleBlur} onChange={(event) => field.handleChange(event.target.value)} />
-                    <button type="button" className="password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>
-                      {showPassword ? 'Hide' : 'Show'}
-                    </button>
-                  </div>
-                </label>
-              )}
-            </form.Field>
-
-            <button className="login-submit" type="submit">Continue your journey <span aria-hidden="true">→</span></button>
-          </form>
-
-          {message && <p className="login-message" role="alert">{message}</p>}
-
-          <div className="login-divider"><span>Private by design</span></div>
-          <button className="login-google" type="button" onClick={() => {
-            const graphqlURL = import.meta.env.VITE_GRAPHQL_API_URL ?? 'http://localhost:8080/graphql'
-            window.location.assign(new URL('/auth/google/start', new URL(graphqlURL, window.location.origin)).toString())
-          }}>
-            <img src="/brand/google-g.png" alt="" width="20" height="20" /> Continue with Google
-          </button>
-          <p className="login-privacy-note">Your username, date of birth, and matching preferences stay private. Existing members may still use their email to sign in.</p>
-          <p className="login-register">New to MatchMate? <Link to="/register">Create your private profile</Link></p>
-          <p className="login-register">Password recovery is temporarily unavailable. Contact the site operator if you lose access.</p>
-        </div>
-
-        <footer className="login-footer">
-          <p>Anonymity is a form of care.</p>
-          <span>Privacy and terms are being prepared for launch.</span>
-        </footer>
-      </section>
-    </main>
+    <AuthLayout title="Welcome back">
+      <p>{eventId ? 'Log in to return to your event.' : 'Log in to your MatchMate account.'}</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void form.handleSubmit()
+        }}
+      >
+        <form.Field name="username">
+          {(field) => (
+            <label>
+              Username
+              <input
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="Username or existing email"
+                required
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+            </label>
+          )}
+        </form.Field>
+        <form.Field name="password">
+          {(field) => <PasswordInput value={field.state.value} onChange={field.handleChange} />}
+        </form.Field>
+        {message && <p role="alert">{message}</p>}
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(busy) => (
+            <button className="login-submit" type="submit" disabled={busy}>
+              {busy ? 'Logging in…' : 'Log in'}
+            </button>
+          )}
+        </form.Subscribe>
+      </form>
+      <div className="login-divider">or</div>
+      <button
+        className="login-google"
+        type="button"
+        onClick={() => {
+          const url = import.meta.env.VITE_GRAPHQL_API_URL ?? 'http://localhost:8080/graphql'
+          window.location.assign(new URL('/auth/google/start', new URL(url, window.location.origin)).toString())
+        }}
+      >
+        <img src="/brand/google-g.png" alt="" width="20" height="20" />
+        Continue with Google
+      </button>
+      <small>For accounts already linked to Google.</small>
+      <p className="auth-link">
+        New here? <a href={authPath('/register')}>Create an account</a>
+      </p>
+      <details>
+        <summary>Can’t log in?</summary>
+        <p>
+          Existing email accounts can use their email as the username. Password recovery is currently
+          unavailable. Contact support if you lose access.
+        </p>
+      </details>
+    </AuthLayout>
   )
 }
