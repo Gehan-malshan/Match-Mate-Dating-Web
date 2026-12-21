@@ -7,6 +7,7 @@ metadata:
   namespace: matchmate-account
 data:
   APP_ENV: "production"
+  ALLOWED_ORIGINS: "https://dnv6vo8dv7ehr.cloudfront.net"
   COOKIE_SECURE: "true"
   DEV_EXPOSE_VERIFICATION_TOKEN: "false"
   JWT_KEY_ID: "account-staging-1"
