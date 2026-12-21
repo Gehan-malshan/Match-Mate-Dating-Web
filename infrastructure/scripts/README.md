@@ -1,5 +1,9 @@
 # Staging automation scripts
 
+bootstrap-owner.ps1 creates a private first administrator through a short-lived, Account-owned Kubernetes Job. Supply the owner's actual email, nickname and ISO date of birth interactively. It generates the initial password and authenticator seed in AWS Secrets Manager, passes inputs through a temporary Kubernetes Secret and cleans temporary resources. Do not place personal inputs in Git, CI logs or shared examples. It leaves MFA unconfirmed and refuses to replace an existing administrator. Account must already be healthy with the new bootstrap binary. See the Account README and Spot rebuild runbook.
+
+bootstrap-observability.ps1 creates the private Grafana admin secret in Secrets Manager and Kubernetes. publish-frontend.sh builds against the approved website URL in infrastructure/deployments/staging.json, uploads hashed assets before index.html, retains older assets for rollback and never handles backend secrets. Jenkins may write only this frontend bucket, not the Terraform state bucket.
+
 bootstrap-jenkins.sh installs the private Ubuntu controller tools through AWS Systems Manager. It verifies official Go and Node archive checksums, installs the pinned Bun release, configures loopback SSH and the Jenkins listener, creates a private administrator password file and installs required plugins. Public package files are readable by package managers and build users. Credential files remain owner-only. Run only on the intended Terraform-managed host as root.
 
 After plugin installation, configure-jenkins.groovy is installed as an init hook. It creates a one-executor SSH agent using known-host verification and two trusted SCM jobs. The controller has zero executors. The generated administrator password stays in /var/lib/jenkins/bootstrap-admin-password. Never print it in SSM logs or Git.

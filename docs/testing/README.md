@@ -1,5 +1,7 @@
 # MatchMate Testing and Quality Strategy
 
+The monitoring source includes reviewed Helm inputs. Source tests require the approved dependency with a concrete version, an existing Grafana admin Secret and private monitoring Services. Secret manifests still fail policy when placed in a Helm input filename. Helm dependency build/lint/template and a live Argo sync supplement these source tests.
+
 The non-HA Spot rebuild adds credential-free Terraform mock-provider plans for single NAT routing, Spot worker count and zone placement, and CNI prefix delegation. The staging infrastructure workflow runs terraform test after validation. Kubernetes source tests preserve ClusterIP for owner APIs and require the gateway's private ALB NodePort 30080, Local traffic policy and restricted private-subnet ingress. Live rollout, node replacement and ALB target checks remain required.
 
 The staging GitOps source policy validates each database `SecretProviderClass` against its owner namespace and app/migration identity, rejects secret sync into a Kubernetes Secret, and requires Pod Identity. Its unit tests include cross-service credential denial. Run `go -C infrastructure/kubernetes/validation test ./...` and `go -C infrastructure/kubernetes/validation run . ..`; live mount and RDS TLS tests remain required after deployment.

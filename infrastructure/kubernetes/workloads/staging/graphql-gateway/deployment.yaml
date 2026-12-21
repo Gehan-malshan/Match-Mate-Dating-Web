@@ -32,7 +32,7 @@ spec:
         kubernetes.io/arch: "amd64"
       containers:
         - name: "api"
-          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/graphql-gateway@sha256:3f12638f430966a45f7204c525aefd63b46236f4d1a0b1deb522e831d9a47ec4"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/graphql-gateway@sha256:0a436e4714d0e7caf88513ee9fab461ca68774e62ec4dfe5be7ec2689657f688"
           command:
             - "/graphql-api"
           envFrom:

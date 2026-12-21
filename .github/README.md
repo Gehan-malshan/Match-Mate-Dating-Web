@@ -1,5 +1,7 @@
 # GitHub Configuration
 
+Protected-main application changes use staging-release-trigger.yml to assume a short-lived AWS OIDC role and queue the EC2 Jenkins job through SSM. The role is trusted only by this repository's main ref, reads one nonsecret instance-ID parameter, and can invoke only the fixed MatchMate-QueueMainRelease document on the current Jenkins host. It cannot submit arbitrary shell commands. GetCommandInvocation needs a wildcard resource because that API has no resource-level authorization. The workflow checks command success and creates no public Jenkins endpoint. Review application image digests before GitOps promotion. Manifest-only promotions do not retrigger image builds.
+
 The Spot rebuild adds Terraform mock-provider plan tests to staging-database-infrastructure.yml. They run without AWS credentials after format and validation. Source policy additionally verifies the gateway's private ALB NodePort rules while service-owner APIs remain ClusterIP. See ADR-0020 and docs/runbooks/spot-rebuild.md.
 
 Staging Argo CD reads non-secret Kubernetes manifests from reviewed `main` commits. The initial bootstrap is limited to `argocd` namespace resources and a harmless ConfigMap; see [ADR-0016](../docs/adr/0016-staging-gitops-bootstrap.md). The always-running `staging-gitops-source.yml` check validates source YAML and rejects unsafe GitOps policy on every PR without AWS credentials. Jenkins builds/pushes images but has no Argo CD or Kubernetes deploy step. Future image promotion requires a reviewed manifest change.

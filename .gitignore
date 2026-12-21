@@ -13,6 +13,8 @@ coverage/
 playwright-report/
 test-results/
 ecr-images.txt
+ecr-digests.txt
+infrastructure/kubernetes/platform/observability/charts/
 .terraform/
 *.tfstate
 *.tfstate.*

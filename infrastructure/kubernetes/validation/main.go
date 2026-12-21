@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -42,7 +43,7 @@ func main() {
 			if len(object) == 0 {
 				continue
 			}
-			if err := validateObject(object); err != nil {
+			if err := validateSourceObject(path, object); err != nil {
 				return fmt.Errorf("%s document %d: %w", path, document, err)
 			}
 			checked++
@@ -57,7 +58,38 @@ func main() {
 		fmt.Fprintln(os.Stderr, "no Kubernetes YAML objects found")
 		os.Exit(1)
 	}
-	fmt.Printf("validated %d Kubernetes YAML objects\n", checked)
+	fmt.Printf("validated %d Kubernetes source documents\n", checked)
+}
+
+func validateSourceObject(path string, object map[string]any) error {
+	path = filepath.ToSlash(path)
+	// Only the reviewed monitoring chart has non-manifest YAML inputs.
+	// A Kubernetes object in either file still goes through ordinary policy.
+	if stringAt(object, "kind") == "" && strings.HasSuffix(path, "/platform/observability/Chart.yaml") {
+		deps := listAt(object, "dependencies")
+		if stringAt(object, "apiVersion") != "v2" || stringAt(object, "name") != "matchmate-observability" || len(deps) != 1 {
+			return fmt.Errorf("unexpected monitoring Helm chart")
+		}
+		dep, ok := deps[0].(map[string]any)
+		if !ok || stringAt(dep, "name") != "kube-prometheus-stack" || stringAt(dep, "repository") != "https://prometheus-community.github.io/helm-charts" || !regexp.MustCompile(`^\d+\.\d+\.\d+$`).MatchString(stringAt(dep, "version")) {
+			return fmt.Errorf("monitoring chart must pin the approved dependency")
+		}
+		return nil
+	}
+	if stringAt(object, "kind") == "" && strings.HasSuffix(path, "/platform/observability/values.yaml") {
+		stack := mapAt(object, "kube-prometheus-stack")
+		grafana := mapAt(stack, "grafana")
+		if len(object) != 1 || stringAt(mapAt(grafana, "admin"), "existingSecret") != "matchmate-grafana-admin" || grafana["adminPassword"] != nil {
+			return fmt.Errorf("monitoring must reference its bootstrapped admin Secret")
+		}
+		for _, component := range []string{"grafana", "prometheus", "alertmanager"} {
+			if stringAt(mapAt(mapAt(stack, component), "service"), "type") != "ClusterIP" {
+				return fmt.Errorf("monitoring services must remain private ClusterIP")
+			}
+		}
+		return nil
+	}
+	return validateObject(object)
 }
 
 func validateObject(object map[string]any) error {

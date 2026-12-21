@@ -1,3 +1,11 @@
 # Staging observability source
 
-Reserved for a separate operations deployment slice. Define service and cluster metrics, logs, traces, alerts, retention, redaction, and cost limits before installing collectors or dashboards. Do not forward tokens, private preferences, provider callbacks, or other unnecessary personal data. See [observability requirements](../../../../AGENTS.md) and [EKS operations](../../../../docs/runbooks/eks-staging.md).
+The non-HA metrics stack uses the pinned kube-prometheus-stack 96.9.1 Helm dependency and its Chart.lock. Argo CD reads this wrapper chart from the MatchMate repository. Values configure one Prometheus, Grafana and Alertmanager, bounded resources, 24-hour metric retention and encrypted Retain EBS volumes. Grafana and all other monitoring services remain ClusterIP. No external email alert receiver is configured.
+
+Run infrastructure/scripts/bootstrap-observability.ps1 before the first sync. It stores a random dashboard password in AWS Secrets Manager and creates the referenced Kubernetes Secret without printing the value. No password belongs in values.yaml.
+
+The metrics stack covers Kubernetes resources, node metrics and cluster dashboards. Service-specific application counters and end-to-end tracing require application instrumentation and are not established by installing this chart. Managed EKS scheduler, controller-manager, etcd and kube-proxy scrape targets are disabled because their endpoints are not exposed in this environment.
+
+The source validator permits only the approved chart dependency with a concrete version. Its values must reference the bootstrapped admin Secret and keep the three monitoring services private. A Kubernetes Secret object cannot bypass policy by being named Chart.yaml or values.yaml. The monitoring AppProject explicitly lists its permitted kinds.
+
+Before rollout, build/lint/render the chart and review the rendered kinds. Argo CD uses server-side apply for CRD sizes and a manual first sync. Access dashboards through a private kubectl port-forward. Test backup and interruption recovery before relying on retained storage.

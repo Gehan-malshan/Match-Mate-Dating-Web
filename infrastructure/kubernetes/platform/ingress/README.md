@@ -1,3 +1,7 @@
-# Staging ingress source
+# Staging private web edge
 
-Reserved for a separate edge deployment slice. Do not expose the Argo CD UI, RabbitMQ, RDS, or internal service APIs. Before public GraphQL traffic, provision the AWS Load Balancer Controller with scoped IAM, approved DNS and HTTPS certificate, gateway rate limits/WAF, CORS, and smoke tests. The frontend is deployed independently (currently Vercel); its GraphQL URL must use the approved HTTPS endpoint. See [architecture](../../../../docs/architecture/README.md).
+The Spot rebuild uses the Terraform edge module for private S3 hosting, CloudFront HTTPS, a VPC origin and an internal ALB. The ALB targets GraphQL NodePort 30080 on the EKS worker Auto Scaling group. Replacement Spot instances register automatically. The only public endpoint is CloudFront. Jenkins, Argo CD, Grafana, RabbitMQ, RDS and owner APIs remain private.
+
+The gateway Service preserves the ALB source address with externalTrafficPolicy Local. Its network policy permits ALB private-subnet addresses. The worker security group additionally limits NodePort access to the ALB security group. CloudFront forwards API cookies and authorization without caching API responses. HTML is not cached, and frontend routes rewrite to the SPA without changing API errors.
+
+Viewer TLS terminates at CloudFront. The VPC origin uses HTTP inside the private VPC. Custom domain/certificate requirements and PayHere callback routing remain separate configuration because online Payment is excluded from this release.

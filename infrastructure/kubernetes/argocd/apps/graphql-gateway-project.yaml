@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: matchmate-staging-graphql-gateway
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Private GraphQL gateway behind the CloudFront VPC origin
+  sourceRepos:
+    - https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: matchmate-graphql-gateway
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ServiceAccount
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment
+    - group: networking.k8s.io
+      kind: NetworkPolicy

@@ -1,0 +1,109 @@
+kube-prometheus-stack:
+  fullnameOverride: matchmate-monitoring
+  kubeControllerManager:
+    enabled: false
+  kubeScheduler:
+    enabled: false
+  kubeEtcd:
+    enabled: false
+  kubeProxy:
+    enabled: false
+  prometheusOperator:
+    tls:
+      enabled: false
+    resources:
+      requests:
+        cpu: 50m
+        memory: 96Mi
+      limits:
+        memory: 256Mi
+    admissionWebhooks:
+      enabled: false
+  prometheus:
+    service:
+      type: ClusterIP
+    prometheusSpec:
+      replicas: 1
+      retention: 24h
+      retentionSize: 2GB
+      scrapeInterval: 30s
+      evaluationInterval: 30s
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 768Mi
+      storageSpec:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: matchmate-ebs-gp3-retain
+            accessModes: ["ReadWriteOnce"]
+            resources:
+              requests:
+                storage: 8Gi
+  grafana:
+    testFramework:
+      enabled: false
+    service:
+      type: ClusterIP
+    replicas: 1
+    deploymentStrategy:
+      type: Recreate
+    admin:
+      existingSecret: matchmate-grafana-admin
+      userKey: admin-user
+      passwordKey: admin-password
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
+    persistence:
+      enabled: true
+      storageClassName: matchmate-ebs-gp3-retain
+      size: 1Gi
+    grafana.ini:
+      auth.anonymous:
+        enabled: false
+      analytics:
+        reporting_enabled: false
+        check_for_updates: false
+  alertmanager:
+    service:
+      type: ClusterIP
+    alertmanagerSpec:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 20m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+  kube-state-metrics:
+    collectors:
+      - deployments
+      - daemonsets
+      - jobs
+      - nodes
+      - namespaces
+      - persistentvolumeclaims
+      - persistentvolumes
+      - pods
+      - replicasets
+      - services
+      - statefulsets
+    resources:
+      requests:
+        cpu: 20m
+        memory: 48Mi
+      limits:
+        memory: 128Mi
+  prometheus-node-exporter:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 24Mi
+      limits:
+        memory: 96Mi

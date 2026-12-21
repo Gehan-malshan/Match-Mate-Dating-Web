@@ -73,6 +73,24 @@ pipeline {
             }
         }
 
+        stage('Administrator bootstrap database tests') {
+            steps {
+                sh '''
+                    set -eu
+                    name="matchmate-admin-bootstrap-$BUILD_NUMBER"
+                    trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+                    docker run --rm -d --name "$name" -p 127.0.0.1::5432 \
+                        -e POSTGRES_PASSWORD=component-test-only postgres:17-alpine
+                    attempt=0
+                    until docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; do
+                        attempt=$((attempt + 1)); [ "$attempt" -lt 30 ]; sleep 1
+                    done
+                    port=$(docker port "$name" 5432/tcp | sed 's/.*://')
+                    ACCOUNT_BOOTSTRAP_TEST_DATABASE_URL="postgres://postgres:component-test-only@127.0.0.1:$port/postgres?sslmode=disable" \
+                        go -C services/account-service test ./cmd/bootstrap-admin -count=1
+                '''
+            }
+        }
         stage('Event browser E2E') {
             steps {
                 // The event browser journey needs the gateway and its API/database
@@ -107,6 +125,14 @@ pipeline {
             steps {
                 sh 'bash infrastructure/scripts/publish-staging-images.sh'
                 archiveArtifacts artifacts: 'ecr-images.txt,ecr-digests.txt', fingerprint: true
+            }
+        }
+        stage('Publish staging frontend') {
+            when {
+                expression { env.JOB_NAME == 'matchmate-ecr-publish' && fileExists('infrastructure/deployments/staging.json') }
+            }
+            steps {
+                sh 'bash infrastructure/scripts/publish-frontend.sh'
             }
         }
     }
