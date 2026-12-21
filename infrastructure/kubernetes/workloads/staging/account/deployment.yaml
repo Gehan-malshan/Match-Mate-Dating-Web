@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        matchmate.dev/config-revision: "cloudfront-origin-1"
+        matchmate.dev/config-revision: "cloudfront-vercel-origins-2"
       labels:
         app.kubernetes.io/part-of: "matchmate"
         app.kubernetes.io/name: "account"

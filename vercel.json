@@ -2,6 +2,18 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/graphql",
+      "destination": "https://dnv6vo8dv7ehr.cloudfront.net/graphql"
+    },
+    {
+      "source": "/media/events/:path*",
+      "destination": "https://dnv6vo8dv7ehr.cloudfront.net/media/events/:path*"
+    },
+    {
+      "source": "/auth/google/:path*",
+      "destination": "https://dnv6vo8dv7ehr.cloudfront.net/auth/google/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

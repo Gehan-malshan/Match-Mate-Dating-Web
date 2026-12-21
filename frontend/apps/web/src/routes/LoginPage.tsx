@@ -104,7 +104,7 @@ export function LoginPage() {
           <div className="login-divider"><span>Private by design</span></div>
           <button className="login-google" type="button" onClick={() => {
             const graphqlURL = import.meta.env.VITE_GRAPHQL_API_URL ?? 'http://localhost:8080/graphql'
-            window.location.assign(new URL('/auth/google/start', graphqlURL).toString())
+            window.location.assign(new URL('/auth/google/start', new URL(graphqlURL, window.location.origin)).toString())
           }}>
             <img src="/brand/google-g.png" alt="" width="20" height="20" /> Continue with Google
           </button>
