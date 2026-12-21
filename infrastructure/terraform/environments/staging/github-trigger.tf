@@ -42,7 +42,7 @@ resource "aws_iam_role" "github_jenkins_trigger" {
       Action    = "sts:AssumeRoleWithWebIdentity"
       Condition = { StringEquals = {
         "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-        "token.actions.githubusercontent.com:sub" = "repo:Gehan-malshan/Match-Mate-Dating-Web:ref:refs/heads/main"
+        "token.actions.githubusercontent.com:sub" = "repo:Gehan-malshan@203972479/Match-Mate-Dating-Web@1347733455:ref:refs/heads/main"
       } }
     }]
   })
