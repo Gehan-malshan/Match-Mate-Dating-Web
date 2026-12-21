@@ -25,6 +25,8 @@ The replacement selects a persistent Spot Jenkins instance, one managed Spot wor
 
 Protected-main application changes queue Jenkins through the OIDC/SSM GitHub workflow. Terraform owns the narrowly trusted role and the nonsecret instance-ID parameter, avoiding stale EC2 IDs and public inbound Jenkins access. The publisher tests the release, publishes nine ECR images and uploads the frontend to the private web bucket. GitOps image promotion remains a reviewed manifest change. The workflow's success proves the command was accepted, while the Jenkins job result and artifact set prove the release checks.
 
+The repository uses immutable GitHub OIDC subjects. Read actions/oidc/customization/sub with gh api before configuring trust. The exact subject includes the numeric owner and repository IDs and the main ref. A name-only subject produced AccessDenied during the first trigger attempt. Preserve the exact branch restriction when correcting trust; never widen it to a wildcard.
+
 Monitoring uses the pinned kube-prometheus-stack chart with local-only dashboard access, bounded retention and persistent EBS. Bootstrap its admin secret before the first manual Argo sync. No SMTP alerts are configured. Kubernetes metrics do not imply complete application traces or business metrics.
 
 The owner excluded online Payment and verification email from this rollout. Payment and the SMTP-dependent Notification application are not synced. Set GRAPHQL_REGISTRATION_ENABLED=false and GRAPHQL_ONLINE_PAYMENTS_ENABLED=false. Keep Account verification and MFA enabled. No development seed jobs run in AWS. Configure venue events only for this release.

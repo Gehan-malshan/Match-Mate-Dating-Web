@@ -1,5 +1,9 @@
 kube-prometheus-stack:
   fullnameOverride: matchmate-monitoring
+  coreDns:
+    enabled: false
+  kubelet:
+    namespace: matchmate-observability
   kubeControllerManager:
     enabled: false
   kubeScheduler:
@@ -9,6 +13,8 @@ kube-prometheus-stack:
   kubeProxy:
     enabled: false
   prometheusOperator:
+    kubeletService:
+      namespace: matchmate-observability
     tls:
       enabled: false
     resources:
