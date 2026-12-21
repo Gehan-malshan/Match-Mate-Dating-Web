@@ -5,8 +5,12 @@ Set-StrictMode -Version Latest
 
 $region = 'ap-south-1'
 $profile = 'matchmate-terraform-staging'
-$instanceId = 'i-0b660ed277ae362a1'
-$controllerGroup = 'sg-0702bb829384bc999'
+$terraformDirectory = Join-Path $PSScriptRoot '../terraform/environments/staging'
+$env:AWS_PROFILE = $profile
+$instanceId = & terraform "-chdir=$terraformDirectory" output -raw jenkins_controller_instance_id
+if ($LASTEXITCODE -ne 0 -or $instanceId -notmatch '^i-[0-9a-f]+$') { throw 'A Terraform-managed Jenkins instance is required.' }
+$controllerGroup = & terraform "-chdir=$terraformDirectory" output -raw jenkins_controller_security_group_id
+if ($LASTEXITCODE -ne 0 -or $controllerGroup -notmatch '^sg-[0-9a-f]+$') { throw 'Terraform controller security group output is required.' }
 $localPort = 15432
 $ingressRuleId = $null
 $egressRuleId = $null

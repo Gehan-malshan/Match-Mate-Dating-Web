@@ -108,3 +108,19 @@ variable "eks_operator_principal_arn" {
     error_message = "When EKS is enabled, provide a non-root IAM user or role ARN."
   }
 }
+
+variable "spot_rebuild" {
+  description = "Owner-approved non-HA rebuild using Spot EC2 and one NAT gateway."
+  type        = bool
+  default     = false
+}
+
+variable "enable_edge" {
+  description = "Deploy private ALB and same-origin CloudFront/S3 website after EKS is ready."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.enable_edge || var.enable_eks
+    error_message = "The private edge requires EKS."
+  }
+}

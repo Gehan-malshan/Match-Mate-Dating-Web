@@ -1,5 +1,7 @@
 # MatchMate Security, Privacy, and Safety Baseline
 
+The non-HA Spot rebuild omits online Payment and SMTP-dependent Notification at the owner's request. Public registration is explicitly disabled at the only public GraphQL edge. Account email verification and administrator MFA are preserved. No development user is seeded in AWS. Gateway deployment flags reject registration, online seat holds and checkout before owner calls. The AWS website uses one CloudFront HTTPS origin with a private VPC origin and internal ALB. The private origin hop uses HTTP within the VPC. See ADR-0020 for the interruption and trust-boundary decisions.
+
 Account security now includes production-gated administrator TOTP, Google-admin sign-in denial when MFA is enabled, hashed one-use recovery tokens, session revocation on reset, PostgreSQL-backed login/discovery rate windows, transient SMTP security links, and overlapping JWT public keys. The member delete command requires password reauthentication and erases Account-owned personal fields. Production still needs edge/WAF limits, SMTP delivery and abuse monitoring, MFA recovery/key-rotation policy, and a cross-service retention/deletion decision. See [ADR-0003](../adr/0003-account-security-lifecycle.md) and [runbook](../runbooks/account-security.md).
 
 This baseline applies to every application, service, worker, contract, database, event, log, deployment, and operator workflow. Security and privacy controls are acceptance criteria, not post-launch enhancements.

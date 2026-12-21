@@ -37,3 +37,9 @@ variable "nat_gateway_ids" {
   type        = list(string)
   default     = []
 }
+
+variable "spot_single_worker" {
+  description = "Run a non-HA, single-zone managed Spot worker with one desired node."
+  type        = bool
+  default     = false
+}

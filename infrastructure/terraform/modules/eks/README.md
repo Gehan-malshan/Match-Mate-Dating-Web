@@ -1,5 +1,9 @@
 # Staging EKS module
 
+The rebuild uses spot_single_worker=true, selecting SPOT capacity with desired/minimum one and maximum two during replacement updates. Workers use the first private subnet to keep EBS workloads in one zone. The control plane retains both subnets. Spot interruption can stop all applications. The historical defaults below are on-demand and multi-zone.
+
+The single-worker mode enables CNI IPv4 prefix delegation and supplies AL2023 NodeConfig with maxPods 58. This avoids the small instance's secondary-IP pod limit. It does not create more CPU or memory. Verify allocatable resources and pending pods before enabling more workloads.
+
 This module defines the **deployed** two-zone EKS cluster for MatchMate staging. The reusable module is opt-in, and the active `staging.auto.tfvars` tracks `enable_eks = true` while the cluster exists. Operator ARN and `/32` remain in ignored local inputs.
 
 - Kubernetes 1.36, API authentication mode, and no automatic creator-admin grant.

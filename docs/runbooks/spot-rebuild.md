@@ -1,0 +1,34 @@
+# Spot staging rebuild
+
+The owner requested a non-HA AWS rebuild with Spot EC2. See ADR-0020. Rebuilding is in progress. Earlier rollout records are historical.
+
+## Before and after
+
+Before, compute, remote state, images, database data, secrets and backups were deleted. Network, IAM and RDS support objects survived. Staging source selected two on-demand workers and two NAT gateways.
+
+The replacement selects a persistent Spot Jenkins instance, one managed Spot worker in the first private subnet, one NAT gateway and Single-AZ RDS. EKS still requires control-plane subnets in two zones. The Jenkins root disk is encrypted and retained on termination. RDS and the managed EKS control plane have no Spot option. Spot interruptions cause CI and application downtime.
+
+## Rebuild workflow
+
+1. Verify identity, account plan and resources. Recreate encrypted, versioned S3 state with public access blocked.
+2. Import surviving resources with temporary import blocks. These have already restored ownership in the new remote state and were removed from the working configuration afterward. Review a fresh saved plan and reject unexpected deletes or replacements. Discover current IDs before any later recovery.
+3. Apply the foundation with EKS disabled. Recreate ECR, Jenkins and RDS. The Free Plan rejected m6a.large. An eligible m7i-flex.large Spot launch succeeded. Never silently switch to on-demand.
+4. Install Jenkins software through SSM using infrastructure/scripts/bootstrap-jenkins.sh. Its generated administrator password stays in /var/lib/jenkins/bootstrap-admin-password on the private instance. Never print this in command output or Git. Install configure-jenkins.groovy as a second init hook after the required plugins are installed. Verify zero controller executors, one loopback SSH agent and pinned SSH host-key verification. Only trusted repository code may run on the shared host.
+5. Run the database bootstrap script. Instance and security group discovery use Terraform outputs. Create seven databases, fourteen credentials and verify migrations before enabling EKS.
+6. Enable EKS and review/apply a fresh plan. Verify Spot capacity, Pod Identity, EBS CSI, DNS, CNI enforcement and secret-provider add-ons.
+7. Reinstall Argo CD and initialize RabbitMQ credentials before its automated application sync. Restore a broker disk with matching credentials or initialize clean storage. Initialize runtime secrets and restricted broker users without logging values.
+8. Publish nine tested immutable images using the trusted main Jenkins job. Review scans and replace old digests before service syncs.
+9. Supply verified SMTP, PayHere Sandbox settings and approved HTTPS origins. Complete missing Argo CD registrations and public ingress. Keep public registration closed until real verification email works.
+10. Verify each service and background worker, browser sessions, role/object authorization, notifications, bookings, payment callbacks and live matching. Add operational monitoring and test backup/restore and Spot interruption recovery before declaring completion.
+
+## Tests and rollback
+
+The owner excluded online Payment and verification email from this rollout. Payment and the SMTP-dependent Notification application are not synced. Set GRAPHQL_REGISTRATION_ENABLED=false and GRAPHQL_ONLINE_PAYMENTS_ENABLED=false. Keep Account verification and MFA enabled. No development seed jobs run in AWS. Configure venue events only for this release.
+
+Wait for the database bootstrap and its temporary security-group cleanup to finish before making a Terraform plan. Planning during that temporary access window can capture an egress rule that cleanup later removes and invalidate the saved plan. If that occurs, inspect the live rules and use a fresh full plan. Do not weaken the security group or ignore all egress changes.
+
+The operator's external IP-check service and AWS API requests used different egress IPs. The EKS API allowlist includes only the verified operator /32 addresses. Never broaden it to the internet to recover access.
+
+Run terraform test from infrastructure/terraform/environments/staging. Mock-provider tests verify one NAT gateway, both private egress routes, one desired Spot node, single-zone worker placement and two-subnet control-plane placement. Also run Terraform formatting/validation, database-bootstrap Go checks and Kubernetes source checks. Local checks do not establish live deployment health.
+
+Revert application digests only with compatible schemas. Never reuse a historical saved Terraform plan. Jenkins stop interruptions retain its disk, and retained EBS remains after termination. RDS deletion protection and final-snapshot requirements remain enabled. Review retained data, EKS, NAT, IPv4, log and secret resources during teardown. Disk and database persistence provide no high availability. Budget alerts do not stop usage.

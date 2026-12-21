@@ -7,6 +7,8 @@ metadata:
   namespace: matchmate-graphql-gateway
 data:
   APP_ENV: "production"
+  GRAPHQL_REGISTRATION_ENABLED: "false"
+  GRAPHQL_ONLINE_PAYMENTS_ENABLED: "false"
   # The origin parser treats an empty list of entries as allowing no browser origin.
   GRAPHQL_ALLOWED_ORIGINS: ","
   ACCOUNT_API_URL: "http://account-api.matchmate-account.svc.cluster.local:8081/api/v1"

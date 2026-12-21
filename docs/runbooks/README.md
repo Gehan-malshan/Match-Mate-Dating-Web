@@ -1,5 +1,7 @@
 # MatchMate Operational Runbooks
 
+The current AWS recovery and non-HA Spot rollout is tracked in [spot-rebuild.md](spot-rebuild.md). Earlier deployment records describe the retired environment.
+
 Account security setup, administrator TOTP provisioning, and JWT rotation are covered by [account-security.md](account-security.md).
 
 Every production service and critical cross-service workflow must have a runnable procedure that an operator unfamiliar with its implementation can follow safely.

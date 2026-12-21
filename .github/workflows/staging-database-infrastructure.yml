@@ -33,6 +33,9 @@ jobs:
       - name: Validate
         working-directory: infrastructure/terraform/environments/staging
         run: terraform validate
+      - name: Test non-HA infrastructure plans without AWS credentials
+        working-directory: infrastructure/terraform/environments/staging
+        run: terraform test
 
   bootstrap-tool:
     runs-on: ubuntu-latest

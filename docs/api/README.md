@@ -1,5 +1,7 @@
 # MatchMate API Conventions
 
+The staging gateway can close registration and online payment with GRAPHQL_REGISTRATION_ENABLED=false and GRAPHQL_ONLINE_PAYMENTS_ENABLED=false. The corresponding GraphQL errors use REGISTRATION_UNAVAILABLE or ONLINE_PAYMENTS_UNAVAILABLE and httpStatus 503. The schema is unchanged. Disabled online booking commands do not create an owner seat hold. Explicit AT_VENUE requests still undergo ordinary Booking authorization and validation. Configuration defaults preserve existing clients.
+
 Booking administrator mutations `collectVenuePayment` and `checkInBooking` forward to Booking-owned REST commands with `Idempotency-Key`. Venue collection accepts only `CASH` or `CARD_AT_VENUE`; amount and currency come from the booking price snapshot. Venue check-in requires recorded collection and current moderation eligibility. Confirmed venue reservations cannot be cancelled. See Booking OpenAPI and ADR-0006.
 
 Event `transitionEvent` accepts `publicationApproval` for the `publish` action. All three booleans must be true and `reviewVersion` must equal `event-publication-v1`; Event Service repeats the administrator check and returns `EVENT_PUBLICATION_REVIEW_REQUIRED` for missing or stale approvals. Other lifecycle actions omit the object. See Event OpenAPI and ADR-0007.
