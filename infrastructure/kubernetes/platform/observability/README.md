@@ -8,6 +8,8 @@ The metrics stack covers Kubernetes resources, node metrics and cluster dashboar
 
 CoreDNS chart resources are disabled to avoid creating scrape Services in kube-system outside this AppProject's namespace. Kubelet discovery is maintained by the operator inside matchmate-observability. This deployment does not claim CoreDNS request metrics.
 
+Grafana's dashboard and datasource sidecars search only matchmate-observability and use namespace-scoped RBAC. They must not list other namespaces' Secrets. During the initial transition from chart defaults, verify the new local RoleBinding and explicitly remove only the obsolete Grafana ClusterRoleBinding and ClusterRole. Automatic pruning stays off. The source-policy tests prevent returning to cluster-wide discovery.
+
 The source validator permits only the approved chart dependency with a concrete version. Its values must reference the bootstrapped admin Secret and keep the three monitoring services private. A Kubernetes Secret object cannot bypass policy by being named Chart.yaml or values.yaml. The monitoring AppProject explicitly lists its permitted kinds.
 
 Before rollout, build/lint/render the chart and review the rendered kinds. Argo CD uses server-side apply for CRD sizes and a manual first sync. Access dashboards through a private kubectl port-forward. Test backup and interruption recovery before relying on retained storage.

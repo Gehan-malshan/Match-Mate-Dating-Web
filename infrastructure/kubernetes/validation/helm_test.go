@@ -22,6 +22,19 @@ func TestApprovedMonitoringInputsRemainPrivate(t *testing.T) {
 			t.Fatal(err)
 		}
 		if name == "values.yaml" {
+			grafana := mapAt(mapAt(object, "kube-prometheus-stack"), "grafana")
+			rbac := mapAt(grafana, "rbac")
+			rbac["namespaced"] = false
+			if err := validateSourceObject(path, object); err == nil {
+				t.Fatal("cluster-wide Grafana discovery was accepted")
+			}
+			rbac["namespaced"] = true
+			dashboards := mapAt(mapAt(grafana, "sidecar"), "dashboards")
+			dashboards["searchNamespace"] = "ALL"
+			if err := validateSourceObject(path, object); err == nil {
+				t.Fatal("cross-namespace Grafana discovery was accepted")
+			}
+			dashboards["searchNamespace"] = "matchmate-observability"
 			service := mapAt(mapAt(mapAt(object, "kube-prometheus-stack"), "grafana"), "service")
 			service["type"] = "LoadBalancer"
 			if err := validateSourceObject(path, object); err == nil {

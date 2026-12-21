@@ -49,6 +49,13 @@ kube-prometheus-stack:
               requests:
                 storage: 8Gi
   grafana:
+    rbac:
+      namespaced: true
+    sidecar:
+      dashboards:
+        searchNamespace: matchmate-observability
+      datasources:
+        searchNamespace: matchmate-observability
     testFramework:
       enabled: false
     service:

@@ -79,6 +79,14 @@ func validateSourceObject(path string, object map[string]any) error {
 	if stringAt(object, "kind") == "" && strings.HasSuffix(path, "/platform/observability/values.yaml") {
 		stack := mapAt(object, "kube-prometheus-stack")
 		grafana := mapAt(stack, "grafana")
+		if mapAt(grafana, "rbac")["namespaced"] != true {
+			return fmt.Errorf("Grafana discovery must use namespace-scoped RBAC")
+		}
+		for _, sidecar := range []string{"dashboards", "datasources"} {
+			if stringAt(mapAt(mapAt(grafana, "sidecar"), sidecar), "searchNamespace") != "matchmate-observability" {
+				return fmt.Errorf("Grafana discovery must stay in its monitoring namespace")
+			}
+		}
 		if len(object) != 1 || stringAt(mapAt(grafana, "admin"), "existingSecret") != "matchmate-grafana-admin" || grafana["adminPassword"] != nil {
 			return fmt.Errorf("monitoring must reference its bootstrapped admin Secret")
 		}
