@@ -7,7 +7,7 @@ metadata:
   namespace: matchmate-graphql-gateway
 data:
   APP_ENV: "production"
-  GRAPHQL_REGISTRATION_ENABLED: "false"
+  GRAPHQL_REGISTRATION_ENABLED: "true"
   GRAPHQL_EMAIL_DELIVERY_ENABLED: "false"
   GRAPHQL_ONLINE_PAYMENTS_ENABLED: "false"
   GRAPHQL_ALLOWED_ORIGINS: "https://dnv6vo8dv7ehr.cloudfront.net"
