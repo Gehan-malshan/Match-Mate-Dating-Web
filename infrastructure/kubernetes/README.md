@@ -1,6 +1,6 @@
 # Kubernetes and GitOps
 
-Phase 07 prepares private service Deployments, migration Jobs, existing worker binaries, network policies, and owner-scoped CSI mounts. The GraphQL gateway has a separate private deployment source. Register the slices in Argo CD only after their dependencies are ready. See the [rollout runbook](../../docs/runbooks/staging-workload-rollout.md).
+The current Spot rebuild deploys Account, Moderation, Event, Booking, Matchmaking and GraphQL through registered Argo CD children. Private RabbitMQ and the pinned Prometheus/Grafana chart are healthy. Payment and SMTP-dependent Notification sources remain inactive by owner choice. See the [current rebuild runbook](../../docs/runbooks/spot-rebuild.md); the previous Phase 07 rollout runbook is historical.
 
 The applied staging EKS cluster hosts Argo CD, but application workloads and RabbitMQ are separate deployment slices. Terraform owns AWS infrastructure; Argo CD reconciles Kubernetes objects from reviewed `main` commits. See [ADR-0016](../../docs/adr/0016-staging-gitops-bootstrap.md) and the [bootstrap runbook](../../docs/runbooks/argocd-staging.md).
 
@@ -11,15 +11,15 @@ argocd/apps/              Restricted AppProject, self-managed root Application, 
 platform/bootstrap/        Harmless ConfigMap used to verify Git-to-cluster reconciliation
 platform/rabbitmq/         Private persistent staging broker source
 platform/secrets/          Reserved workload identity/secret source; not registered
-platform/ingress/          Reserved HTTPS edge source; not registered
-platform/observability/    Reserved telemetry source; not registered
-workloads/staging/*/        Independent service source locations; not registered
+platform/ingress/          Edge guide; Terraform owns CloudFront and private ALB
+platform/observability/    Registered pinned monitoring Helm wrapper
+workloads/staging/*/        Six registered slices; Payment/Notification inactive
 validation/                Local and CI GitOps source policy
 ```
 
-The root Application reads `argocd/apps` on `main` and owns itself, its restricted bootstrap AppProject, the check child, and a dedicated messaging AppProject/child. The messaging child targets only `matchmate-messaging` and its explicit Namespace and StorageClass permissions. Credentials were bootstrapped outside Git; the broker and restore drill passed. The child now self-heals without automatic pruning. Terraform owns EBS CSI and its Pod Identity IAM role. See [broker operations](../../docs/runbooks/rabbitmq-staging.md). No MatchMate application service is registered yet.
+The root Application reads `argocd/apps` on `main` and registers scoped child projects for the selected workloads, messaging and monitoring. RabbitMQ and bootstrap self-heal without automatic pruning. Workload and monitoring syncs are operator-reviewed. Credentials are outside Git. Terraform owns EBS CSI and Pod Identity. Historical broker restore evidence must be repeated for the new environment before claiming a verified current restore.
 
-Phase 4 Git preparation, Phase 5 bootstrap, and the Phase 6 broker slice are complete in staging. Workload source directories remain inactive. The read-only GitHub workflow checks Kubernetes YAML and source policy. No application service, ingress, or observability stack is deployed by the broker slice.
+The former Phase 4-6 records below describe bootstrap gates. The rebuilt environment has since deployed the six selected slices and monitoring, with a Terraform-owned public HTTPS edge. The source-policy workflow still checks every PR without AWS credentials. Main-only image builds and reviewed GitOps promotions remain separate steps.
 
 The `main` branch is protected with PR, up-to-date `source-policy`, and resolved-conversation requirements, with no administrator bypass. Approval count is zero for the current single maintainer; require independent review when a second maintainer is available. This branch rule is a GitHub repository setting, not a Kubernetes manifest.
 

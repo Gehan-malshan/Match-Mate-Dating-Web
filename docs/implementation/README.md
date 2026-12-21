@@ -1,6 +1,6 @@
 # MatchMate Implementation Guide
 
-The current infrastructure phase is the non-HA Spot rebuild under ADR-0020. State recovery and imports precede database bootstrap, EKS, image publication and Argo CD rollout. Follow the Spot rebuild runbook. External provider and public HTTPS verification remain release gates.
+The non-HA Spot rebuild under ADR-0020 has deployed six backend slices, RabbitMQ, the unified public HTTPS frontend and private monitoring. Cloud Jenkins release 5 and public browser checks passed. The private owner administrator exists with MFA confirmation pending. Payment, SMTP, public member signup and complete production readiness remain gated. Follow the Spot rebuild runbook for current evidence and owner actions. Infrastructure phase descriptions in the following three paragraphs record the prior environment and do not establish current restore-test evidence.
 
 AWS staging Phase 07 verified five private service deployments before the EKS and NAT infrastructure was retired on 2026-12-10. Workload manifests and ECR images are retained. RDS, secrets, the stopped Jenkins controller, and the RabbitMQ disk remain in AWS. See the [prior rollout evidence](../runbooks/staging-workload-rollout.md) and [recovery procedure](../runbooks/eks-staging.md#retirement-procedure-only-when-approved). This infrastructure sequence differs from the product Phase 7 below.
 

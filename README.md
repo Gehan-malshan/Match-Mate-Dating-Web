@@ -1,8 +1,8 @@
 # MatchMate
 
-The AWS environment is being rebuilt after its compute, data, secrets, images and remote state were deleted. The new non-HA configuration uses Spot Jenkins, one single-zone Spot worker, one NAT gateway and Single-AZ RDS. See [the current rebuild runbook](docs/runbooks/spot-rebuild.md) and [ADR-0020](docs/adr/0020-single-worker-spot-rebuild.md). The older deployment records below are historical.
+AWS staging was rebuilt on 2026-12-21 with Spot Jenkins, one single-zone Spot EKS worker, one NAT gateway and private Single-AZ RDS. Account, Moderation, Event, Booking, Matchmaking and the GraphQL gateway are deployed with RabbitMQ and private Prometheus/Grafana monitoring. The unified frontend is available at https://dnv6vo8dv7ehr.cloudfront.net through private S3 and a CloudFront VPC origin. The owner deferred Payment and verification email, so public signup stays closed and venue payment is the supported event option. The first private administrator is created; owner authenticator confirmation remains required. See [the current rebuild runbook](docs/runbooks/spot-rebuild.md) and [ADR-0020](docs/adr/0020-single-worker-spot-rebuild.md).
 
-AWS staging is paused. EKS and both NAT gateways were retired on 2026-12-10. RDS, runtime secrets, ECR images, the stopped Jenkins controller, and the RabbitMQ disk were retained. See the [retirement and recovery runbook](docs/runbooks/eks-staging.md#retirement-procedure-only-when-approved) and [prior rollout evidence](docs/runbooks/staging-workload-rollout.md).
+Historical retirement record: EKS and both NAT gateways were retired on 2026-12-10. Further teardown later removed compute, data, secrets, images and remote state. The current rebuild did not restore the deleted data. See the [retirement and recovery runbook](docs/runbooks/eks-staging.md#retirement-procedure-only-when-approved) and [prior rollout evidence](docs/runbooks/staging-workload-rollout.md). Prior phase evidence below must not be read as current resource inventory.
 
 Staging GitOps tracks reviewed `main` manifests. The restricted root/check bootstrap is separate from the Phase 6 private RabbitMQ broker. A trusted operator bootstrapped credentials; durable messaging, private ingress, pod restart, and isolated snapshot restore have been verified. Terraform owns EBS CSI and Pod Identity. MatchMate application services remain separate deployment slices. See the [Kubernetes source guide](infrastructure/kubernetes/README.md), [ADR-0017](docs/adr/0017-staging-rabbitmq-persistence.md), and the [broker runbook](docs/runbooks/rabbitmq-staging.md).
 
@@ -30,8 +30,8 @@ This repository is a monorepo for one role-aware MatchMate website, a Go GraphQL
 - Messaging: RabbitMQ
 - Payments: PayHere
 - Containers: Docker and Docker Compose
-- CI/CD: Jenkins for the current Windows test and staging image pipeline; GitHub Actions for repository checks and targeted browser tests
-- Cloud CI learning lab: one `m7i-flex.large` EC2 hosts the Jenkins controller and a loopback SSH Linux agent with one executor; the controller has zero built-in executors. Jenkins uses loopback port 18088 so GraphQL browser tests can use port 8080. `Jenkinsfile.linux` validates the `gehan` development branch without publishing. The Windows `Jenkinsfile` remains the staging ECR publisher for trusted `main` builds. See [ADR-0013](docs/adr/0013-single-host-jenkins-lab.md) and the [single-host runbook](docs/runbooks/jenkins-single-host.md). This is a trusted educational lab, not production CI isolation.
+- CI/CD: GitHub Actions for PR checks and a main-only OIDC/SSM trigger; cloud Jenkins tests and publishes ECR images and frontend assets; reviewed digest promotion and Argo CD deploy Kubernetes workloads.
+- Cloud CI staging: one Spot `m7i-flex.large` EC2 hosts the loopback Jenkins controller and SSH agent. The controller has zero executors and the agent has one. `Jenkinsfile.linux` validates `gehan`; the trusted-main publisher tests and publishes nine ECR images and the frontend. GitHub queues it through OIDC/SSM without public Jenkins ingress or periodic polling. The shared host is a single trust domain for trusted code only. See [ADR-0020](docs/adr/0020-single-worker-spot-rebuild.md) and the current rebuild runbook.
 - Observability: OpenTelemetry with a suitable metrics, logs, and tracing backend
 
 ## Repository structure

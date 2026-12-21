@@ -26,7 +26,7 @@ try {
  foreach($property in @('startupProbe','livenessProbe','readinessProbe','ports')){$container.PSObject.Properties.Remove($property)}
  $container.command=@('/runtime/workload-launcher')
  # Kubelet expands Secret-backed env references. Values never enter the Job manifest or shell history.
- $container.args=@('exec','/account-admin-mfa','confirm','$(MFA_EMAIL)','$(MFA_CODE)')
+ $container | Add-Member -NotePropertyName args -NotePropertyValue @('exec','/account-admin-mfa','confirm','$(MFA_EMAIL)','$(MFA_CODE)') -Force
  $container.env=@($container.env)+@(
   @{name='MFA_EMAIL';valueFrom=@{secretKeyRef=@{name=$name;key='email'}}},
   @{name='MFA_CODE';valueFrom=@{secretKeyRef=@{name=$name;key='code'}}}

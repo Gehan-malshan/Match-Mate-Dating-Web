@@ -55,7 +55,7 @@ try {
  $container=$pod.containers[0]
  foreach($property in @('startupProbe','livenessProbe','readinessProbe','ports')){$container.PSObject.Properties.Remove($property)}
  $container.command=@('/runtime/workload-launcher')
- $container.args=@('exec','/account-bootstrap-admin')
+ $container | Add-Member -NotePropertyName args -NotePropertyValue @('exec','/account-bootstrap-admin') -Force
  $container.resources=@{requests=@{cpu='100m';memory='128Mi'};limits=@{cpu='1000m';memory='256Mi'}}
  $extraEnv=@(@{name='ACCOUNT_BOOTSTRAP_ADMIN';value='true'})
  $fields=@{BOOTSTRAP_ADMIN_EMAIL='email';BOOTSTRAP_ADMIN_PASSWORD='password';BOOTSTRAP_ADMIN_TOTP_SECRET='totpSecret';BOOTSTRAP_ADMIN_NICKNAME='nickname';BOOTSTRAP_ADMIN_DATE_OF_BIRTH='birthDate';BOOTSTRAP_OPERATOR_ARN='operator'}

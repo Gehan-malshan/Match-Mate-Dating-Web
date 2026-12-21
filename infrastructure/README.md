@@ -1,6 +1,6 @@
 # Infrastructure
 
-The current work is a non-HA Spot rebuild. Follow [the rebuild runbook](../docs/runbooks/spot-rebuild.md). Historical retained/deployed descriptions below do not establish current resource health.
+The current deployment is a non-HA Spot rebuild. Follow [the rebuild runbook](../docs/runbooks/spot-rebuild.md) for release evidence, access, rollback and remaining provider/MFA gates.
 
-This directory contains local Compose definitions and Terraform for the AWS staging VPC, ECR registry, Jenkins controller, EKS foundation, and private Single-AZ RDS PostgreSQL. The EKS cluster has two private managed workers across zones and same-zone NAT egress; no MatchMate application services are deployed on it yet. See [Terraform](terraform/README.md), the [EKS runbook](../docs/runbooks/eks-staging.md), the [RDS runbook](../docs/runbooks/rds-staging.md), and the [Jenkins runbook](../docs/runbooks/jenkins-single-host.md). Secrets and environment credentials must never be committed.
+This directory contains Compose, Terraform and GitOps sources for the VPC, ECR, Spot Jenkins, one private managed Spot EKS worker, one NAT, Single-AZ RDS and private CloudFront/S3/ALB edge. Account, Moderation, Event, Booking, Matchmaking and GraphQL run alongside RabbitMQ and Prometheus/Grafana. Payment and SMTP-dependent Notification remain undeployed by owner choice. See [Terraform](terraform/README.md), [Kubernetes](kubernetes/README.md) and the current rebuild runbook. Secrets and owner profile inputs must never be committed.
 

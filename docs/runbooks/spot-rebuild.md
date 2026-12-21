@@ -1,6 +1,6 @@
 # Spot staging rebuild
 
-The owner requested a non-HA AWS rebuild with Spot EC2. See ADR-0020. Rebuilding is in progress. Earlier rollout records are historical.
+The owner requested a non-HA AWS rebuild with Spot EC2. See ADR-0020. The selected deployment is running. Earlier rollout records are historical. Provider activation, owner MFA confirmation and the production gates below remain separate.
 
 ## Before and after
 
@@ -46,3 +46,61 @@ The operator's external IP-check service and AWS API requests used different egr
 Run terraform test from infrastructure/terraform/environments/staging. Mock-provider tests verify one NAT gateway, both private egress routes, one desired Spot node, single-zone worker placement and two-subnet control-plane placement. Also run Terraform formatting/validation, database-bootstrap Go checks and Kubernetes source checks. Local checks do not establish live deployment health.
 
 Revert application digests only with compatible schemas. Never reuse a historical saved Terraform plan. Jenkins stop interruptions retain its disk, and retained EBS remains after termination. RDS deletion protection and final-snapshot requirements remain enabled. Review retained data, EKS, NAT, IPv4, log and secret resources during teardown. Disk and database persistence provide no high availability. Budget alerts do not stop usage.
+
+## Verified deployment and access
+
+Verified on 2026-12-21. All ten registered Argo CD applications were Synced and Healthy. APIs and background workers for Account, Moderation, Event, Booking and Matchmaking, plus GraphQL, passed Kubernetes startup/readiness checks. RabbitMQ, Grafana, Prometheus and Alertmanager are running. No Payment or Notification application is registered.
+
+| Area | Current configuration and evidence |
+|---|---|
+| Compute | Two Spot m7i-flex.large instances, one for Jenkins/controller-agent and one private EKS worker. No second build-agent instance or standby worker. |
+| Network | One NAT, private worker/RDS, internal ALB, CloudFront VPC origin. Worker NodePort is reachable only from the ALB security group. |
+| Database | Fresh private Single-AZ PostgreSQL 17, seven isolated service databases and separate app/migration identities. Initial migrations and CONNECT denial were verified. |
+| Release | GitHub main OIDC/SSM trigger succeeded. EC2 Jenkins build 5 succeeded and published nine immutable ECR images plus frontend assets. |
+| GitOps | Reviewed main revisions, pinned digests and scoped projects. Services and monitoring require an explicit sync; root/bootstrap/broker self-heal without automatic pruning. |
+| Public website | https://dnv6vo8dv7ehr.cloudfront.net. Real Chromium checked landing, event list, login and unauthenticated admin redirect, with no page errors. |
+| Public API | Event catalogue returned an empty list from the fresh database. Registration returned REGISTRATION_UNAVAILABLE. Administrator login without MFA returned MFA_REQUIRED without a token or cookie. |
+| Monitoring | Grafana health returned database=ok. All 13 discovered Prometheus targets were up at verification. This is infrastructure monitoring, not proof of complete application instrumentation. |
+| Administrator | Private owner profile created. A second bootstrap completed idempotently. No temporary bootstrap Jobs or Secrets remained. Owner authenticator confirmation is still required. |
+
+Use the existing authenticated AWS profile. Refresh kubeconfig if needed.
+
+```powershell
+aws eks update-kubeconfig --name matchmate-staging --region ap-south-1 --profile matchmate-terraform-staging --alias matchmate-staging
+kubectl get applications -n argocd
+kubectl get pods -A
+kubectl top nodes
+```
+
+Jenkins has no public listener. Read the current host ID from its nonsecret parameter, then keep this tunnel terminal open.
+
+```powershell
+$jenkinsId = aws ssm get-parameter --name /matchmate/staging/jenkins/instance-id --region ap-south-1 --profile matchmate-terraform-staging --query Parameter.Value --output text
+aws ssm start-session --target $jenkinsId --document-name AWS-StartPortForwardingSession --parameters 'portNumber=18088,localPortNumber=18088' --region ap-south-1 --profile matchmate-terraform-staging
+```
+
+Open http://localhost:18088. The private bootstrap password remains on the controller at /var/lib/jenkins/bootstrap-admin-password. Retrieve it only through your own private operator session, never a shared SSM Run Command log.
+
+For Argo CD, use a separate terminal.
+
+```powershell
+kubectl port-forward -n argocd service/argocd-server 18443:443 --address 127.0.0.1
+```
+
+Open https://localhost:18443. Its bootstrap certificate is self-signed. Retrieve the initial administrator credential privately from the argocd-initial-admin-secret Kubernetes Secret, then change the bootstrap password. Do not paste it into chat or documentation.
+
+For Grafana, use a separate terminal.
+
+```powershell
+kubectl port-forward -n matchmate-observability service/matchmate-staging-observability-grafana 13000:80 --address 127.0.0.1
+```
+
+Open http://localhost:13000. Its administrator credential is in AWS Secrets Manager under matchmate/staging/observability/admin. Stop each local tunnel with Ctrl+C when finished.
+
+## Remaining gates and recovery limits
+
+The environment is a working, owner-selected staging deployment. It is not a completed production-readiness certification. The owner must confirm administrator MFA. Real SMTP, verification/recovery email and reopened public signup need provider configuration and delivery tests. PayHere and online payments need separate configuration and callback verification before enabling their deployment flags.
+
+A real member registration, venue booking/collection/check-in, image publication, moderation, matching and notification journey must be repeated against this fresh environment once the relevant owner/provider gates are open. Local/cloud CI evidence is not a substitute for that release exercise. Do not invent member accounts or public events to make the site look populated.
+
+Retained EBS and RDS automatic backups do not prove restore success. Repeat isolated restore and Spot-interruption drills for the new environment, approve retention/MFA recovery procedures, establish Jenkins/broker backup scheduling, add external alert delivery, and complete application metrics/tracing and edge-abuse controls before claiming production readiness. Historical restore evidence refers to the retired environment.
