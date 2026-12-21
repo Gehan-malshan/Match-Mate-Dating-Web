@@ -1,5 +1,7 @@
 # Staging automation scripts
 
+confirm-owner-mfa.ps1 is the interactive final step after the owner adds the private setup seed to their authenticator. It prompts for a hidden one-time code and sends the code and email through a temporary Kubernetes Secret. Job arguments contain environment references rather than their values. It confirms the existing MFA record without replacing it, revokes old sessions and removes the temporary Job and Secret. Wait for a fresh code before the first browser login.
+
 bootstrap-owner.ps1 creates a private first administrator through a short-lived, Account-owned Kubernetes Job. Supply the owner's actual email, nickname and ISO date of birth interactively. It generates the initial password and authenticator seed in AWS Secrets Manager, passes inputs through a temporary Kubernetes Secret and cleans temporary resources. Do not place personal inputs in Git, CI logs or shared examples. It leaves MFA unconfirmed and refuses to replace an existing administrator. Account must already be healthy with the new bootstrap binary. See the Account README and Spot rebuild runbook.
 
 bootstrap-observability.ps1 creates the private Grafana admin secret in Secrets Manager and Kubernetes. publish-frontend.sh builds against the approved website URL in infrastructure/deployments/staging.json, uploads hashed assets before index.html, retains older assets for rollback and never handles backend secrets. Jenkins may write only this frontend bucket, not the Terraform state bucket.
