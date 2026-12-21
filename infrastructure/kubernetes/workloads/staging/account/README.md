@@ -4,6 +4,8 @@ This source is registered and healthy in the current Spot staging rebuild. It in
 
 This slice uses the independently published `account-service` image and owns PostgreSQL database `matchmate_account`. Argo CD registration follows the reviewed rollout.
 
+The API Deployment pins Account image `sha-42bf378ea008-ec2-b8` by immutable digest for username-only password-confirmed deletion. Its ECR Basic scan completed with no reported findings. The outbox worker stays on its prior digest because its event publication behavior did not change. To roll back, restore the prior API digest and sync this child Application; migration 3 remains expanded and rollback of schema 3 is unsafe once email-free accounts exist.
+
 `ALLOWED_ORIGINS` includes the exact staged CloudFront web origin. Account checks it for refresh, logout, and password-confirmed deletion after the GraphQL gateway forwards the browser `Origin` header. Keep this value aligned with `GRAPHQL_ALLOWED_ORIGINS` in the gateway runtime ConfigMap; an absent production origin returns `ORIGIN_NOT_ALLOWED` for these security operations. The pod template `config-revision` changes with the ConfigMap so Argo replaces the Account API pod. Roll back by restoring the previous ConfigMap and template revision and syncing the child Application, recognizing that removing the public origin disables those operations again.
 
 Identity, sessions, verified profiles, and private preferences. Plan secure JWT keys, Notification security-mail route, and authoritative Moderation checks before runtime rollout.
