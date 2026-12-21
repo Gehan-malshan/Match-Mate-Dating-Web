@@ -57,7 +57,7 @@ spec:
               readOnly: false
       containers:
         - name: "api"
-          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/account-service@sha256:75fc13834137b4c2cb61dd6a8da2f9f6ec34f31b06fe1407eb7de1fd13e0d438"
+          image: "821058455182.dkr.ecr.ap-south-1.amazonaws.com/matchmate/staging/account-service@sha256:b30743a736f95c383586094c5486847dee2174ece71d0fa65871933a3b30e4e7"
           command:
             - "/runtime/workload-launcher"
             - "exec"
