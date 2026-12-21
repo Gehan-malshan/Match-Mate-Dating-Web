@@ -12,6 +12,8 @@ Event manager has **Delete** for draft/cancelled events (published or open event
 
 The draft event editor now has an optional event-photo picker and preview. It accepts JPEG/PNG/WebP, compresses to a bounded JPEG, saves the draft, then uploads the image. If upload fails, the draft remains saved and can be reopened to retry. Images cannot be replaced after publication. Choose only artwork the project has rights and consent to publish.
 
+After a successful save, the Event manager states whether the photo was attached and directs the administrator to **Publish**. A draft and its photo are private; the member catalogue and public media route expose them only after the required publication review. Opening registration is a later step that allows bookings within the configured registration window.
+
 The event draft editor lets an administrator choose pay at venue, PayHere online, or both. The setting is visible in managed events and becomes immutable after publication under the current draft-only edit API. New drafts default to pay at venue; older events stay online-only until deliberately edited while still drafts.
 
 When the unified staging frontend is built with `VITE_ONLINE_PAYMENTS_ENABLED=false`, online and both choices are disabled in the editor. The GraphQL gateway independently rejects new or updated event inputs without explicit `AT_VENUE` while online payments are closed. Existing online events remain visible for administrative review.

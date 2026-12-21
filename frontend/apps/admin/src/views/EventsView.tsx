@@ -45,17 +45,18 @@ export function EventsView({ account, events, loading, error, onViewRegistration
   return (
     <section className="admin-view">
       <header className="view-heading">
-        <div><p className="eyebrow">Event manager</p><h1>Shape every <em>encounter.</em></h1><p>Create private drafts, validate the schedule, and deliberately move approved events into public registration.</p></div>
+        <div><p className="eyebrow">Event manager</p><h1>Shape every <em>encounter.</em></h1><p>Save a private draft with an optional photo, then Publish after the required safety review. Members see the event and its photo only after publication. Open registration separately when bookings should begin.</p></div>
         <button className="primary-action" type="button" onClick={() => setEditing('new')}>Create new event <span aria-hidden="true">＋</span></button>
       </header>
 
       <div className="event-policy-banner"><span aria-hidden="true">⌾</span><div><strong>Administrator-only event controls</strong><p>Delete removes a draft or cancelled event from the active list without erasing booking history. Cancel a live event before deleting it.</p></div></div>
 
-      {editing && <EventEditor account={account} event={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} />}
+      {editing && <EventEditor account={account} event={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} onSaved={(imageAttached) => setMessage(imageAttached ? 'Draft saved with its photo attached. Use Publish on the event card to make both visible to members.' : 'Draft saved privately. Use Publish on the event card to make it visible to members.')} />}
       {reviewing && <PublicationReview event={reviewing} onClose={() => setReviewing(undefined)} onApprove={(approval) => void transition(reviewing, 'publish', approval)} />}
 
       <section className="panel event-catalog">
         <div className="panel-heading"><div><p className="eyebrow">Event inventory</p><h2>{showDeleted ? 'Deleted events' : 'Managed events'}</h2></div><button className="ghost-action" type="button" onClick={() => { setShowDeleted(!showDeleted); setMessage('') }}>{showDeleted ? 'Show active' : 'Show deleted'}</button></div>
+        {message && <p className="operation-message" role="status">{message}</p>}
         {visibleLoading && <p className="empty-state" role="status">Loading events…</p>}
         {visibleError && <p className="empty-state is-error" role="alert">The Event Service is unavailable or this session no longer has administrator access.</p>}
         {!visibleLoading && !visibleError && visibleEvents.length === 0 && <p className="empty-state">{showDeleted ? 'No deleted events.' : 'No active events exist yet. Create an administrator-owned draft to begin.'}</p>}
@@ -80,7 +81,6 @@ export function EventsView({ account, events, loading, error, onViewRegistration
             </article>
           ))}
         </div>
-        {message && <p className="operation-message" role="status">{message}</p>}
       </section>
     </section>
   )
@@ -103,7 +103,7 @@ function PublicationReview({ event, onClose, onApprove }: { event: ManagedEvent;
   </section>
 }
 
-function EventEditor({ account, event, onClose }: { account: AdminAccount; event?: ManagedEvent; onClose: () => void }) {
+function EventEditor({ account, event, onClose, onSaved }: { account: AdminAccount; event?: ManagedEvent; onClose: () => void; onSaved: (imageAttached: boolean) => void }) {
   const queryClient = useQueryClient()
   const [message, setMessage] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
@@ -131,6 +131,7 @@ function EventEditor({ account, event, onClose }: { account: AdminAccount; event
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin-events'] })
+      onSaved(Boolean(imageFile))
       onClose()
     },
     onError: (problem) => setMessage(formatProblem(problem as unknown as Problem)),
@@ -165,7 +166,7 @@ function EventEditor({ account, event, onClose }: { account: AdminAccount; event
         <fieldset><legend>Event image</legend><div className="field-grid"><label className="wide">Upload event photo <small>JPEG, PNG, or WebP. It will be resized and saved as JPEG without embedded metadata.</small><input name="eventImage" type="file" accept="image/jpeg,image/png,image/webp" onChange={(change) => setImageFile(change.currentTarget.files?.[0] ?? null)} /></label><p className="event-image-note">Use only artwork you have permission to publish. Avoid identifiable members and private venue details.</p>{preview && <img className="event-image-preview" src={preview} alt="Preview of selected event artwork" />}{!preview && !!event?.imageVersion && <p className="event-image-note">An image is attached. Choose a new file to replace it while this event is a draft.</p>}</div></fieldset>
         <fieldset><legend>Journey logistics</legend><div className="field-grid"><label>Starts<input name="startsAt" type="datetime-local" defaultValue={localDate(source.startsAt)} required /></label><label>Ends<input name="endsAt" type="datetime-local" defaultValue={localDate(source.endsAt)} required /></label><label>Registration opens<input name="registrationOpensAt" type="datetime-local" defaultValue={localDate(source.registrationOpensAt)} required /></label><label>Registration closes<input name="registrationClosesAt" type="datetime-local" defaultValue={localDate(source.registrationClosesAt)} required /></label></div></fieldset>
         <fieldset><legend>Capacity and matching</legend><div className="field-grid three"><label>Ticket price<input name="price" inputMode="decimal" defaultValue={source.price} placeholder="3500.00" required /></label><label>Currency<input name="currency" defaultValue={source.currency} minLength={3} maxLength={3} required /></label><label>Configured capacity<input name="configuredCapacity" type="number" min={1} max={10000} defaultValue={source.configuredCapacity} required /></label><label>How members pay<select name="paymentOptions" defaultValue={source.paymentOptions} required><option value="AT_VENUE">At the venue</option><option value="ONLINE" disabled={import.meta.env.VITE_ONLINE_PAYMENTS_ENABLED === 'false'}>Online with PayHere (coming soon)</option><option value="BOTH" disabled={import.meta.env.VITE_ONLINE_PAYMENTS_ENABLED === 'false'}>Either option (coming soon)</option></select></label><label className="wide">Matching ruleset<input name="matchingRulesetVersion" defaultValue={source.matchingRulesetVersion} required /></label></div></fieldset>
-        <div className="editor-footer"><p>Saving creates a private draft. Publication is a separate action.</p><div><button className="ghost-action" type="button" onClick={onClose}>Cancel</button><button className="primary-action" disabled={mutation.isPending}>{mutation.isPending ? 'Saving…' : 'Save private draft'}</button></div></div>
+        <div className="editor-footer"><p>Saving stores a private draft and its selected photo. Members see them only after you use Publish and complete the safety review.</p><div><button className="ghost-action" type="button" onClick={onClose}>Cancel</button><button className="primary-action" disabled={mutation.isPending}>{mutation.isPending ? 'Saving…' : 'Save private draft'}</button></div></div>
         {message && <p className="operation-message is-error" role="alert">{message}</p>}
       </form>
     </section>

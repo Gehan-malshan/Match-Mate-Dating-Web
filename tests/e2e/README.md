@@ -6,6 +6,8 @@ Critical journeys will cover registration, profile setup, event discovery, booki
 
 `browser/event-administration.spec.ts` uses Playwright Chromium against the real local GraphQL gateway and service stack. It signs in with a development administrator, creates a uniquely named draft with a fictional image, completes the publication review, publishes, cancels, deletes/restores, and opens the event-scoped registration ledger.
 
+After publication, the browser case confirms the event appears in member discovery and its public media route serves the attached JPEG. Drafts remain private; saving an image alone does not publish an event.
+
 The same suite also creates a separate fictional member and venue-only event, opens registration, reserves a confirmed seat through the member browser, and verifies that staff must record venue collection before check-in. The booking remains a confirmed seat even while payment is due. This is a local Compose test; it does not create public events or members in AWS staging.
 
 Start Docker Desktop and the backend, then run:
