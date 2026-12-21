@@ -21,7 +21,7 @@ type Repository struct{ pool *pgxpool.Pool }
 func New(pool *pgxpool.Pool) *Repository             { return &Repository{pool} }
 func (r *Repository) Ping(ctx context.Context) error { return r.pool.Ping(ctx) }
 func (r *Repository) AdminMemberIdentities(ctx context.Context, ids []string) ([]domain.AdminMemberIdentity, error) {
-	rows, err := r.pool.Query(ctx, `SELECT a.account_id::text, COALESCE(p.nickname,''), a.normalized_email FROM account a LEFT JOIN profile p USING(account_id) WHERE a.account_id::text = ANY($1)`, ids)
+	rows, err := r.pool.Query(ctx, `SELECT a.account_id::text, COALESCE(p.nickname,''), COALESCE(a.normalized_email,'') FROM account a LEFT JOIN profile p USING(account_id) WHERE a.account_id::text = ANY($1)`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +37,7 @@ func (r *Repository) AdminMemberIdentities(ctx context.Context, ids []string) ([
 	return result, rows.Err()
 }
 
-func (r *Repository) Register(ctx context.Context, in domain.RegisterInput, passwordHash string, verificationHash []byte, verificationExpiry time.Time, event domain.Event) (domain.Me, error) {
+func (r *Repository) Register(ctx context.Context, in domain.RegisterInput, passwordHash string, event domain.Event) (domain.Me, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return domain.Me{}, err
@@ -45,7 +45,8 @@ func (r *Repository) Register(ctx context.Context, in domain.RegisterInput, pass
 	defer tx.Rollback(ctx)
 	now := event.OccurredAt
 	id := uuid.NewString()
-	_, err = tx.Exec(ctx, `INSERT INTO account(account_id,normalized_email,status,verification_state,created_at,updated_at) VALUES($1,$2,'ACTIVE','PENDING',$3,$3)`, id, in.Email, now)
+	state := domain.VerificationNotRequired
+	_, err = tx.Exec(ctx, `INSERT INTO account(account_id,username,normalized_email,status,verification_state,created_at,updated_at) VALUES($1,$2,NULL,'ACTIVE',$3,$4,$4)`, id, in.Username, state, now)
 	if isUnique(err) {
 		return domain.Me{}, store.ErrConflict
 	}
@@ -64,18 +65,15 @@ func (r *Repository) Register(ctx context.Context, in domain.RegisterInput, pass
 	if _, err = tx.Exec(ctx, `INSERT INTO profile(account_id,nickname,date_of_birth,visibility,approval_state,updated_at) VALUES($1,$2,$3,'PRIVATE','PENDING',$4)`, id, in.Nickname, in.DateOfBirth, now); err != nil {
 		return domain.Me{}, err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO email_verification_token(token_hash,account_id,expires_at,created_at) VALUES($1,$2,$3,$4)`, verificationHash, id, verificationExpiry, now); err != nil {
-		return domain.Me{}, err
-	}
 	event.AggregateID = id
-	event.Payload = map[string]any{"accountId": id, "verificationState": "PENDING"}
+	event.Payload = map[string]any{"accountId": id, "verificationState": state}
 	if err = insertEvent(ctx, tx, event); err != nil {
 		return domain.Me{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return domain.Me{}, err
 	}
-	return domain.Me{Account: domain.Account{ID: id, Email: in.Email, Status: domain.AccountActive, Verification: domain.VerificationPending, Roles: []string{"member"}, CreatedAt: now, UpdatedAt: now}, Profile: domain.Profile{AccountID: id, Nickname: in.Nickname, DateOfBirth: in.DateOfBirth, Visibility: domain.VisibilityPrivate, Approval: domain.ApprovalPending, Version: 1, UpdatedAt: now}}, nil
+	return domain.Me{Account: domain.Account{ID: id, Username: in.Username, Email: "", Status: domain.AccountActive, Verification: state, Roles: []string{"member"}, CreatedAt: now, UpdatedAt: now}, Profile: domain.Profile{AccountID: id, Nickname: in.Nickname, DateOfBirth: in.DateOfBirth, Visibility: domain.VisibilityPrivate, Approval: domain.ApprovalPending, Version: 1, UpdatedAt: now}}, nil
 }
 
 func (r *Repository) VerifyEmail(ctx context.Context, hash []byte, now time.Time, event domain.Event) (domain.Account, error) {
@@ -224,9 +222,15 @@ func (r *Repository) VerifyAdminTOTP(ctx context.Context, id, code string, now t
 }
 
 func (r *Repository) CredentialsByEmail(ctx context.Context, email string) (store.Credential, error) {
+	return r.credentialsBy(ctx, "a.normalized_email", email)
+}
+func (r *Repository) CredentialsByUsername(ctx context.Context, username string) (store.Credential, error) {
+	return r.credentialsBy(ctx, "a.username", username)
+}
+func (r *Repository) credentialsBy(ctx context.Context, column, identifier string) (store.Credential, error) {
 	var c store.Credential
 	var roles []string
-	err := r.pool.QueryRow(ctx, `SELECT a.account_id,a.normalized_email,a.status,a.verification_state,a.token_version,a.created_at,a.updated_at,c.password_hash,COALESCE(array_agg(ra.role) FILTER (WHERE ra.revoked_at IS NULL),ARRAY[]::text[]) FROM account a JOIN credential c USING(account_id) LEFT JOIN role_assignment ra USING(account_id) WHERE a.normalized_email=$1 GROUP BY a.account_id,c.password_hash`, email).Scan(&c.Account.ID, &c.Account.Email, &c.Account.Status, &c.Account.Verification, &c.TokenVersion, &c.Account.CreatedAt, &c.Account.UpdatedAt, &c.PasswordHash, &roles)
+	err := r.pool.QueryRow(ctx, `SELECT a.account_id,a.username,COALESCE(a.normalized_email,''),a.status,a.verification_state,a.token_version,a.created_at,a.updated_at,c.password_hash,COALESCE(array_agg(ra.role) FILTER (WHERE ra.revoked_at IS NULL),ARRAY[]::text[]) FROM account a JOIN credential c USING(account_id) LEFT JOIN role_assignment ra USING(account_id) WHERE `+column+`=$1 GROUP BY a.account_id,c.password_hash`, identifier).Scan(&c.Account.ID, &c.Account.Username, &c.Account.Email, &c.Account.Status, &c.Account.Verification, &c.TokenVersion, &c.Account.CreatedAt, &c.Account.UpdatedAt, &c.PasswordHash, &roles)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, store.ErrNotFound
 	}
@@ -235,7 +239,7 @@ func (r *Repository) CredentialsByEmail(ctx context.Context, email string) (stor
 }
 func (r *Repository) AccountByEmail(ctx context.Context, email string) (domain.Account, error) {
 	var a domain.Account
-	err := r.pool.QueryRow(ctx, `SELECT a.account_id,a.normalized_email,a.status,a.verification_state,a.token_version,a.created_at,a.updated_at,COALESCE(array_agg(ra.role) FILTER (WHERE ra.revoked_at IS NULL),ARRAY[]::text[]) FROM account a LEFT JOIN role_assignment ra USING(account_id) WHERE a.normalized_email=$1 GROUP BY a.account_id`, email).Scan(&a.ID, &a.Email, &a.Status, &a.Verification, &a.TokenVersion, &a.CreatedAt, &a.UpdatedAt, &a.Roles)
+	err := r.pool.QueryRow(ctx, `SELECT a.account_id,a.username,COALESCE(a.normalized_email,''),a.status,a.verification_state,a.token_version,a.created_at,a.updated_at,COALESCE(array_agg(ra.role) FILTER (WHERE ra.revoked_at IS NULL),ARRAY[]::text[]) FROM account a LEFT JOIN role_assignment ra USING(account_id) WHERE a.normalized_email=$1 GROUP BY a.account_id`, email).Scan(&a.ID, &a.Username, &a.Email, &a.Status, &a.Verification, &a.TokenVersion, &a.CreatedAt, &a.UpdatedAt, &a.Roles)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, store.ErrNotFound
 	}
@@ -243,7 +247,7 @@ func (r *Repository) AccountByEmail(ctx context.Context, email string) (domain.A
 }
 func (r *Repository) AccountByID(ctx context.Context, id string) (domain.Account, error) {
 	var a domain.Account
-	err := r.pool.QueryRow(ctx, `SELECT a.account_id,a.normalized_email,a.status,a.verification_state,a.token_version,a.created_at,a.updated_at,COALESCE(array_agg(ra.role) FILTER (WHERE ra.revoked_at IS NULL),ARRAY[]::text[]) FROM account a LEFT JOIN role_assignment ra USING(account_id) WHERE a.account_id=$1 GROUP BY a.account_id`, id).Scan(&a.ID, &a.Email, &a.Status, &a.Verification, &a.TokenVersion, &a.CreatedAt, &a.UpdatedAt, &a.Roles)
+	err := r.pool.QueryRow(ctx, `SELECT a.account_id,a.username,COALESCE(a.normalized_email,''),a.status,a.verification_state,a.token_version,a.created_at,a.updated_at,COALESCE(array_agg(ra.role) FILTER (WHERE ra.revoked_at IS NULL),ARRAY[]::text[]) FROM account a LEFT JOIN role_assignment ra USING(account_id) WHERE a.account_id=$1 GROUP BY a.account_id`, id).Scan(&a.ID, &a.Username, &a.Email, &a.Status, &a.Verification, &a.TokenVersion, &a.CreatedAt, &a.UpdatedAt, &a.Roles)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, store.ErrNotFound
 	}
@@ -481,7 +485,7 @@ func (r *Repository) Deactivate(ctx context.Context, id string, event domain.Eve
 		return err
 	}
 	defer tx.Rollback(ctx)
-	tag, err := tx.Exec(ctx, `UPDATE account SET status='DEACTIVATED',normalized_email='deleted-'||account_id::text||'@example.invalid',token_version=token_version+1,deactivated_at=$2,updated_at=$2 WHERE account_id=$1 AND status<>'DEACTIVATED'`, id, event.OccurredAt)
+	tag, err := tx.Exec(ctx, `UPDATE account SET status='DEACTIVATED',username='deleted_'||replace(account_id::text,'-',''),normalized_email=NULL,token_version=token_version+1,deactivated_at=$2,updated_at=$2 WHERE account_id=$1 AND status<>'DEACTIVATED'`, id, event.OccurredAt)
 	if err != nil {
 		return err
 	}

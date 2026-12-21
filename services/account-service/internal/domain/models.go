@@ -3,21 +3,23 @@ package domain
 import "time"
 
 const (
-	AccountActive        = "ACTIVE"
-	AccountDeactivated   = "DEACTIVATED"
-	AccountSuspended     = "SUSPENDED"
-	VerificationPending  = "PENDING"
-	VerificationVerified = "VERIFIED"
-	VisibilityPrivate    = "PRIVATE"
-	VisibilityCommunity  = "COMMUNITY"
-	VisibilityHidden     = "HIDDEN"
-	ApprovalPending      = "PENDING"
-	ApprovalApproved     = "APPROVED"
-	ApprovalHidden       = "HIDDEN"
+	AccountActive           = "ACTIVE"
+	AccountDeactivated      = "DEACTIVATED"
+	AccountSuspended        = "SUSPENDED"
+	VerificationPending     = "PENDING"
+	VerificationVerified    = "VERIFIED"
+	VerificationNotRequired = "NOT_REQUIRED"
+	VisibilityPrivate       = "PRIVATE"
+	VisibilityCommunity     = "COMMUNITY"
+	VisibilityHidden        = "HIDDEN"
+	ApprovalPending         = "PENDING"
+	ApprovalApproved        = "APPROVED"
+	ApprovalHidden          = "HIDDEN"
 )
 
 type Account struct {
 	ID           string    `json:"id"`
+	Username     string    `json:"username"`
 	Email        string    `json:"email"`
 	Status       string    `json:"status"`
 	Verification string    `json:"verification"`
@@ -68,6 +70,7 @@ type CommunityProfile struct {
 	Interests     []string `json:"interests"`
 }
 type RegisterInput struct {
+	Username       string `json:"username"`
 	Email          string `json:"email"`
 	Password       string `json:"password"`
 	Nickname       string `json:"nickname"`

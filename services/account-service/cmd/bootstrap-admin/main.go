@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/base32"
 	"errors"
 	"fmt"
 	"os"
@@ -17,8 +16,7 @@ import (
 )
 
 type settings struct {
-	email, password, nickname, birthDate, totpSecret, operator, database string
-	mfaKey                                                               []byte
+	username, email, password, nickname, birthDate, operator, database string
 }
 
 func loadSettings() (settings, error) {
@@ -26,15 +24,24 @@ func loadSettings() (settings, error) {
 	if os.Getenv("ACCOUNT_BOOTSTRAP_ADMIN") != "true" {
 		return cfg, errors.New("BOOTSTRAP_NOT_ENABLED")
 	}
-	var err error
-	cfg.email, err = domain.NormalizeEmail(os.Getenv("BOOTSTRAP_ADMIN_EMAIL"))
-	if err != nil {
-		return cfg, errors.New("BOOTSTRAP_EMAIL_INVALID")
+	cfg.username = strings.ToLower(strings.TrimSpace(os.Getenv("BOOTSTRAP_ADMIN_USERNAME")))
+	if cfg.username == "" {
+		cfg.username = "admin"
+	}
+	if cfg.username != "admin" {
+		return cfg, errors.New("BOOTSTRAP_USERNAME_INVALID")
+	}
+	cfg.email = strings.TrimSpace(os.Getenv("BOOTSTRAP_ADMIN_EMAIL"))
+	if cfg.email != "" {
+		var err error
+		cfg.email, err = domain.NormalizeEmail(cfg.email)
+		if err != nil {
+			return cfg, errors.New("BOOTSTRAP_EMAIL_INVALID")
+		}
 	}
 	cfg.password = os.Getenv("BOOTSTRAP_ADMIN_PASSWORD")
 	cfg.nickname = strings.TrimSpace(os.Getenv("BOOTSTRAP_ADMIN_NICKNAME"))
 	cfg.birthDate = os.Getenv("BOOTSTRAP_ADMIN_DATE_OF_BIRTH")
-	cfg.totpSecret = os.Getenv("BOOTSTRAP_ADMIN_TOTP_SECRET")
 	cfg.operator = os.Getenv("BOOTSTRAP_OPERATOR_ARN")
 	cfg.database = os.Getenv("DATABASE_URL")
 	if len(cfg.password) < 24 || len(cfg.password) > 256 || utf8.RuneCountInString(cfg.nickname) < 2 || utf8.RuneCountInString(cfg.nickname) > 40 {
@@ -43,14 +50,6 @@ func loadSettings() (settings, error) {
 	dob, err := time.Parse("2006-01-02", cfg.birthDate)
 	if err != nil || dob.AddDate(18, 0, 0).After(time.Now().UTC()) {
 		return cfg, errors.New("BOOTSTRAP_BIRTH_DATE_INVALID")
-	}
-	seed, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(cfg.totpSecret)
-	if err != nil || len(seed) != 20 {
-		return cfg, errors.New("BOOTSTRAP_MFA_SEED_INVALID")
-	}
-	cfg.mfaKey, err = auth.DecodeMFAKey(os.Getenv("ADMIN_MFA_ENCRYPTION_KEY"))
-	if err != nil {
-		return cfg, errors.New("BOOTSTRAP_MFA_KEY_INVALID")
 	}
 	if cfg.database == "" || !strings.HasPrefix(cfg.operator, "arn:aws:") || strings.HasSuffix(cfg.operator, ":root") {
 		return cfg, errors.New("BOOTSTRAP_OPERATOR_INVALID")
@@ -72,13 +71,11 @@ func bootstrap(ctx context.Context, cfg settings) error {
 	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(48702001)`); err != nil {
 		return errors.New("BOOTSTRAP_LOCK_FAILED")
 	}
-	var existingEmail, existingHash string
-	var existingSeed []byte
-	err = tx.QueryRow(ctx, `SELECT a.normalized_email,c.password_hash,m.secret_ciphertext FROM account a JOIN credential c USING(account_id) JOIN role_assignment ra USING(account_id) LEFT JOIN admin_totp m USING(account_id) WHERE ra.role='admin' AND ra.revoked_at IS NULL LIMIT 1 FOR UPDATE OF a`).Scan(&existingEmail, &existingHash, &existingSeed)
+	var existingUsername, existingEmail, existingHash string
+	err = tx.QueryRow(ctx, `SELECT a.username,COALESCE(a.normalized_email,''),c.password_hash FROM account a JOIN credential c USING(account_id) JOIN role_assignment ra USING(account_id) WHERE ra.role='admin' AND ra.revoked_at IS NULL LIMIT 1 FOR UPDATE OF a`).Scan(&existingUsername, &existingEmail, &existingHash)
 	if err == nil {
 		matches, verifyErr := auth.VerifyPassword(cfg.password, existingHash)
-		seed, seedErr := auth.DecryptMFASecret(cfg.mfaKey, existingSeed)
-		if verifyErr != nil || !matches || existingEmail != cfg.email || seedErr != nil || seed != cfg.totpSecret {
+		if verifyErr != nil || !matches || existingUsername != cfg.username || existingEmail != cfg.email {
 			return errors.New("BOOTSTRAP_EXISTING_ADMIN_REFUSED")
 		}
 		return nil
@@ -90,22 +87,17 @@ func bootstrap(ctx context.Context, cfg settings) error {
 	if err != nil {
 		return errors.New("BOOTSTRAP_HASH_FAILED")
 	}
-	encryptedSeed, err := auth.EncryptMFASecret(cfg.mfaKey, cfg.totpSecret)
-	if err != nil {
-		return errors.New("BOOTSTRAP_MFA_ENCRYPTION_FAILED")
-	}
 	id, correlation := uuid.NewString(), uuid.NewString()
 	now := time.Now().UTC()
 	statements := []struct {
 		query string
 		args  []any
 	}{
-		{`INSERT INTO account(account_id,normalized_email,status,verification_state,created_at,updated_at) VALUES($1,$2,'ACTIVE','VERIFIED',$3,$3)`, []any{id, cfg.email, now}},
+		{`INSERT INTO account(account_id,username,normalized_email,status,verification_state,created_at,updated_at) VALUES($1,$2,$3,'ACTIVE',$4,$5,$5)`, []any{id, cfg.username, optionalEmail(cfg.email), verificationState(cfg.email), now}},
 		{`INSERT INTO credential(account_id,password_hash,changed_at) VALUES($1,$2,$3)`, []any{id, hash, now}},
 		{`INSERT INTO role_assignment(account_id,role,granted_at) VALUES($1,'admin',$2)`, []any{id, now}},
 		{`INSERT INTO profile(account_id,nickname,date_of_birth,visibility,approval_state,updated_at) VALUES($1,$2,$3,'PRIVATE','PENDING',$4)`, []any{id, cfg.nickname, cfg.birthDate, now}},
-		{`INSERT INTO admin_totp(account_id,secret_ciphertext,created_at) VALUES($1,$2,$3)`, []any{id, encryptedSeed, now}},
-		{`INSERT INTO audit_log(audit_id,actor_id,target_id,action,reason,prior_state,new_state,correlation_id,occurred_at) VALUES($1,$2,$3,'ADMIN_BOOTSTRAPPED','Initial owner-authorized administrator; MFA confirmation required','{}','{"role":"admin","verificationMethod":"OPERATOR_BOOTSTRAP","mfaConfirmationRequired":true}',$4,$5)`, []any{uuid.NewString(), cfg.operator, id, correlation, now}},
+		{`INSERT INTO audit_log(audit_id,actor_id,target_id,action,reason,prior_state,new_state,correlation_id,occurred_at) VALUES($1,$2,$3,'ADMIN_BOOTSTRAPPED','Initial owner-authorized administrator','{}','{"role":"admin","verificationMethod":"OPERATOR_BOOTSTRAP"}',$4,$5)`, []any{uuid.NewString(), cfg.operator, id, correlation, now}},
 	}
 	for _, statement := range statements {
 		if _, err = tx.Exec(ctx, statement.query, statement.args...); err != nil {
@@ -130,5 +122,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	fmt.Println("Initial administrator is present. Complete authenticator enrollment before sign-in.")
+	fmt.Println("Initial administrator is present. Sign in with the privately provisioned username and password.")
+}
+
+func optionalEmail(email string) any {
+	if email == "" {
+		return nil
+	}
+	return email
+}
+func verificationState(email string) string {
+	if email == "" {
+		return domain.VerificationNotRequired
+	}
+	return domain.VerificationVerified
 }

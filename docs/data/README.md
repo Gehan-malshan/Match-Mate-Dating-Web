@@ -1,5 +1,7 @@
 # MatchMate Data Architecture
 
+Account migration 3 adds a unique private `username` and makes `normalized_email` nullable. Existing accounts receive stable `user_<uuid>` usernames; the oldest administrator receives `admin`. New username registrations store no email and use `verification_state=NOT_REQUIRED`, which is never proof of verified email or identity. Account deletion clears email and pseudonymizes username. The down migration refuses to run after email-free accounts exist; use forward recovery.
+
 ## Staging physical topology
 
 Staging uses one private Single-AZ RDS PostgreSQL instance with seven separate logical service databases and application/migration roles; see [ADR-0015](../adr/0015-staging-single-az-postgres.md). It has no zone failover, does not isolate service performance, and cannot restore a single service through instance point-in-time recovery. Versioned migrations are applied and verified on all seven databases. An encrypted snapshot restore into a private instance in the second zone reproduced all seven schemas and application permissions. Workload-scoped secret access remains a deployment gate. Do not use the RDS master account as an application identity.

@@ -1,5 +1,7 @@
 # MatchMate Base Design System — Midnight Chemistry
 
+The current login and registration copy follows ADR-0021: one shared username/password login for members and the private admin, with no TOTP field; the registration form collects username rather than email and keeps Google signup as a future option. Preserve the existing visual tokens, accessible labels, and clear password-recovery limitation text.
+
 Security link pages (`/verify-email`, `/forgot-password`, `/reset-password`) reuse the existing dark login card and action tokens. The administrator authenticator field belongs to the shared login form and uses the same accessible label/input treatment. Account deletion uses a plain confirmation panel in the private profile workspace; security and confirmation text take priority over decorative motion.
 
 Event-specific artwork may replace the existing catalogue and detail hero images only when attached by an administrator to a draft and served through the Event media route after publication. Keep the current dark gradient wash for legible text, cover crop rather than stretch, and the existing project artwork as fallback. Avoid imagery that reveals attendees, contact details, or exact private venue details without approved rights and consent. See [ADR-0002](../adr/0002-event-image-storage.md).

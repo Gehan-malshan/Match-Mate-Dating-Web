@@ -1,6 +1,6 @@
 # Spot staging rebuild
 
-The owner requested a non-HA AWS rebuild with Spot EC2. See ADR-0020. The selected deployment is running. Earlier rollout records are historical. Provider activation, owner MFA confirmation and the production gates below remain separate.
+The owner requested a non-HA AWS rebuild with Spot EC2. See ADR-0020. The selected deployment is running. Earlier rollout records are historical. ADR-0021 changes the planned signup/admin sign-in: username signup needs Account migration 3 and image promotion before opening the registration gate; admin MFA is not required. Provider activation and other production gates remain separate.
 
 ## Before and after
 
@@ -18,7 +18,7 @@ The replacement selects a persistent Spot Jenkins instance, one managed Spot wor
 6. Enable EKS and review/apply a fresh plan. Verify Spot capacity, Pod Identity, EBS CSI, DNS, CNI enforcement and secret-provider add-ons.
 7. Reinstall Argo CD and initialize RabbitMQ credentials before its automated application sync. Restore a broker disk with matching credentials or initialize clean storage. Initialize runtime secrets and restricted broker users without logging values.
 8. Publish nine tested immutable images using the trusted main Jenkins job. Review scans and replace old digests before service syncs.
-9. Supply verified SMTP, PayHere Sandbox settings and approved HTTPS origins. Complete missing Argo CD registrations and public ingress. Keep public registration closed until real verification email works.
+9. Complete missing Argo CD registrations and public ingress. Keep public registration closed until Account migration 3, the Account/gateway image promotion, and a private username signup/login smoke test complete. SMTP and PayHere remain separate deferred capabilities.
 10. Verify each service and background worker, browser sessions, role/object authorization, notifications, bookings, payment callbacks and live matching. Add operational monitoring and test backup/restore and Spot interruption recovery before declaring completion.
 
 ## Tests and rollback
@@ -63,7 +63,7 @@ Verified on 2026-12-21. All ten registered Argo CD applications were Synced and 
 | Public website | https://dnv6vo8dv7ehr.cloudfront.net. Real Chromium checked landing, event list, login and unauthenticated admin redirect, with no page errors. |
 | Public API | Event catalogue returned an empty list from the fresh database. Registration returned REGISTRATION_UNAVAILABLE. Administrator login without MFA returned MFA_REQUIRED without a token or cookie. |
 | Monitoring | Grafana health returned database=ok. All 13 discovered Prometheus targets were up at verification. This is infrastructure monitoring, not proof of complete application instrumentation. |
-| Administrator | Private owner profile created. A second bootstrap completed idempotently. No temporary bootstrap Jobs or Secrets remained. Owner authenticator confirmation is still required. |
+| Administrator | Private owner profile created. A second bootstrap completed idempotently. No temporary bootstrap Jobs or Secrets remained. ADR-0021 removes the authenticator requirement; the existing password remains operator-held. |
 
 Use the existing authenticated AWS profile. Refresh kubeconfig if needed.
 
@@ -101,7 +101,7 @@ Open http://localhost:13000. Its administrator credential is in AWS Secrets Mana
 
 ## Remaining gates and recovery limits
 
-The environment is a working, owner-selected staging deployment. It is not a completed production-readiness certification. The owner must confirm administrator MFA. Real SMTP, verification/recovery email and reopened public signup need provider configuration and delivery tests. PayHere and online payments need separate configuration and callback verification before enabling their deployment flags.
+The environment is a working, owner-selected staging deployment. It is not a completed production-readiness certification. ADR-0021 removes administrator MFA and introduces username signup without email verification; staged signup requires migration/image promotion and smoke tests before enabling its gateway/frontend flags. Safe recovery for email-free accounts remains an open policy. PayHere and online payments need separate configuration and callback verification before enabling their deployment flags.
 
 A real member registration, venue booking/collection/check-in, image publication, moderation, matching and notification journey must be repeated against this fresh environment once the relevant owner/provider gates are open. Local/cloud CI evidence is not a substitute for that release exercise. Do not invent member accounts or public events to make the site look populated.
 

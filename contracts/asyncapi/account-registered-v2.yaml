@@ -1,0 +1,33 @@
+asyncapi: 3.0.0
+info: {title: MatchMate Username Account Registration Event, version: 2.0.0}
+channels:
+  accountRegistered:
+    address: account.AccountRegistered
+    messages:
+      accountRegistered: {$ref: '#/components/messages/AccountRegistered'}
+operations:
+  publishAccountRegistered: {action: send, channel: {$ref: '#/channels/accountRegistered'}, summary: Published from the Account transactional outbox.}
+components:
+  messages:
+    AccountRegistered:
+      name: AccountRegistered
+      contentType: application/json
+      payload:
+        type: object
+        required: [eventId,eventType,schemaVersion,occurredAt,aggregateId,correlationId,payload]
+        properties:
+          eventId: {type: string, format: uuid}
+          eventType: {const: AccountRegistered}
+          schemaVersion: {const: 2}
+          occurredAt: {type: string, format: date-time}
+          aggregateId: {type: string, format: uuid}
+          correlationId: {type: string}
+          causationId: {type: string}
+          actorId: {type: string}
+          payload:
+            type: object
+            required: [accountId, verificationState]
+            properties:
+              accountId: {type: string, format: uuid}
+              verificationState: {const: NOT_REQUIRED, description: No email or identity verification was performed.}
+            additionalProperties: false

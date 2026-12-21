@@ -44,13 +44,6 @@ func main() {
 	if cfg.ModerationURL != "" {
 		app.SetSafety(safety.New(cfg.ModerationURL, cfg.ModerationToken))
 	}
-	if cfg.AdminMFAEncryptionKey != "" {
-		key, keyErr := auth.DecodeMFAKey(cfg.AdminMFAEncryptionKey)
-		if keyErr != nil {
-			panic(keyErr)
-		}
-		app.SetAdminMFAKey(key)
-	}
 	if cfg.SecurityMailURL != "" {
 		app.SetSecurityMailer(securitymail.New(cfg.SecurityMailURL, cfg.SecurityMailToken))
 	}

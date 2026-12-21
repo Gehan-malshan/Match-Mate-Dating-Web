@@ -1,6 +1,6 @@
 scalar JSON
 
-type Account { id: ID!, email: String!, status: String!, verification: String!, roles: [String!]! }
+type Account { id: ID!, username: String!, email: String!, status: String!, verification: String!, roles: [String!]! }
 type Profile { accountID: ID!, nickname: String!, dateOfBirth: String!, broadLocation: String!, bio: String!, visibility: String!, approval: String!, interests: [String!]!, version: Int! }
 type MatchingPreferences { minAge: Int!, maxAge: Int!, intentions: [String!]!, interestedIn: [String!]!, languages: [String!]!, dealBreakers: [String!]! }
 type Me { account: Account!, profile: Profile!, preferences: MatchingPreferences }
@@ -36,7 +36,7 @@ type Unmatched { participantId: ID!, participantCode: String, reason: String! }
 type MatchingRun { runId: ID!, eventId: ID!, runVersion: Int!, version: Int!, status: String!, rulesetVersion: String!, optimizerVersion: String!, tieBreakPolicy: String!, participantCount: Int!, eligiblePairCount: Int!, createdBy: ID!, createdAt: String!, updatedAt: String!, suggestions: [Pairing!], selections: [Pairing!], unmatched: [Unmatched!], candidates: [Candidate!] }
 type MatchingRunPage { items: [MatchingRun!]! }
 
-input RegisterInput { email: String!, password: String!, nickname: String!, dateOfBirth: String!, consentVersion: String! }
+input RegisterInput { username: String, email: String, password: String!, nickname: String!, dateOfBirth: String!, consentVersion: String! }
 input ProfileInput { nickname: String, broadLocation: String, bio: String, visibility: String, interests: [String!], expectedVersion: Int! }
 input PreferencesInput { minAge: Int, maxAge: Int, intentions: [String!], interestedIn: [String!], languages: [String!], dealBreakers: [String!] }
 input CheckoutCustomerInput { bookingId: ID!, firstName: String!, lastName: String!, email: String!, phone: String!, address: String!, city: String!, country: String! }
@@ -71,7 +71,7 @@ type Mutation {
   requestPasswordReset(email: String!): OperationResult!
   resetPassword(token: String!, password: String!): OperationResult!
   deleteMyAccount(password: String!): OperationResult!
-  login(email: String!, password: String!, totpCode: String): AuthPayload!
+  login(username: String, email: String, password: String!, totpCode: String): AuthPayload!
   appealModerationAction(actionId: ID!, reason: String!): ModerationAppeal!
   refreshSession: AuthPayload!
   logout: OperationResult!

@@ -11,6 +11,27 @@ test.beforeAll(async ({ request }) => {
   }
 })
 
+test('a member creates a username account and signs in without email', async ({ page }) => {
+  const username = `member_${Date.now()}`
+  const password = 'MatchMateBrowserTest123!'
+  await page.goto('/register', { waitUntil: 'domcontentloaded' })
+  await page.getByLabel('Nickname').fill('Browser Member')
+  await page.getByLabel('Date of birth').fill('1995-01-01')
+  await page.getByRole('button', { name: /Continue journey/i }).click()
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: /Continue journey/i }).click()
+  await page.getByRole('button', { name: /Continue journey/i }).click()
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: /Create private profile/i }).click()
+  await expect(page.getByRole('status')).toContainText('created')
+  await page.goto('/login')
+  await page.getByLabel('Username').fill(username)
+  await page.locator('input[autocomplete="current-password"]').fill(password)
+  await page.getByRole('button', { name: /Continue your journey/i }).click()
+  await expect(page).toHaveURL(/\/app\/profile$/)
+})
+
 test('administrator completes the event lifecycle and opens registrations', async ({ page }) => {
   // The full local stack shares a small Jenkins agent with Chromium. Keep
   // per-action assertions bounded while allowing the complete journey time.
@@ -19,7 +40,7 @@ test('administrator completes the event lifecycle and opens registrations', asyn
 
   await test.step('sign in and create a draft with an image', async () => {
     await page.goto('/login', { waitUntil: 'domcontentloaded' })
-    await page.getByLabel('Email address').fill(adminEmail)
+    await page.getByLabel('Username').fill(adminEmail)
     await page.locator('input[autocomplete="current-password"]').fill(adminPassword)
     await page.getByRole('button', { name: /Continue your journey/i }).click()
     await expect(page).toHaveURL(/\/admin$/)

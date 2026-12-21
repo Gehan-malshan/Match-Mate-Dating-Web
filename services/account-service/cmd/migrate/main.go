@@ -75,10 +75,22 @@ func main() {
 			panic(err)
 		}
 	}
+	var usernameApplied bool
+	if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM schema_migration WHERE version=3)`).Scan(&usernameApplied); err != nil {
+		panic(err)
+	}
+	if !usernameApplied {
+		if _, err = tx.Exec(ctx, migrations.UsernameAuthUp); err != nil {
+			panic(err)
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO schema_migration(version,applied_at) VALUES(3,now())`); err != nil {
+			panic(err)
+		}
+	}
 	if err = tx.Commit(ctx); err != nil {
 		panic(err)
 	}
-	fmt.Println("account-service migrations through version 2 applied")
+	fmt.Println("account-service migrations through version 3 applied")
 }
 
 func existingVersionOneTables(ctx context.Context, tx pgx.Tx) (int, error) {

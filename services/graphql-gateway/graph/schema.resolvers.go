@@ -61,13 +61,22 @@ func (r *mutationResolver) DeleteMyAccount(ctx context.Context, password string)
 }
 
 // Login is the resolver for the login field.
-func (r *mutationResolver) Login(ctx context.Context, email string, password string, totpCode *string) (*model.AuthPayload, error) {
+func (r *mutationResolver) Login(ctx context.Context, username *string, email *string, password string, totpCode *string) (*model.AuthPayload, error) {
 	var auth model.AuthPayload
 	code := ""
 	if totpCode != nil {
 		code = *totpCode
 	}
-	if err := r.Upstream.Do(ctx, r.Upstream.Services.Account, "/auth/login", http.MethodPost, map[string]string{"email": email, "password": password, "totpCode": code}, &auth, nil); err != nil {
+	identifier := ""
+	if username != nil {
+		identifier = *username
+	} else if email != nil {
+		identifier = *email
+	}
+	if identifier == "" {
+		return nil, &upstream.Problem{Code: "LOGIN_IDENTIFIER_REQUIRED", Detail: "Enter a username and password.", Status: http.StatusBadRequest}
+	}
+	if err := r.Upstream.Do(ctx, r.Upstream.Services.Account, "/auth/login", http.MethodPost, map[string]string{"username": identifier, "password": password, "totpCode": code}, &auth, nil); err != nil {
 		return nil, err
 	}
 	if onlyAppeal(auth.Roles) {

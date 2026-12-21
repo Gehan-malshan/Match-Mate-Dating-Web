@@ -1,5 +1,7 @@
 # Docker Compose
 
+Account migration 3 adds/backfills usernames before the Account API starts. Local GraphQL registration defaults enabled; the web registration form defaults enabled unless `VITE_REGISTRATION_ENABLED=false`. New members register with username/password; `admin` remains a private fixture/bootstrap username. Email recovery and online payments are independent disabled frontend flags.
+
 Service-to-service calls inside the root Compose network use Compose service names (`account-api`, `event-api`), including Account JWKS and Booking's Event lookup. Host-published ports are for the browser and developer tools. This keeps the stack portable between Docker Desktop and Linux CI runners.
 
 The root Booking migration applies version 6 before Booking API startup. The admin Registrations table then records venue collection and check-in through the GraphQL gateway. Confirmed venue bookings cannot be cancelled. See `docs/adr/0006-venue-collection-and-checkin.md`.

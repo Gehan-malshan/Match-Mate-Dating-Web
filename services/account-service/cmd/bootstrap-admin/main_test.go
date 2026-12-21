@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/hex"
 	"net/url"
 	"os"
@@ -22,10 +21,8 @@ func validEnvironment(t *testing.T) {
 		"ACCOUNT_BOOTSTRAP_ADMIN": "true", "BOOTSTRAP_ADMIN_EMAIL": "owner@example.test",
 		"BOOTSTRAP_ADMIN_PASSWORD": strings.Repeat("fixture-password-", 3),
 		"BOOTSTRAP_ADMIN_NICKNAME": "Owner", "BOOTSTRAP_ADMIN_DATE_OF_BIRTH": "1990-01-01",
-		"BOOTSTRAP_ADMIN_TOTP_SECRET": strings.Repeat("A", 32),
-		"BOOTSTRAP_OPERATOR_ARN":      "arn:aws:iam::123456789012:user/operator",
-		"ADMIN_MFA_ENCRYPTION_KEY":    base64.StdEncoding.EncodeToString(make([]byte, 32)),
-		"DATABASE_URL":                "postgres://unused.example.test/account",
+		"BOOTSTRAP_OPERATOR_ARN": "arn:aws:iam::123456789012:user/operator",
+		"DATABASE_URL":           "postgres://unused.example.test/account",
 	}
 	for key, value := range values {
 		t.Setenv(key, value)
@@ -42,7 +39,7 @@ func TestBootstrapRequiresExplicitOperatorInputs(t *testing.T) {
 		"BOOTSTRAP_ADMIN_EMAIL":         "invalid",
 		"BOOTSTRAP_ADMIN_PASSWORD":      "public-short",
 		"BOOTSTRAP_ADMIN_DATE_OF_BIRTH": "2990-01-01",
-		"BOOTSTRAP_ADMIN_TOTP_SECRET":   "invalid",
+		"BOOTSTRAP_ADMIN_USERNAME":      "other_admin",
 		"BOOTSTRAP_OPERATOR_ARN":        "arn:aws:iam::123456789012:root",
 	} {
 		t.Run(key, func(t *testing.T) {
@@ -82,7 +79,7 @@ func TestPostgresBootstrapIsAtomicIdempotentAndPrivate(t *testing.T) {
 	if _, err = conn.Exec(ctx, "SET search_path TO "+quoted); err != nil {
 		t.Fatal(err)
 	}
-	for _, migration := range []string{"000001_init.up.sql", "000002_security.up.sql"} {
+	for _, migration := range []string{"000001_init.up.sql", "000002_security.up.sql", "000003_username_auth.up.sql"} {
 		raw, readErr := os.ReadFile(filepath.Join("..", "..", "migrations", migration))
 		if readErr != nil {
 			t.Fatal(readErr)
@@ -133,7 +130,7 @@ func TestPostgresBootstrapIsAtomicIdempotentAndPrivate(t *testing.T) {
 	if err = conn.QueryRow(ctx, "SELECT new_state::text FROM audit_log").Scan(&metadata); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(metadata, cfg.email) || strings.Contains(metadata, cfg.password) || strings.Contains(metadata, cfg.totpSecret) {
+	if strings.Contains(metadata, cfg.email) || strings.Contains(metadata, cfg.password) {
 		t.Fatal("audit leaked private bootstrap input")
 	}
 }

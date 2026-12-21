@@ -1,5 +1,7 @@
 # AsyncAPI and RabbitMQ Contracts
 
+ADR-0021: username-only `account.AccountRegistered` uses [version 2](account-registered-v2.yaml) with `verificationState=NOT_REQUIRED`. Consumers must not interpret this as verified email or identity. Notification accepts both old v1 and new v2 for this fact and may create in-app delivery from the account ID; email delivery requires an independently verified address. Other Account facts stay at v1.
+
 Implemented schemas cover Account/Profile, Event, Booking, Matchmaking, Payment, and minimum-safe Moderation enforcement facts. `notification-consumer-v1.yaml` defines Notification's supported bindings and operations-only dead-letter queue. Moderation uses a transactional outbox and publisher-confirmed relay; Account, Booking, Matchmaking, and Notification inbox consumers for its enforcement facts remain required. Matchmaking relay wiring, broader Notification recipients, retry exchanges, and replay tooling remain planned.
 
 This directory contains canonical event schemas. `account-events-v1.yaml` documents implemented Account/Profile facts; broader exchange/consumer contracts remain planned.

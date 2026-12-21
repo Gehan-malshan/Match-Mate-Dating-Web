@@ -7,3 +7,6 @@ var Up string
 
 //go:embed 000002_security.up.sql
 var SecurityUp string
+
+//go:embed 000003_username_auth.up.sql
+var UsernameAuthUp string

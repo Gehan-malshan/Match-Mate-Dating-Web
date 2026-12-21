@@ -1,5 +1,7 @@
 # MatchMate Developer Workstation Setup
 
+Current local authentication (ADR-0021): Account migration applies through version 3. The web registration form defaults on locally and asks for username/password, adult DOB, nickname, and consent. The GraphQL registration gate defaults on locally. The seeded admin username is `admin` (development password from the seed instructions); staged admin credentials remain in the operator's secret manager. Do not enable historical TOTP for current login. Email recovery for username-only accounts is unavailable.
+
 Account security integration: the root ignored `.env` can enable SMTP verification/recovery links with `NOTIFICATION_PROVIDER=smtp`, provider credentials, `SECURITY_MAIL_TOKEN`, and `SECURITY_PUBLIC_URL`. Set `ADMIN_MFA_ENCRYPTION_KEY` to test administrator TOTP, then enroll/confirm through the Account container as shown in `docs/runbooks/account-security.md`. The default development sink discards security emails. The account migration job now applies versions 1 and 2 idempotently.
 
 This is the canonical setup guide for developers and coding agents working in Visual Studio Code. The repository now contains executable frontend, Account/Profile, Event, Matchmaking, Booking, Payment, Notification, and initial Moderation slices.

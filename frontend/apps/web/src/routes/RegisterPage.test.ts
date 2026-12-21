@@ -4,7 +4,7 @@ import { toRegistrationRequest } from './RegisterPage'
 describe('registration API payload', () => {
   it('does not send the UI-only consent checkbox as an unknown API field', () => {
     const request = toRegistrationRequest({
-      email: 'member@example.com',
+      username: 'member_one',
       password: 'MatchMateTest123!',
       nickname: 'Member',
       dateOfBirth: '1995-01-01',
@@ -12,7 +12,7 @@ describe('registration API payload', () => {
     })
 
     expect(request).toEqual({
-      email: 'member@example.com',
+      username: 'member_one',
       password: 'MatchMateTest123!',
       nickname: 'Member',
       dateOfBirth: '1995-01-01',
