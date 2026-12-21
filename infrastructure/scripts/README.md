@@ -6,6 +6,8 @@ bootstrap-owner.ps1 creates a private first administrator through a short-lived,
 
 bootstrap-observability.ps1 creates the private Grafana admin secret in Secrets Manager and Kubernetes. publish-frontend.sh builds against the approved website URL in infrastructure/deployments/staging.json, uploads hashed assets before index.html, retains older assets for rollback and never handles backend secrets. Jenkins may write only this frontend bucket, not the Terraform state bucket.
 
+The staging publisher sets frontend capability flags for closed registration, email delivery, and online checkout. This makes unavailable actions explain their status before making requests. The corresponding GraphQL gateway flags remain mandatory enforcement; changing the frontend bundle alone does not reopen a service. Reenable only after the verification/email and PayHere rollout gates pass, then rebuild and republish.
+
 bootstrap-jenkins.sh installs the private Ubuntu controller tools through AWS Systems Manager. It verifies official Go and Node archive checksums, installs the pinned Bun release, configures loopback SSH and the Jenkins listener, creates a private administrator password file and installs required plugins. Public package files are readable by package managers and build users. Credential files remain owner-only. Run only on the intended Terraform-managed host as root.
 
 After plugin installation, configure-jenkins.groovy is installed as an init hook. It creates a one-executor SSH agent using known-host verification and two trusted SCM jobs. The controller has zero executors. The generated administrator password stays in /var/lib/jenkins/bootstrap-admin-password. Never print it in SSM logs or Git.

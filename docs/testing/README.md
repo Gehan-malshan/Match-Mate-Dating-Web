@@ -1,5 +1,7 @@
 # MatchMate Testing and Quality Strategy
 
+Staging capability gates now have GraphQL tests for closed registration, email-link requests, online booking/checkout, and online event configuration, including the still-allowed venue event path. Frontend tests verify that disabled signup and checkout actions explain their status without creating an online hold, while venue reservation remains available. Run `bun run test:web`, `bun run typecheck:web`, `bun run build:web`, and `go -C services/graphql-gateway test ./graph ./internal/config`. A staging build also needs all three `VITE_*_ENABLED=false` values to match the gateway deployment flags; browser and live rollout checks remain necessary after publishing.
+
 The monitoring source includes reviewed Helm inputs. Source tests require the approved dependency with a concrete version, an existing Grafana admin Secret and private monitoring Services. Secret manifests still fail policy when placed in a Helm input filename. Helm dependency build/lint/template and a live Argo sync supplement these source tests.
 
 The non-HA Spot rebuild adds credential-free Terraform mock-provider plans for single NAT routing, Spot worker count and zone placement, and CNI prefix delegation. The staging infrastructure workflow runs terraform test after validation. Kubernetes source tests preserve ClusterIP for owner APIs and require the gateway's private ALB NodePort 30080, Local traffic policy and restricted private-subnet ingress. Live rollout, node replacement and ALB target checks remain required.

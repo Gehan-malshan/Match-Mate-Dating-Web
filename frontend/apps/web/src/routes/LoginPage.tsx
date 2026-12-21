@@ -108,7 +108,7 @@ export function LoginPage() {
             const graphqlURL = import.meta.env.VITE_GRAPHQL_API_URL ?? 'http://localhost:8080/graphql'
             window.location.assign(new URL('/auth/google/start', graphqlURL).toString())
           }}>
-            <span aria-hidden="true">G</span> Continue with Google
+            <img src="/brand/google-g.png" alt="" width="20" height="20" /> Continue with Google
           </button>
           <p className="login-privacy-note">Your email, date of birth, and matching preferences stay private.</p>
           <p className="login-register">New to MatchMate? <Link to="/register">Create your private profile</Link></p>

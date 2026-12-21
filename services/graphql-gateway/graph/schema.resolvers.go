@@ -32,12 +32,18 @@ func (r *mutationResolver) VerifyEmail(ctx context.Context, token string) (*mode
 
 // ResendVerification is the resolver for the resendVerification field.
 func (r *mutationResolver) ResendVerification(ctx context.Context, email string) (*model.OperationResult, error) {
+	if r.EmailDeliveryDisabled {
+		return nil, &upstream.Problem{Code: "EMAIL_DELIVERY_UNAVAILABLE", Detail: "Verification emails will be available in a future release.", Status: http.StatusServiceUnavailable}
+	}
 	err := r.Upstream.Do(ctx, r.Upstream.Services.Account, "/auth/resend-verification", http.MethodPost, map[string]string{"email": email}, nil, nil)
 	return &model.OperationResult{Success: err == nil}, err
 }
 
 // RequestPasswordReset is the resolver for the requestPasswordReset field.
 func (r *mutationResolver) RequestPasswordReset(ctx context.Context, email string) (*model.OperationResult, error) {
+	if r.EmailDeliveryDisabled {
+		return nil, &upstream.Problem{Code: "EMAIL_DELIVERY_UNAVAILABLE", Detail: "Recovery emails will be available in a future release.", Status: http.StatusServiceUnavailable}
+	}
 	err := r.Upstream.Do(ctx, r.Upstream.Services.Account, "/auth/request-password-reset", http.MethodPost, map[string]string{"email": email}, nil, nil)
 	return &model.OperationResult{Success: err == nil}, err
 }
@@ -201,6 +207,9 @@ func (r *mutationResolver) CreateEvent(ctx context.Context, input model.EventInp
 	if _, err := r.Upstream.RequireAdmin(ctx); err != nil {
 		return nil, err
 	}
+	if r.OnlinePaymentsDisabled && (input.PaymentOptions == nil || *input.PaymentOptions != "AT_VENUE") {
+		return nil, &upstream.Problem{Code: "ONLINE_PAYMENTS_UNAVAILABLE", Detail: "Online payment events will be available in a future release. Select pay at venue.", Status: http.StatusServiceUnavailable}
+	}
 	var result model.Event
 	err := r.Upstream.Do(ctx, r.Upstream.Services.Event, "/events", http.MethodPost, input, &result, nil)
 	return &result, err
@@ -220,6 +229,9 @@ func (r *mutationResolver) UploadEventImage(ctx context.Context, eventID string,
 func (r *mutationResolver) UpdateEvent(ctx context.Context, eventID string, input model.EventInput, expectedVersion int) (*model.Event, error) {
 	if _, err := r.Upstream.RequireAdmin(ctx); err != nil {
 		return nil, err
+	}
+	if r.OnlinePaymentsDisabled && (input.PaymentOptions == nil || *input.PaymentOptions != "AT_VENUE") {
+		return nil, &upstream.Problem{Code: "ONLINE_PAYMENTS_UNAVAILABLE", Detail: "Online payment events will be available in a future release. Select pay at venue.", Status: http.StatusServiceUnavailable}
 	}
 	body := map[string]any{
 		"organizerId": input.OrganizerID, "name": input.Name, "description": input.Description, "venueName": input.VenueName,
