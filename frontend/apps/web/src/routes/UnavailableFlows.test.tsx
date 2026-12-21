@@ -24,10 +24,10 @@ function renderPurchase(paymentOptions: 'ONLINE' | 'BOTH') {
 }
 
 describe('temporarily unavailable flows', () => {
-  it('explains email and Google signup without collecting registration data', () => {
+  it('explains username and Google signup without collecting registration data', () => {
     render(<RegisterPage />)
-    fireEvent.click(screen.getByRole('button', { name: 'Register with email' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Email registration will be available in a future release.')
+    fireEvent.click(screen.getByRole('button', { name: 'Register with username' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Username registration is temporarily unavailable.')
     fireEvent.click(screen.getByRole('button', { name: 'Sign up with Google' }))
     expect(screen.getByRole('status')).toHaveTextContent('Google registration will be available in a future release.')
     expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument()

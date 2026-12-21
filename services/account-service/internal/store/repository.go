@@ -26,7 +26,7 @@ type OutboxRecord struct {
 
 type Repository interface {
 	Ping(context.Context) error
-	Register(context.Context, domain.RegisterInput, string, []byte, time.Time, domain.Event) (domain.Me, error)
+	Register(context.Context, domain.RegisterInput, string, domain.Event) (domain.Me, error)
 	VerifyEmail(context.Context, []byte, time.Time, domain.Event) (domain.Account, error)
 	ReplaceVerificationToken(context.Context, string, []byte, time.Time) error
 	CreatePasswordReset(context.Context, string, []byte, time.Time) error
@@ -34,6 +34,7 @@ type Repository interface {
 	AllowRate(context.Context, []byte, time.Time, int) (bool, error)
 	VerifyAdminTOTP(context.Context, string, string, time.Time, []byte) error
 	CredentialsByEmail(context.Context, string) (Credential, error)
+	CredentialsByUsername(context.Context, string) (Credential, error)
 	AccountByEmail(context.Context, string) (domain.Account, error)
 	AccountByID(context.Context, string) (domain.Account, error)
 	CreateSession(context.Context, domain.Session) error

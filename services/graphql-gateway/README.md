@@ -1,8 +1,10 @@
 # MatchMate GraphQL Gateway
 
-Deployment switches GRAPHQL_REGISTRATION_ENABLED and GRAPHQL_ONLINE_PAYMENTS_ENABLED default to true for compatibility. Any explicit value other than true closes that capability. The current Spot rollout sets both false because verification email and online Payment are excluded. Register returns REGISTRATION_UNAVAILABLE and checkout/online booking returns ONLINE_PAYMENTS_UNAVAILABLE with GraphQL error httpStatus 503 before contacting an owner. Only an explicit AT_VENUE booking reaches Booking when online payments are disabled. Existing account verification, owner authorization and venue eligibility rules remain unchanged.
+ADR-0021 adds username registration and username/password login while retaining email login for legacy accounts. Registration must remain gated in staging until Account migration 3 and the new Account and gateway images are promoted. The runtime then enables `GRAPHQL_REGISTRATION_ENABLED=true`; email delivery and online payments stay closed. Admin login no longer requires a TOTP code. The gateway still relies on Account-issued roles and repeats privileged-route checks.
 
-`GRAPHQL_EMAIL_DELIVERY_ENABLED` also defaults to true for local compatibility and is false in staging. When false, resend-verification and password-reset requests return `EMAIL_DELIVERY_UNAVAILABLE` before contacting Account. Token-bearing verify/reset mutations remain available for previously issued links; Account still requires verified email for ordinary members.
+Deployment switches GRAPHQL_REGISTRATION_ENABLED and GRAPHQL_ONLINE_PAYMENTS_ENABLED default to true for local compatibility. Any explicit value other than true closes that capability. Staging keeps registration false until the username migration and images are verified, and keeps online payment false while Payment is excluded. Register returns REGISTRATION_UNAVAILABLE and checkout/online booking returns ONLINE_PAYMENTS_UNAVAILABLE with GraphQL error httpStatus 503 before contacting an owner. Only an explicit AT_VENUE booking reaches Booking when online payments are disabled. Owner authorization and venue eligibility rules remain unchanged.
+
+`GRAPHQL_EMAIL_DELIVERY_ENABLED` also defaults to true for local compatibility and is false in staging. When false, resend-verification and password-reset requests return `EMAIL_DELIVERY_UNAVAILABLE` before contacting Account. Token-bearing verify/reset mutations remain available for previously issued links. Username-only members have no email verification or email-based recovery path.
 
 While online payments are closed, administrator create/update event mutations also require explicit `AT_VENUE`; omitted, `ONLINE`, and `BOTH` options return `ONLINE_PAYMENTS_UNAVAILABLE` after administrator authorization and before calling Event. This prevents publishing new unbookable online events. Existing event records and contracts are unchanged.
 
@@ -14,7 +16,7 @@ Appeal-only Account sessions return `roles: ["appeal"]` and no `me` from `login`
 
 Administrator registration queries preserve Booking's current `entryEligible` value through the Account identity join. They do not infer admission from booking state alone.
 
-The Account security mutations `resendVerification`, `requestPasswordReset`, `resetPassword`, and `deleteMyAccount` route to Account's REST owner. `login` accepts an optional administrator TOTP code. The gateway never handles or stores the TOTP secret, verification token, or recovery token beyond a single request.
+The Account security mutations `resendVerification`, `requestPasswordReset`, `resetPassword`, and `deleteMyAccount` route to Account's REST owner. A deprecated optional `totpCode` input remains in the schema for compatibility but current Account runtime does not require it. The gateway never handles or stores the TOTP secret, verification token, or recovery token beyond a single request.
 
 `notificationPreferences` and `updateNotificationPreference` forward only the caller's bearer token to Notification. They expose member-owned settings for configured non-security email categories only; they never expose delivery diagnostics or allow a caller to select another account.
 

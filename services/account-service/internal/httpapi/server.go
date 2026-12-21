@@ -274,6 +274,7 @@ func (s *Server) resetPassword(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var in struct {
+		Username string `json:"username"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		TotpCode string `json:"totpCode"`
@@ -281,7 +282,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	v, err := s.app.Login(r.Context(), in.Email, in.Password, in.TotpCode)
+	identifier := in.Username
+	if identifier == "" {
+		identifier = in.Email
+	}
+	v, err := s.app.Login(r.Context(), identifier, in.Password, in.TotpCode)
 	if handle(w, r, err) {
 		return
 	}

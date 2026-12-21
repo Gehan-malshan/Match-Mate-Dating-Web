@@ -2,13 +2,13 @@ import { GraphQLClient, type GraphQLProblem } from '@matchmate/graphql-client'
 
 export const graphqlClient = new GraphQLClient(import.meta.env.VITE_GRAPHQL_API_URL ?? 'http://localhost:8080/graphql')
 export type ApiProblem = GraphQLProblem
-export type Me = { account:{id:string;email:string;status:string;verification:string;roles:string[]};profile:{accountID:string;nickname:string;dateOfBirth:string;broadLocation:string;bio:string;visibility:string;approval:string;interests:string[];version:number};preferences?:{minAge:number;maxAge:number;intentions:string[];interestedIn:string[];languages:string[];dealBreakers:string[]} }
+export type Me = { account:{id:string;username:string;email:string;status:string;verification:string;roles:string[]};profile:{accountID:string;nickname:string;dateOfBirth:string;broadLocation:string;bio:string;visibility:string;approval:string;interests:string[];version:number};preferences?:{minAge:number;maxAge:number;intentions:string[];interestedIn:string[];languages:string[];dealBreakers:string[]} }
 export type CommunityProfile = { profileId:string;nickname:string;ageBand:string;broadLocation:string;bio:string;interests:string[] }
 export type CommunityPage = { items:CommunityProfile[];nextCursor?:string }
 
-const meFields = `account { id email status verification roles } profile { accountID nickname dateOfBirth broadLocation bio visibility approval interests version } preferences { minAge maxAge intentions interestedIn languages dealBreakers }`
+const meFields = `account { id username email status verification roles } profile { accountID nickname dateOfBirth broadLocation bio visibility approval interests version } preferences { minAge maxAge intentions interestedIn languages dealBreakers }`
 
-export async function register(input:{email:string;password:string;nickname:string;dateOfBirth:string;consentVersion:string}) {
+export async function register(input:{username:string;password:string;nickname:string;dateOfBirth:string;consentVersion:string}) {
   const data=await graphqlClient.execute<{register:{me:Me;verificationToken?:string}}>(`mutation Register($input:RegisterInput!){register(input:$input){me{${meFields}} verificationToken}}`,{input},false)
   return data.register
 }
@@ -17,7 +17,7 @@ export async function resendVerification(email:string){await graphqlClient.execu
 export async function requestPasswordReset(email:string){await graphqlClient.execute(`mutation RequestPasswordReset($email:String!){requestPasswordReset(email:$email){success}}`,{email},false)}
 export async function resetPassword(token:string,password:string){await graphqlClient.execute(`mutation ResetPassword($token:String!,$password:String!){resetPassword(token:$token,password:$password){success}}`,{token,password},false)}
 export async function deleteMyAccount(password:string){await graphqlClient.execute(`mutation DeleteMyAccount($password:String!){deleteMyAccount(password:$password){success}}`,{password});graphqlClient.clearToken()}
-export async function login(email:string,password:string,totpCode=''){const data=await graphqlClient.execute<{login:{accessToken:string;roles:string[];me:Me|null}}>(`mutation Login($email:String!,$password:String!,$totpCode:String){login(email:$email,password:$password,totpCode:$totpCode){accessToken roles me{${meFields}}}}`,{email,password,totpCode},false);graphqlClient.setToken(data.login.accessToken);return data.login}
+export async function login(username:string,password:string){const data=await graphqlClient.execute<{login:{accessToken:string;roles:string[];me:Me|null}}>(`mutation Login($username:String!,$password:String!){login(username:$username,password:$password){accessToken roles me{${meFields}}}}`,{username,password},false);graphqlClient.setToken(data.login.accessToken);return data.login}
 export type ModerationAction = {actionId:string;actionClass:string;scope:string;effectiveAt:string;expiresAt?:string}
 export async function myModerationActions(){const data=await graphqlClient.execute<{myModerationActions:{items:ModerationAction[]}}>(`query MyModerationActions{myModerationActions{items{actionId actionClass scope effectiveAt expiresAt}}}`);return data.myModerationActions.items}
 export async function appealModerationAction(actionId:string,reason:string){const data=await graphqlClient.execute<{appealModerationAction:{appealId:string;state:string}}>(`mutation AppealModerationAction($actionId:ID!,$reason:String!){appealModerationAction(actionId:$actionId,reason:$reason){appealId state}}`,{actionId,reason});return data.appealModerationAction}

@@ -1,5 +1,7 @@
 # Kubernetes and GitOps
 
+ADR-0021 rollout: keep `GRAPHQL_REGISTRATION_ENABLED=false` while Account migration 3 and the new Account/gateway image digests are promoted. Verify private username signup/login and administrator password login, then enable the gateway flag and publish the frontend with `VITE_REGISTRATION_ENABLED=true`. Keep email delivery and online payment flags false. Roll back the registration flags before images; do not reverse migration 3 after email-free accounts are created.
+
 The current Spot rebuild deploys Account, Moderation, Event, Booking, Matchmaking and GraphQL through registered Argo CD children. Private RabbitMQ and the pinned Prometheus/Grafana chart are healthy. Payment and SMTP-dependent Notification sources remain inactive by owner choice. See the [current rebuild runbook](../../docs/runbooks/spot-rebuild.md); the previous Phase 07 rollout runbook is historical.
 
 The staging GraphQL runtime ConfigMap closes registration, email-link requests, and online payments. The matching frontend build flags are set by `infrastructure/scripts/publish-frontend.sh`; release checks must compare both sets before publishing. Venue reservations and existing verified-member sign-in remain enabled. Do not reopen these gates until the corresponding provider, operational, and security checks pass.

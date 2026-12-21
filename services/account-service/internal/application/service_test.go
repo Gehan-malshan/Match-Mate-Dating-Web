@@ -26,12 +26,15 @@ type fakeRepo struct {
 	deactivated       bool
 }
 
-func (f *fakeRepo) Register(_ context.Context, in domain.RegisterInput, hash string, _ []byte, _ time.Time, _ domain.Event) (domain.Me, error) {
+func (f *fakeRepo) Register(_ context.Context, in domain.RegisterInput, hash string, _ domain.Event) (domain.Me, error) {
 	f.registered = in
 	f.passwordHash = hash
 	return domain.Me{Account: domain.Account{ID: "a1", Email: in.Email, Status: domain.AccountActive, Verification: domain.VerificationPending, Roles: []string{"member"}, TokenVersion: 1}, Profile: domain.Profile{AccountID: "a1", Nickname: in.Nickname, DateOfBirth: in.DateOfBirth, Visibility: domain.VisibilityPrivate, Approval: domain.ApprovalPending, Version: 1}}, nil
 }
 func (f *fakeRepo) CredentialsByEmail(context.Context, string) (store.Credential, error) {
+	return f.credential, nil
+}
+func (f *fakeRepo) CredentialsByUsername(context.Context, string) (store.Credential, error) {
 	return f.credential, nil
 }
 func (f *fakeRepo) AccountByEmail(context.Context, string) (domain.Account, error) {
@@ -96,12 +99,12 @@ func TestAdminMemberIdentityInputIsBounded(t *testing.T) {
 func TestRegisterCreatesPrivatePendingProfileAndHash(t *testing.T) {
 	repo := &fakeRepo{}
 	s := testService(t, repo)
-	result, err := s.Register(context.Background(), domain.RegisterInput{Email: " MEMBER@Example.com ", Password: "correct horse battery staple", Nickname: "Member", DateOfBirth: "1995-01-01", ConsentVersion: "privacy-2026-08"}, "correlation")
+	result, err := s.Register(context.Background(), domain.RegisterInput{Username: " Member_One ", Password: "correct horse battery staple", Nickname: "Member", DateOfBirth: "1995-01-01", ConsentVersion: "privacy-2026-08"}, "correlation")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if repo.registered.Email != "member@example.com" {
-		t.Fatalf("email not normalized: %s", repo.registered.Email)
+	if repo.registered.Username != "member_one" || repo.registered.Email != "" {
+		t.Fatalf("username not normalized or email requested: %+v", repo.registered)
 	}
 	if !strings.HasPrefix(repo.passwordHash, "$argon2id$") {
 		t.Fatal("password was not Argon2id hashed")
@@ -109,8 +112,38 @@ func TestRegisterCreatesPrivatePendingProfileAndHash(t *testing.T) {
 	if result.Me.Profile.Visibility != domain.VisibilityPrivate || result.Me.Profile.Approval != domain.ApprovalPending {
 		t.Fatal("registration exposed the profile")
 	}
-	if result.VerificationToken == "" {
-		t.Fatal("development verification token missing")
+	if result.VerificationToken != "" {
+		t.Fatal("username registration must not issue email verification token")
+	}
+}
+func TestUsernameLoginWithoutEmailOrMFA(t *testing.T) {
+	hash, _ := auth.HashPassword("correct horse battery staple")
+	repo := &fakeRepo{credential: store.Credential{Account: domain.Account{ID: "a1", Username: "member_one", Status: domain.AccountActive, Verification: domain.VerificationNotRequired, Roles: []string{"member"}}, PasswordHash: hash, TokenVersion: 1}}
+	s := testService(t, repo)
+	if _, err := s.Login(context.Background(), "member_one", "wrong password"); err == nil {
+		t.Fatal("accepted wrong password")
+	}
+	if _, err := s.Login(context.Background(), " MEMBER_ONE ", "correct horse battery staple"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Register(context.Background(), domain.RegisterInput{Username: "admin", Password: "correct horse battery staple", Nickname: "Admin", DateOfBirth: "1995-01-01", ConsentVersion: "privacy-2026-08"}, "correlation"); err == nil {
+		t.Fatal("public admin registration accepted")
+	}
+}
+func TestPrivatelyProvisionedAdminUsesPasswordWithoutTOTP(t *testing.T) {
+	hash, _ := auth.HashPassword("correct horse battery staple")
+	a := domain.Account{ID: "admin-id", Username: "admin", Status: domain.AccountActive, Verification: domain.VerificationVerified, Roles: []string{"admin"}, TokenVersion: 1}
+	repo := &fakeRepo{credential: store.Credential{Account: a, PasswordHash: hash, TokenVersion: 1}}
+	s := testService(t, repo)
+	pair, err := s.Login(context.Background(), "admin", "correct horse battery staple")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pair.Roles) != 1 || pair.Roles[0] != "admin" {
+		t.Fatalf("admin role was not issued: %+v", pair.Roles)
+	}
+	if repo.session.MFAVerified {
+		t.Fatal("password-only session must not claim MFA")
 	}
 }
 func TestLoginRequiresVerificationThenCreatesRotatingSession(t *testing.T) {

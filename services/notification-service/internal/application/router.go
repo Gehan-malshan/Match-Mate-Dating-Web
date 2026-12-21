@@ -36,7 +36,8 @@ type bookingPayload struct {
 }
 
 func (r *Router) Route(event domain.EventEnvelope) (domain.Plan, error) {
-	if _, err := uuid.Parse(event.EventID); err != nil || event.EventType == "" || event.SchemaVersion != 1 || event.OccurredAt.IsZero() || event.AggregateID == "" {
+	validVersion := event.SchemaVersion == 1 || (event.EventType == "AccountRegistered" && event.SchemaVersion == 2)
+	if _, err := uuid.Parse(event.EventID); err != nil || event.EventType == "" || !validVersion || event.OccurredAt.IsZero() || event.AggregateID == "" {
 		return domain.Plan{}, ErrInvalidEvent
 	}
 

@@ -12,7 +12,7 @@ export function LoginPage() {
     const query = new URLSearchParams(window.location.search)
     const googleError = query.get('googleError')
     if (googleError) {
-      setMessage(googleError === 'GOOGLE_ACCOUNT_NOT_FOUND' ? 'Create and verify your MatchMate profile before using Google sign in.' : 'Google sign in could not be completed. Please try again.')
+      setMessage(googleError === 'GOOGLE_ACCOUNT_NOT_FOUND' ? 'Google sign in is available only to existing linked accounts.' : 'Google sign in could not be completed. Please try again.')
       return
     }
     if (query.get('google') !== 'success') return
@@ -27,11 +27,11 @@ export function LoginPage() {
     })()
   }, [navigate])
   const form = useForm({
-    defaultValues: { email: '', password: '', totpCode: '' },
+    defaultValues: { username: '', password: '' },
     onSubmit: async ({ value }) => {
       setMessage('')
       try {
-        const { me, roles } = await login(value.email, value.password, value.totpCode)
+        const { me, roles } = await login(value.username, value.password)
         if (roles.length === 1 && roles[0] === 'appeal') {
           await navigate({ to: '/appeal' })
           return
@@ -73,11 +73,11 @@ export function LoginPage() {
           </div>
 
           <form onSubmit={(event) => { event.preventDefault(); void form.handleSubmit() }}>
-            <form.Field name="email">
+            <form.Field name="username">
               {(field) => (
                 <label className="login-field">
-                  <span>Email address</span>
-                  <input autoComplete="email" type="email" placeholder="name@example.com" required value={field.state.value} onBlur={field.handleBlur} onChange={(event) => field.handleChange(event.target.value)} />
+                  <span>Username</span>
+                  <input autoComplete="username" type="text" placeholder="Your username" required value={field.state.value} onBlur={field.handleBlur} onChange={(event) => field.handleChange(event.target.value)} />
                 </label>
               )}
             </form.Field>
@@ -96,8 +96,6 @@ export function LoginPage() {
               )}
             </form.Field>
 
-            <form.Field name="totpCode">{field=><label className="login-field"><span>Administrator authenticator code (if enabled)</span><input inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={field.state.value} onChange={event=>field.handleChange(event.target.value)} /></label>}</form.Field>
-
             <button className="login-submit" type="submit">Continue your journey <span aria-hidden="true">→</span></button>
           </form>
 
@@ -110,9 +108,9 @@ export function LoginPage() {
           }}>
             <img src="/brand/google-g.png" alt="" width="20" height="20" /> Continue with Google
           </button>
-          <p className="login-privacy-note">Your email, date of birth, and matching preferences stay private.</p>
+          <p className="login-privacy-note">Your username, date of birth, and matching preferences stay private. Existing members may still use their email to sign in.</p>
           <p className="login-register">New to MatchMate? <Link to="/register">Create your private profile</Link></p>
-          <p className="login-register"><Link to="/forgot-password">Forgot password?</Link> · <Link to="/verify-email">Resend verification email</Link></p>
+          <p className="login-register">Password recovery is temporarily unavailable. Contact the site operator if you lose access.</p>
         </div>
 
         <footer className="login-footer">

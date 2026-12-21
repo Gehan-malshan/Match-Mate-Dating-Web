@@ -24,19 +24,19 @@ func (r *queryResolver) registrationPage(ctx context.Context, path string, limit
 	}
 	var bookings struct {
 		Items []struct {
-			BookingID        string  `json:"bookingId"`
-			AccountID        string  `json:"accountId"`
-			EventID          string  `json:"eventId"`
-			State            string  `json:"state"`
-			EntryEligible    bool    `json:"entryEligible"`
-			PaymentMethod    string  `json:"paymentMethod"`
-			Amount           string  `json:"amount"`
-			Currency         string  `json:"currency"`
-			CreatedAt        string  `json:"createdAt"`
-			ConfirmedAt      *string `json:"confirmedAt"`
-			VenueCollectedAt *string `json:"venueCollectedAt"`
+			BookingID             string  `json:"bookingId"`
+			AccountID             string  `json:"accountId"`
+			EventID               string  `json:"eventId"`
+			State                 string  `json:"state"`
+			EntryEligible         bool    `json:"entryEligible"`
+			PaymentMethod         string  `json:"paymentMethod"`
+			Amount                string  `json:"amount"`
+			Currency              string  `json:"currency"`
+			CreatedAt             string  `json:"createdAt"`
+			ConfirmedAt           *string `json:"confirmedAt"`
+			VenueCollectedAt      *string `json:"venueCollectedAt"`
 			VenueCollectionMethod *string `json:"venueCollectionMethod"`
-			CheckedInAt      *string `json:"checkedInAt"`
+			CheckedInAt           *string `json:"checkedInAt"`
 		} `json:"items"`
 		HasMore bool `json:"hasMore"`
 	}
@@ -59,6 +59,7 @@ func (r *queryResolver) registrationPage(ctx context.Context, path string, limit
 			Items []struct {
 				AccountID string `json:"accountId"`
 				Nickname  string `json:"nickname"`
+				Username  string `json:"username"`
 				Email     string `json:"email"`
 			} `json:"items"`
 		}
@@ -69,6 +70,7 @@ func (r *queryResolver) registrationPage(ctx context.Context, path string, limit
 			for _, item := range items {
 				if item.AccountID == identity.AccountID {
 					item.Nickname = identity.Nickname
+					item.Username = identity.Username
 					item.Email = identity.Email
 				}
 			}

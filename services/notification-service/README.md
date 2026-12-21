@@ -39,6 +39,7 @@ Supported facts:
 | Routing key | Result |
 |---|---|
 | `account.AccountRegistered` | `account-welcome` delivery |
+
 | `account.AccountVerified` | `account-verified` delivery |
 | `account.ProfileApproved` | `profile-approved` delivery |
 | `account.ProfileHidden` | `profile-hidden` delivery |
@@ -48,6 +49,8 @@ Supported facts:
 | `booking.BookingCancelled` | `booking-cancelled` delivery |
 | `booking.HoldExpired` | `booking-hold-expired` delivery |
 | `booking.BookingPaymentReviewRequired` | `booking-payment-review` delivery |
+
+ADR-0021: `AccountRegistered` version 2 is accepted for username-only members. It carries no email and `verificationState=NOT_REQUIRED`; Notification may create an in-app welcome but email delivery requires a separately verified recipient address. Version 1 remains accepted for legacy messages.
 
 Payment facts currently omit the owning account ID. Event cancellation and Matchmaking publication can involve multiple recipients. Those facts are not subscribed to until minimum-safe recipient contracts/projections are approved.
 

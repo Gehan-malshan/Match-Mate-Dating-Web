@@ -42,6 +42,7 @@ type ComplexityRoot struct {
 		ID           func(childComplexity int) int
 		Roles        func(childComplexity int) int
 		Status       func(childComplexity int) int
+		Username     func(childComplexity int) int
 		Verification func(childComplexity int) int
 	}
 
@@ -147,6 +148,7 @@ type ComplexityRoot struct {
 		Nickname              func(childComplexity int) int
 		PaymentMethod         func(childComplexity int) int
 		State                 func(childComplexity int) int
+		Username              func(childComplexity int) int
 		VenueCollectedAt      func(childComplexity int) int
 		VenueCollectionMethod func(childComplexity int) int
 	}
@@ -226,7 +228,7 @@ type ComplexityRoot struct {
 		GenerateMatchingRun          func(childComplexity int, eventID string, idempotencyKey string) int
 		InitiatePayment              func(childComplexity int, input model.CheckoutCustomerInput, idempotencyKey string) int
 		LockMatchingRun              func(childComplexity int, runID string, expectedVersion int, idempotencyKey string) int
-		Login                        func(childComplexity int, email string, password string, totpCode *string) int
+		Login                        func(childComplexity int, username *string, email *string, password string, totpCode *string) int
 		Logout                       func(childComplexity int) int
 		MarkAllNotificationsRead     func(childComplexity int) int
 		MarkNotificationRead         func(childComplexity int, notificationID string) int
@@ -363,7 +365,7 @@ type MutationResolver interface {
 	RequestPasswordReset(ctx context.Context, email string) (*model.OperationResult, error)
 	ResetPassword(ctx context.Context, token string, password string) (*model.OperationResult, error)
 	DeleteMyAccount(ctx context.Context, password string) (*model.OperationResult, error)
-	Login(ctx context.Context, email string, password string, totpCode *string) (*model.AuthPayload, error)
+	Login(ctx context.Context, username *string, email *string, password string, totpCode *string) (*model.AuthPayload, error)
 	AppealModerationAction(ctx context.Context, actionID string, reason string) (*model.ModerationAppeal, error)
 	RefreshSession(ctx context.Context) (*model.AuthPayload, error)
 	Logout(ctx context.Context) (*model.OperationResult, error)
@@ -451,6 +453,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Account.Status(childComplexity), true
+	case "Account.username":
+		if e.ComplexityRoot.Account.Username == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Account.Username(childComplexity), true
 	case "Account.verification":
 		if e.ComplexityRoot.Account.Verification == nil {
 			break
@@ -911,6 +919,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.EventRegistration.State(childComplexity), true
+	case "EventRegistration.username":
+		if e.ComplexityRoot.EventRegistration.Username == nil {
+			break
+		}
+
+		return e.ComplexityRoot.EventRegistration.Username(childComplexity), true
 	case "EventRegistration.venueCollectedAt":
 		if e.ComplexityRoot.EventRegistration.VenueCollectedAt == nil {
 			break
@@ -1302,7 +1316,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Mutation.Login(childComplexity, args["email"].(string), args["password"].(string), args["totpCode"].(*string)), true
+		return e.ComplexityRoot.Mutation.Login(childComplexity, args["username"].(*string), args["email"].(*string), args["password"].(string), args["totpCode"].(*string)), true
 	case "Mutation.logout":
 		if e.ComplexityRoot.Mutation.Logout == nil {
 			break
@@ -2082,6 +2096,8 @@ func (ec *executionContext) childFields_Account(ctx context.Context, field graph
 	switch field.Name {
 	case "id":
 		return ec.fieldContext_Account_id(ctx, field)
+	case "username":
+		return ec.fieldContext_Account_username(ctx, field)
 	case "email":
 		return ec.fieldContext_Account_email(ctx, field)
 	case "status":
@@ -2278,6 +2294,8 @@ func (ec *executionContext) childFields_EventRegistration(ctx context.Context, f
 		return ec.fieldContext_EventRegistration_accountId(ctx, field)
 	case "nickname":
 		return ec.fieldContext_EventRegistration_nickname(ctx, field)
+	case "username":
+		return ec.fieldContext_EventRegistration_username(ctx, field)
 	case "email":
 		return ec.fieldContext_EventRegistration_email(ctx, field)
 	case "eventId":
@@ -2981,30 +2999,38 @@ func (ec *executionContext) field_Mutation_lockMatchingRun_args(ctx context.Cont
 func (ec *executionContext) field_Mutation_login_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "email",
-		func(ctx context.Context, v any) (string, error) {
-			return ec.unmarshalNString2string(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["email"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "password",
-		func(ctx context.Context, v any) (string, error) {
-			return ec.unmarshalNString2string(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["password"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "totpCode",
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "username",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["totpCode"] = arg2
+	args["username"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "email",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["email"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "password",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["password"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "totpCode",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["totpCode"] = arg3
 	return args, nil
 }
 
@@ -3649,6 +3675,29 @@ func (ec *executionContext) _Account_id(ctx context.Context, field graphql.Colle
 }
 func (ec *executionContext) fieldContext_Account_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Account", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _Account_username(ctx context.Context, field graphql.CollectedField, obj *model.Account) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Account_username(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Username, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Account_username(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Account", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
 func (ec *executionContext) _Account_email(ctx context.Context, field graphql.CollectedField, obj *model.Account) (ret graphql.Marshaler) {
@@ -5260,6 +5309,29 @@ func (ec *executionContext) fieldContext_EventRegistration_nickname(_ context.Co
 	return graphql.NewScalarFieldContext("EventRegistration", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
+func (ec *executionContext) _EventRegistration_username(ctx context.Context, field graphql.CollectedField, obj *model.EventRegistration) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_EventRegistration_username(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Username, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_EventRegistration_username(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("EventRegistration", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
 func (ec *executionContext) _EventRegistration_email(ctx context.Context, field graphql.CollectedField, obj *model.EventRegistration) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -6774,7 +6846,7 @@ func (ec *executionContext) _Mutation_login(ctx context.Context, field graphql.C
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().Login(ctx, fc.Args["email"].(string), fc.Args["password"].(string), fc.Args["totpCode"].(*string))
+			return ec.Resolvers.Mutation().Login(ctx, fc.Args["username"].(*string), fc.Args["email"].(*string), fc.Args["password"].(string), fc.Args["totpCode"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.AuthPayload) graphql.Marshaler {
@@ -11329,16 +11401,23 @@ func (ec *executionContext) unmarshalInputRegisterInput(ctx context.Context, obj
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"email", "password", "nickname", "dateOfBirth", "consentVersion"}
+	fieldsInOrder := [...]string{"username", "email", "password", "nickname", "dateOfBirth", "consentVersion"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
 			continue
 		}
 		switch k {
+		case "username":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("username"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Username = data
 		case "email":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("email"))
-			data, err := ec.unmarshalNString2string(ctx, v)
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -11398,6 +11477,11 @@ func (ec *executionContext) _Account(ctx context.Context, sel ast.SelectionSet, 
 			out.Values[i] = graphql.MarshalString("Account")
 		case "id":
 			out.Values[i] = ec._Account_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "username":
+			out.Values[i] = ec._Account_username(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -12068,6 +12152,11 @@ func (ec *executionContext) _EventRegistration(ctx context.Context, sel ast.Sele
 			}
 		case "nickname":
 			out.Values[i] = ec._EventRegistration_nickname(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "username":
+			out.Values[i] = ec._EventRegistration_username(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

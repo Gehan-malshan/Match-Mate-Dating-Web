@@ -63,6 +63,15 @@ func TestRouteRejectsMismatchedAggregateAndUnsupportedVersion(t *testing.T) {
 	}
 }
 
+func TestRouteUsernameRegistrationV2ToInAppWelcome(t *testing.T) {
+	event := envelope("AccountRegistered", accountID, map[string]any{"accountId": accountID, "verificationState": "NOT_REQUIRED"})
+	event.SchemaVersion = 2
+	plan, err := NewRouter("en-LK").Route(event)
+	if err != nil || plan.Action != domain.ActionDeliver || plan.TemplateKey != "account-welcome" || plan.RecipientAccountID != accountID {
+		t.Fatalf("unexpected v2 plan: %+v %v", plan, err)
+	}
+}
+
 func TestRouteIgnoresUnknownEventWithoutCopyingPayload(t *testing.T) {
 	plan, err := NewRouter("en-LK").Route(envelope("UnknownFact", accountID, map[string]any{"email": "must-not-copy@example.test"}))
 	if err != nil || plan.Action != domain.ActionIgnore || len(plan.Variables) != 0 || plan.RecipientAccountID != "" {

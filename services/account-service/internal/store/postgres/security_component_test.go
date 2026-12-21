@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"os"
 	"sync"
 	"testing"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/gehan-malshan/matchmate/account-service/internal/auth"
 	"github.com/gehan-malshan/matchmate/account-service/internal/domain"
+	"github.com/gehan-malshan/matchmate/account-service/internal/store"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -26,6 +28,41 @@ func testRepository(t *testing.T) (*Repository, *pgxpool.Pool) {
 	}
 	t.Cleanup(pool.Close)
 	return New(pool), pool
+}
+
+func TestUsernameRegistrationPersistsNoEmailAndRejectsDuplicates(t *testing.T) {
+	repo, pool := testRepository(t)
+	ctx := context.Background()
+	username := "test_" + uuid.NewString()[:12]
+	now := time.Now().UTC()
+	in := domain.RegisterInput{Username: username, Password: "unused-in-repository", Nickname: "Member", DateOfBirth: "1995-01-01", ConsentVersion: "privacy-2026-08"}
+	fact := domain.Event{EventID: uuid.NewString(), EventType: "AccountRegistered", SchemaVersion: 2, OccurredAt: now, CorrelationID: uuid.NewString()}
+	me, err := repo.Register(ctx, in, "stored-hash", fact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if me.Account.Username != username || me.Account.Email != "" || me.Account.Verification != domain.VerificationNotRequired || me.Profile.Visibility != domain.VisibilityPrivate {
+		t.Fatalf("unexpected registration: %+v", me)
+	}
+	credential, err := repo.CredentialsByUsername(ctx, username)
+	if err != nil || credential.Account.ID != me.Account.ID || credential.PasswordHash != "stored-hash" {
+		t.Fatalf("username lookup failed: %+v %v", credential, err)
+	}
+	var email *string
+	var tokenCount int
+	if err := pool.QueryRow(ctx, `SELECT normalized_email FROM account WHERE account_id=$1`, me.Account.ID).Scan(&email); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM email_verification_token WHERE account_id=$1`, me.Account.ID).Scan(&tokenCount); err != nil {
+		t.Fatal(err)
+	}
+	if email != nil || tokenCount != 0 {
+		t.Fatal("username registration stored email or verification token")
+	}
+	fact.EventID = uuid.NewString()
+	if _, err := repo.Register(ctx, in, "stored-hash", fact); !errors.Is(err, store.ErrConflict) {
+		t.Fatalf("duplicate username accepted: %v", err)
+	}
 }
 
 func TestRateWindowIsAtomicAcrossConcurrentRequests(t *testing.T) {
@@ -63,7 +100,7 @@ func TestPasswordResetRevokesSessionsAndDeletionMinimizesAccountData(t *testing.
 	id := uuid.NewString()
 	email := "member-" + id + "@example.test"
 	now := time.Now().UTC()
-	_, err := pool.Exec(ctx, `INSERT INTO account(account_id,normalized_email,status,verification_state,created_at,updated_at) VALUES($1,$2,'ACTIVE','VERIFIED',$3,$3)`, id, email, now)
+	_, err := pool.Exec(ctx, `INSERT INTO account(account_id,username,normalized_email,status,verification_state,created_at,updated_at) VALUES($1,$2,$3,'ACTIVE','VERIFIED',$4,$4)`, id, "user_"+uuid.NewString()[:8], email, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +144,8 @@ func TestPasswordResetRevokesSessionsAndDeletionMinimizesAccountData(t *testing.
 	if err = repo.Deactivate(ctx, id, event); err != nil {
 		t.Fatal(err)
 	}
-	var storedEmail, status string
+	var status string
+	var storedEmail *string
 	var profileCount, credentialCount int
 	if err = pool.QueryRow(ctx, `SELECT normalized_email,status FROM account WHERE account_id=$1`, id).Scan(&storedEmail, &status); err != nil {
 		t.Fatal(err)
@@ -118,7 +156,7 @@ func TestPasswordResetRevokesSessionsAndDeletionMinimizesAccountData(t *testing.
 	if err = pool.QueryRow(ctx, `SELECT count(*) FROM credential WHERE account_id=$1`, id).Scan(&credentialCount); err != nil {
 		t.Fatal(err)
 	}
-	if status != "DEACTIVATED" || storedEmail == email || profileCount != 0 || credentialCount != 0 {
+	if status != "DEACTIVATED" || storedEmail != nil || profileCount != 0 || credentialCount != 0 {
 		t.Fatal("account-owned personal data not minimized")
 	}
 }
@@ -128,7 +166,7 @@ func TestAdministratorTOTPReplayAndRefreshStrength(t *testing.T) {
 	ctx := context.Background()
 	id := uuid.NewString()
 	now := time.Now().UTC()
-	_, err := pool.Exec(ctx, `INSERT INTO account(account_id,normalized_email,status,verification_state,created_at,updated_at) VALUES($1,$2,'ACTIVE','VERIFIED',$3,$3)`, id, "admin-"+id+"@example.test", now)
+	_, err := pool.Exec(ctx, `INSERT INTO account(account_id,username,normalized_email,status,verification_state,created_at,updated_at) VALUES($1,$2,$3,'ACTIVE','VERIFIED',$4,$4)`, id, "user_"+uuid.NewString()[:8], "admin-"+id+"@example.test", now)
 	if err != nil {
 		t.Fatal(err)
 	}

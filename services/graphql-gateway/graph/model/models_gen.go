@@ -4,6 +4,7 @@ package model
 
 type Account struct {
 	ID           string   `json:"id"`
+	Username     string   `json:"username"`
 	Email        string   `json:"email"`
 	Status       string   `json:"status"`
 	Verification string   `json:"verification"`
@@ -138,6 +139,7 @@ type EventRegistration struct {
 	BookingID             string  `json:"bookingId"`
 	AccountID             string  `json:"accountId"`
 	Nickname              string  `json:"nickname"`
+	Username              string  `json:"username"`
 	Email                 string  `json:"email"`
 	EventID               string  `json:"eventId"`
 	State                 string  `json:"state"`
@@ -316,11 +318,12 @@ type Query struct {
 }
 
 type RegisterInput struct {
-	Email          string `json:"email"`
-	Password       string `json:"password"`
-	Nickname       string `json:"nickname"`
-	DateOfBirth    string `json:"dateOfBirth"`
-	ConsentVersion string `json:"consentVersion"`
+	Username       *string `json:"username,omitempty"`
+	Email          *string `json:"email,omitempty"`
+	Password       string  `json:"password"`
+	Nickname       string  `json:"nickname"`
+	DateOfBirth    string  `json:"dateOfBirth"`
+	ConsentVersion string  `json:"consentVersion"`
 }
 
 type RegistrationPayload struct {

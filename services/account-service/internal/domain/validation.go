@@ -9,6 +9,18 @@ import (
 )
 
 var contactPattern = regexp.MustCompile(`(?i)(https?://|www\.|[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}|(?:\+?\d[\d\s().-]{7,}\d)|(?:instagram|facebook|whatsapp|telegram|snapchat|tiktok|linkedin)\s*[:@])`)
+var usernamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{2,31}$`)
+var loginUsernamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{2,39}$`)
+
+func ValidLoginUsername(v string) bool { return loginUsernamePattern.MatchString(v) }
+
+func NormalizeUsername(v string) (string, error) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if !usernamePattern.MatchString(v) || strings.HasPrefix(v, "user_") || v == "admin" || v == "support" || v == "moderator" {
+		return "", &ProblemError{400, "USERNAME_INVALID", "Invalid username", "Use 3 to 32 letters, digits, or underscores, beginning with a letter. This name is unavailable.", map[string]string{"username": "invalid"}}
+	}
+	return v, nil
+}
 
 func NormalizeEmail(v string) (string, error) {
 	v = strings.ToLower(strings.TrimSpace(v))
@@ -20,8 +32,11 @@ func NormalizeEmail(v string) (string, error) {
 }
 func ValidateRegistration(v RegisterInput, minimum int, now time.Time) map[string]string {
 	fields := map[string]string{}
-	if _, err := NormalizeEmail(v.Email); err != nil {
-		fields["email"] = "invalid"
+	if _, err := NormalizeUsername(v.Username); err != nil {
+		fields["username"] = "invalid"
+	}
+	if v.Email != "" {
+		fields["email"] = "email signup is unavailable"
 	}
 	if ValidatePassword(v.Password) != nil {
 		fields["password"] = "must contain 12 to 128 characters"

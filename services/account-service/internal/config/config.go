@@ -76,9 +76,6 @@ func Load() (Config, error) {
 	if c.Environment == "production" && c.SecurityMailToken == "" {
 		return Config{}, errors.New("SECURITY_MAIL_TOKEN is required in production")
 	}
-	if c.Environment == "production" && c.AdminMFAEncryptionKey == "" {
-		return Config{}, errors.New("ADMIN_MFA_ENCRYPTION_KEY is required in production")
-	}
 	if c.Environment == "production" && (c.ModerationURL == "" || c.ModerationToken == "") {
 		return c, errors.New("MODERATION_API_URL and MODERATION_SERVICE_TOKEN are required in production")
 	}

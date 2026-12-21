@@ -6,6 +6,7 @@ on:
       - 'frontend/apps/admin/**'
       - 'frontend/apps/web/**'
       - 'services/event-service/**'
+      - 'services/account-service/**'
       - 'services/graphql-gateway/**'
       - 'services/booking-service/**'
       - 'contracts/openapi/event-v1.yaml'

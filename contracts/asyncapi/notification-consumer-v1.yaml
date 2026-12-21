@@ -34,6 +34,7 @@ operations:
       $ref: '#/channels/businessFacts'
     summary: >-
       notification.business.v1 binds account.AccountRegistered,
+      including legacy schema version 1 and username-only version 2,
       account.AccountVerified, account.ProfileApproved, account.ProfileHidden,
       account.AccountDeactivated, booking.BookingPending,
       booking.BookingConfirmed, booking.BookingCancelled, booking.HoldExpired,

@@ -40,7 +40,7 @@ export function AdminShell({ account, active, onNavigate, onSignOut, children }:
 
         <div className="admin-identity">
           <span aria-hidden="true">AD</span>
-          <div><strong>{account.email ?? 'Administrator'}</strong><small>Administrator</small></div>
+          <div><strong>{account.username || account.email || 'Administrator'}</strong><small>Administrator</small></div>
           <button type="button" onClick={() => void onSignOut()}>Sign out</button>
         </div>
       </aside>

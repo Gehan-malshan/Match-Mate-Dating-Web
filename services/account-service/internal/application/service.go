@@ -63,11 +63,11 @@ func (s *Service) AdminMemberIdentities(ctx context.Context, ids []string) ([]do
 
 func (s *Service) Register(ctx context.Context, in domain.RegisterInput, correlation string) (domain.Registration, error) {
 	var err error
-	in.Email, err = domain.NormalizeEmail(in.Email)
+	in.Username, err = domain.NormalizeUsername(in.Username)
 	if err != nil {
 		return domain.Registration{}, err
 	}
-	allowed, rateErr := s.AllowRate(ctx, rateKey("registration", in.Email), 3)
+	allowed, rateErr := s.AllowRate(ctx, rateKey("registration", in.Username), 3)
 	if rateErr != nil {
 		return domain.Registration{}, rateErr
 	}
@@ -85,27 +85,16 @@ func (s *Service) Register(ctx context.Context, in domain.RegisterInput, correla
 	if err != nil {
 		return domain.Registration{}, err
 	}
-	raw, tokenHash, err := auth.NewOpaqueToken()
-	if err != nil {
-		return domain.Registration{}, err
-	}
-	me, err := s.store.Register(ctx, in, hash, tokenHash, s.now().Add(s.verificationTTL), event("AccountRegistered", correlation, ""))
+	fact := event("AccountRegistered", correlation, "")
+	fact.SchemaVersion = 2 // Username-only signup changes verification semantics.
+	me, err := s.store.Register(ctx, in, hash, fact)
 	if errors.Is(err, store.ErrConflict) {
-		return domain.Registration{}, problem(409, "EMAIL_ALREADY_REGISTERED", "An account already uses this email", nil)
+		return domain.Registration{}, problem(409, "USERNAME_TAKEN", "This username is already in use", nil)
 	}
 	if err != nil {
 		return domain.Registration{}, err
 	}
-	if !s.exposeVerification {
-		if s.securityMail == nil {
-			return domain.Registration{}, problem(503, "VERIFICATION_DELIVERY_UNAVAILABLE", "Email verification is temporarily unavailable; request a new link shortly", nil)
-		}
-		if err = s.securityMail(ctx, in.Email, "verify", raw); err != nil {
-			return domain.Registration{}, problem(503, "VERIFICATION_DELIVERY_UNAVAILABLE", "Email verification is temporarily unavailable; request a new link shortly", nil)
-		}
-		raw = ""
-	}
-	return domain.Registration{Me: me, VerificationToken: raw}, nil
+	return domain.Registration{Me: me}, nil
 }
 
 // ResendVerification never discloses account existence or verification status.
@@ -238,22 +227,31 @@ func (s *Service) Login(ctx context.Context, email, password string, totpCode ..
 	if !allowed {
 		return domain.TokenPair{}, problem(429, "RATE_LIMITED", "Too many sign-in attempts. Try again later", nil)
 	}
-	normalized, normErr := domain.NormalizeEmail(email)
-	if normErr != nil {
-		return domain.TokenPair{}, problem(401, "INVALID_CREDENTIALS", "Email or password is incorrect", nil)
+	identifier := strings.ToLower(strings.TrimSpace(email))
+	var c store.Credential
+	var err error
+	if strings.Contains(identifier, "@") {
+		if _, normErr := domain.NormalizeEmail(identifier); normErr == nil {
+			c, err = s.store.CredentialsByEmail(ctx, identifier)
+		} else {
+			err = store.ErrNotFound
+		}
+	} else if domain.ValidLoginUsername(identifier) {
+		c, err = s.store.CredentialsByUsername(ctx, identifier)
+	} else {
+		err = store.ErrNotFound
 	}
-	c, err := s.store.CredentialsByEmail(ctx, normalized)
 	valid := false
 	if err == nil {
 		valid, _ = auth.VerifyPassword(password, c.PasswordHash)
 	}
 	if err != nil || !valid {
-		return domain.TokenPair{}, problem(401, "INVALID_CREDENTIALS", "Email or password is incorrect", nil)
+		return domain.TokenPair{}, problem(401, "INVALID_CREDENTIALS", "Username or password is incorrect", nil)
 	}
 	if c.Account.Status != domain.AccountActive {
 		return domain.TokenPair{}, problem(403, "ACCOUNT_UNAVAILABLE", "Account is not active", nil)
 	}
-	if c.Account.Verification != domain.VerificationVerified {
+	if c.Account.Verification != domain.VerificationVerified && c.Account.Verification != domain.VerificationNotRequired {
 		return domain.TokenPair{}, problem(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in", nil)
 	}
 	decision, err := s.safetyFor(ctx, c.Account.ID)
@@ -323,8 +321,8 @@ func (s *Service) LoginWithGoogle(ctx context.Context, email string) (domain.Tok
 	if decision.Suspended {
 		return domain.TokenPair{}, problem(403, "ACCOUNT_SUSPENDED", "Use password sign in for appeal access", nil)
 	}
-	if hasRole(a.Roles, "admin") && len(s.adminMFAKey) > 0 {
-		return domain.TokenPair{}, problem(403, "ADMIN_MFA_REQUIRED", "Use password and authenticator code for administrator access", nil)
+	if hasRole(a.Roles, "admin") {
+		return domain.TokenPair{}, problem(403, "ADMIN_PASSWORD_REQUIRED", "Use the administrator username and password", nil)
 	}
 	return s.newSession(ctx, a, "", s.now(), false)
 }
@@ -339,7 +337,7 @@ func (s *Service) NotificationRecipient(ctx context.Context, id string) (domain.
 	if err != nil {
 		return domain.Account{}, err
 	}
-	if a.Status != domain.AccountActive || a.Verification != domain.VerificationVerified {
+	if a.Status != domain.AccountActive || a.Verification != domain.VerificationVerified || a.Email == "" {
 		return domain.Account{}, problem(404, "NOTIFICATION_RECIPIENT_UNAVAILABLE", "Recipient is unavailable", nil)
 	}
 	decision, err := s.safetyFor(ctx, id)

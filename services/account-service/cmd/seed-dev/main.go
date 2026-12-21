@@ -94,7 +94,7 @@ func main() {
 }
 
 func seedCommunityFixture(ctx context.Context, tx pgx.Tx, profile communityFixture, now time.Time, consentVersion string) error {
-	if _, err := tx.Exec(ctx, `INSERT INTO account(account_id,normalized_email,status,verification_state,token_version,created_at,updated_at) VALUES($1,$2,'ACTIVE','VERIFIED',1,$3,$3) ON CONFLICT(account_id) DO UPDATE SET normalized_email=EXCLUDED.normalized_email,status='ACTIVE',verification_state='VERIFIED',updated_at=EXCLUDED.updated_at`, profile.id, profile.email, now); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO account(account_id,username,normalized_email,status,verification_state,token_version,created_at,updated_at) VALUES($1,$2,$3,'ACTIVE','VERIFIED',1,$4,$4) ON CONFLICT(account_id) DO UPDATE SET normalized_email=EXCLUDED.normalized_email,status='ACTIVE',verification_state='VERIFIED',updated_at=EXCLUDED.updated_at`, profile.id, "user_"+strings.ReplaceAll(profile.id, "-", ""), profile.email, now); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO consent_record(consent_id,account_id,consent_type,policy_version,granted_at) VALUES($1,$2,'privacy-and-terms',$3,$4) ON CONFLICT(consent_id) DO UPDATE SET policy_version=EXCLUDED.policy_version,granted_at=EXCLUDED.granted_at,revoked_at=NULL`, strings.Replace(profile.id, "4000", "4100", 1), profile.id, consentVersion, now); err != nil {
@@ -125,10 +125,14 @@ func ensureDevelopment(environment string) error {
 }
 
 func seed(ctx context.Context, tx pgx.Tx, account seedAccount, passwordHash string, now time.Time, consentVersion string) error {
+	username := "user_" + strings.ReplaceAll(account.id, "-", "")
+	if account.role == "admin" {
+		username = "admin"
+	}
 	_, err := tx.Exec(ctx, `
-		INSERT INTO account(account_id,normalized_email,status,verification_state,token_version,created_at,updated_at)
-		VALUES($1,$2,$3,'VERIFIED',1,$4,$4)
-		ON CONFLICT(account_id) DO UPDATE SET normalized_email=EXCLUDED.normalized_email,status=EXCLUDED.status,verification_state='VERIFIED',token_version=account.token_version+1,updated_at=EXCLUDED.updated_at`, account.id, account.email, account.status, now)
+		INSERT INTO account(account_id,username,normalized_email,status,verification_state,token_version,created_at,updated_at)
+		VALUES($1,$2,$3,$4,'VERIFIED',1,$5,$5)
+		ON CONFLICT(account_id) DO UPDATE SET normalized_email=EXCLUDED.normalized_email,status=EXCLUDED.status,verification_state='VERIFIED',token_version=account.token_version+1,updated_at=EXCLUDED.updated_at`, account.id, username, account.email, account.status, now)
 	if err != nil {
 		return err
 	}
