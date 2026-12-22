@@ -21,6 +21,14 @@ Assert-Throws { Assert-Plan @($example) empty }
 $example.change.actions = @('delete','create')
 Assert-Throws { Assert-Plan @($example) base }
 Assert-Throws { Remove-Versions 'foreign' @() }
+Assert-Throws { Remove-Versions $web @() }
+Assert-Throws { Remove-Batch $web @() }
+$edge = @{mode='managed';type='aws_cloudfront_distribution';address='module.edge[0].aws_cloudfront_distribution.web';change=@{
+    actions=@('update');before=@{id=$distribution};after=@{enabled=$true;default_cache_behavior=@(@{target_origin_id='web'});origin=@(@{origin_id='web'})}
+}}
+Assert-Plan @($edge) park
+$edge.change.after.enabled = $false
+Assert-Throws { Assert-Plan @($edge) park }
 Assert-Throws { Remove-Versions $backend @(@{Key='other';VersionId='test'}) }
 Assert-True ((Get-Pins).Count -ge 9) 'Missing pinned images'
 $vault = Join-Path $env:TEMP ('matchmate-test-' + [guid]::NewGuid())

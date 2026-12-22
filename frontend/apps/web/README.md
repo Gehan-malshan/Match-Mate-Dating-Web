@@ -1,6 +1,6 @@
 # Unified MatchMate Web Application
 
-On the primary Vercel hostname only, a credential-free public event query selects the normal application or a read-only preview if the API is unavailable. [Practice data](src/practice.json) is public and shared with the staging seed. Never place member data, credentials or private preferences there. [AWS lifecycle guide](../../../docs/runbooks/disposable-staging.md).
+On the primary Vercel and CloudFront hostnames, a credential-free public event query selects the normal application or a read-only preview if the API is unavailable. [Practice data](src/practice.json) is public and shared with the staging seed. Never place member data, credentials or private preferences there. [AWS lifecycle guide](../../../docs/runbooks/disposable-staging.md).
 
 The active signup form now collects a private username and password, adult DOB, nickname, and privacy consent; it does not collect email or offer Google signup. New members can sign in immediately. The shared login sends admins to `/admin` from Account-issued roles and needs no authenticator code. Existing email-linked users can enter their email in the username field during migration. The frontend registration flag defaults on for local development and off for production builds unless explicitly enabled; the staged publisher explicitly enables it after the Account/gateway migration and live smoke checks. Self-service recovery for email-free accounts is unavailable; users are told to contact the operator.
 

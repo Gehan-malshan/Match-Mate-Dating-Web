@@ -1,6 +1,6 @@
 # Staging automation scripts
 
-Run [shutdown-aws.ps1](shutdown-aws.ps1) or [restore-aws.ps1](restore-aws.ps1) without parameters for preflight only. Read the [destructive reset runbook](../../docs/runbooks/disposable-staging.md) before adding `-Execute`. The lifecycle helpers are internal. The local operator journal records progress, never application data.
+Run [shutdown-aws.ps1](shutdown-aws.ps1) or [restore-aws.ps1](restore-aws.ps1) without parameters for preflight only. Read the [destructive reset runbook](../../docs/runbooks/disposable-staging.md) before adding `-Execute`. Shutdown requires the practice-v2 frontend on both hosts and preserves all website objects. The lifecycle helpers are internal. The local operator journal records progress, never application data.
 
 ADR-0021: `bootstrap-owner.ps1` now provisions the private administrator as username `admin` with an operator-held password; it does not generate or require a TOTP seed. An email is optional for a new bootstrap. Existing stored credentials remain usable. The separate `confirm-owner-mfa.ps1` is retained only for historical records and is not part of current sign-in. Staging registration stays off in `publish-frontend.sh` until Account migration 3 and Account/gateway images are promoted; email delivery and online payment remain off. See the Account runbook for the two-step release.
 

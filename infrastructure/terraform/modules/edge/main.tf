@@ -143,7 +143,7 @@ resource "aws_cloudfront_function" "spa" {
   JS
 }
 resource "aws_cloudfront_distribution" "web" {
-  enabled             = var.serve_traffic
+  enabled             = true
   is_ipv6_enabled     = true
   default_root_object = "index.html"
   comment             = "MatchMate non-HA staging"

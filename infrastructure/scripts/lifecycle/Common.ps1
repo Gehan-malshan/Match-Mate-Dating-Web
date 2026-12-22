@@ -77,12 +77,14 @@ function Assert-Plan($Changes,[string]$Mode) {
                 ($policy.Statement[0].Resource -join ',') -eq "arn:aws:ssm:${region}:${account}:parameter/matchmate/staging/jenkins/instance-id") { continue }
         }
         if ($op -eq 'update' -and $r.address -eq 'module.edge[0].aws_cloudfront_distribution.web' -and
-            $r.change.before.id -eq $distribution -and $r.change.after.enabled -eq ($Mode -eq 'online')) { continue }
+            $r.change.before.id -eq $distribution -and $r.change.after.enabled -and
+            $r.change.after.default_cache_behavior[0].target_origin_id -eq 'web' -and
+            ($Mode -eq 'online' -or ($r.change.after.origin.Count -eq 1 -and $r.change.after.origin[0].origin_id -eq 'web'))) { continue }
         if ($Mode -in 'base','cluster','online' -and $op -eq 'create' -and
             $r.address -notmatch 'module.registry|aws_cloudfront_distribution|aws_s3_bucket|aws_iam_openid_connect_provider') { continue }
         if ($Mode -in 'retire','empty' -and $op -eq 'delete' -and
             $r.address -match '^(module\.(eks|jenkins_controller|postgres|edge)\[0\]\.|module\.network\.(aws_nat_gateway|aws_eip|aws_route\.|aws_subnet\.database|aws_route_table.*database)|aws_(iam_role|iam_role_policy|eks_addon|eks_pod_identity_association|ssm_parameter)\.)' -and
-            $r.type -notin 'aws_db_instance','aws_s3_bucket','aws_cloudfront_distribution','aws_secretsmanager_secret' -and
+            $r.type -notmatch '^aws_(db_instance|s3_|cloudfront_(distribution|function|origin_access_control)|secretsmanager_secret)' -and
             $r.address -notmatch 'aws_iam_role\.github_jenkins_trigger') { continue }
         throw "Refusing unexpected $Mode plan action $op on $($r.address)."
     }
