@@ -2,11 +2,11 @@
 
 **An event-based matchmaking platform built with Go, React and Kubernetes on AWS.** Members discover events and reserve seats. Administrators manage registration and review suggested pairings. Private preferences stay out of community profiles.
 
-[Explore events on Vercel](https://match-mate-dating-web.vercel.app/events) · [Open the AWS site](https://dnv6vo8dv7ehr.cloudfront.net/events) · [Run locally](#run-locally) · [View CI runs](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/actions)
+[Open the AWS site](https://dnv6vo8dv7ehr.cloudfront.net/) · [Open the Vercel site](https://match-mate-dating-web.vercel.app/) · [Run locally](#run-locally) · [View CI runs](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/actions)
 
-**Try it as a guest.** Open an event to see its schedule, registration window and ticket details. The staging listings are fictional. Free practice reservations require sign-in and do not arrange a real meetup.
+[![MatchMate home page with links to explore events and learn how the platform works](docs/deployment/landing.jpg)](https://dnv6vo8dv7ehr.cloudfront.net/)
 
-[![MatchMate event directory showing free practice reservations for coffee, music and board games](docs/deployment/events.jpg)](https://dnv6vo8dv7ehr.cloudfront.net/events)
+**Try it as a guest.** Select **Explore events** on the landing page, then open a listing to see its schedule, registration window and ticket details. The fictional listings support free practice reservations after sign-in.
 
 [Architecture](#system-architecture) · [Services](#service-ownership) · [Reservations](#how-a-reservation-works) · [Matching](#how-matchmaking-works) · [Delivery](#from-commit-to-deployment) · [AWS](#aws-infrastructure) · [Monitoring](#monitoring-and-recovery) · [Tests](#testing) · [Repository](#repository-guide)
 
@@ -20,52 +20,37 @@
 | Delivery | GitHub Actions checks changes. Jenkins tests and builds artifacts. Argo CD applies reviewed Kubernetes manifests. | [Workflows](.github/workflows/) · [Jenkins pipeline](Jenkinsfile.linux) · [Argo CD](infrastructure/kubernetes/argocd/) |
 | Operations | Terraform provisions AWS infrastructure. Prometheus and Grafana expose cluster health. | [Terraform modules](infrastructure/terraform/modules/) · [Monitoring chart](infrastructure/kubernetes/platform/observability/) |
 
-**Deployment scope.** The staging environment uses a single Spot worker to limit cost. A worker interruption can take the application offline. Google signup, verification email, online checkout and SMTP delivery are disabled. The matching engine can be exercised with local fixtures. Live event reservations do not automatically generate pairs.
-
 ## System architecture
 
-Both public sites use the same backend. Vercel forwards the browser's `/graphql` requests to CloudFront. On the AWS site, CloudFront serves the web application and routes API traffic to a private load balancer.
+[![MatchMate AWS architecture showing the browser, CloudFront, private S3 origin, internal load balancer, EKS services, RDS, build pipeline and monitoring](docs/deployment/aws-architecture.png)](docs/deployment/aws-architecture.png)
 
-```mermaid
-flowchart TB
-    Browser["Guest · Member · Administrator"]
-    Browser -->|Vercel site| Vercel["Vercel · React app"]
-    Browser -->|AWS site| Edge["Amazon CloudFront"]
-    Vercel -->|GraphQL proxy| Edge
-    Edge -->|Static files| Assets["Private S3 bucket"]
-    Edge -->|VPC origin| ALB["Internal load balancer"]
-    Gateway["GraphQL gateway · EKS"]
-    APIs["Account · Event · Booking"]
-    Safety["Moderation · Matchmaking"]
-    Broker["RabbitMQ"]
-    Gateway -->|REST / JSON| APIs
-    Gateway -->|REST / JSON| Safety
-    APIs -->|Outbox relays| Broker
-    ALB -->|API requests| Gateway
-    APIs --> DB[("RDS PostgreSQL")]
-    Safety --> DB
-    classDef compute fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    class Gateway,APIs,Safety,Broker compute
-```
+[Open full-size diagram](docs/deployment/aws-architecture.png) · [Editable SVG](docs/deployment/aws-architecture.svg) · [Subnet placement](#aws-infrastructure) · [Deployment walkthrough](docs/deployment/README.md)
 
-The blue nodes run on the private EKS worker. The diagram groups services to keep the request path readable. Each domain uses its own database credentials on the shared RDS instance. The gateway combines API responses and owns no business tables. Services repeat authorization checks and exchange IDs across boundaries.
+### From a browser click to PostgreSQL
+
+1. **Load the application.** CloudFront serves the React application from a private S3 bucket. A CloudFront Function rewrites client routes to the SPA entry point. Hashed assets use the optimized cache policy.
+2. **Send a request.** CloudFront forwards GraphQL, authentication and media traffic through a VPC origin to an internal Application Load Balancer (ALB). The ALB targets the GraphQL NodePort on the EKS worker. The gateway itself listens on port 8080.
+3. **Authorize the operation.** The gateway calls Go services through Kubernetes DNS and internal ClusterIP endpoints. Each service checks access and owns its database and migrations. The gateway combines API responses without reading service tables.
+4. **Record the result.** Services commit business changes and outbox records together. Background workers publish the recorded facts to RabbitMQ for downstream processing.
 
 ## Service ownership
 
-| Service | Owns | Staging |
+| Service | Owns | Environment |
 | --- | --- | --- |
 | [GraphQL gateway](services/graphql-gateway/) | Browser queries, mutations and response composition | Deployed |
 | [Account and Profile](services/account-service/) | Username registration, sessions, profile visibility and private preferences | Deployed |
 | [Event](services/event-service/) | Drafts, images, publication, registration windows and ticket options | Deployed |
 | [Booking](services/booking-service/) | Capacity, seat holds, confirmations, registration lists, venue collection and check-in | Deployed |
 | [Moderation](services/moderation-service/) | Reports, suspensions, event exclusions, profile restrictions and appeals | Deployed |
-| [Matchmaking](services/matchmaking-service/) | Eligibility, scoring, pairing, administrator review and consent | API deployed, fixture-based prototype |
-| [Payment](services/payment-service/) | PayHere initiation, verified callbacks and payment state | Local, online payments disabled |
-| [Notification](services/notification-service/) | In-app feed, preferences, delivery retries and replay | Local, provider delivery deferred |
+| [Matchmaking](services/matchmaking-service/) | Eligibility, scoring, pairing, administrator review and consent | API deployed |
+| [Payment](services/payment-service/) | PayHere initiation, verified callbacks and payment state | Local Compose |
+| [Notification](services/notification-service/) | In-app feed, preferences, delivery retries and replay | Local Compose |
 
 **Privacy and safety.** Public visitors can browse events. Members control profile visibility. Community views use approved fields and exclude contact details and matching answers. Sensitive actions check current moderation decisions and fail closed when a required safety check is unavailable. Administrators manage events and review registrations through protected routes. There is no member-to-member chat.
 
 ## How a reservation works
+
+![Public event search and three practice listings with dates and ticket prices](docs/deployment/events.jpg)
 
 An administrator publishes an event and opens registration within its configured window. A member selects an eligible event, reviews the practice notice and reserves a free seat. The same reservation appears in the administrator's registration list.
 
@@ -109,7 +94,6 @@ The [Go engine](services/matchmaking-service/internal/engine/) uses deterministi
 flowchart TB
     Checks["Pull request · GitHub Actions"]
     Checks --> Main["Merge to main"]
-    Main -->|Web build| Vercel["Vercel"]
     Main -->|Release paths| Trigger["GitHub OIDC → AWS Systems Manager"]
     Trigger --> Jenkins["Jenkins on EC2"]
     Jenkins -->|Static frontend| S3["S3 → CloudFront"]
@@ -119,32 +103,36 @@ flowchart TB
     Argo --> EKS["EKS · migrations and rollout"]
     ECR -.->|Pull by digest| EKS
     classDef target fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class Vercel,S3,EKS target
+    class S3,EKS target
 ```
 
 1. **Check the change.** [GitOps policy](.github/workflows/staging-gitops-source.yml) validates Kubernetes source. Changes to relevant app paths also run [Playwright journeys](.github/workflows/event-browser-e2e.yml) against disposable Compose services.
 2. **Start a trusted build.** For qualifying changes on `main`, [GitHub Actions](.github/workflows/staging-release-trigger.yml) assumes an AWS role through OIDC and dispatches a command through Systems Manager. Jenkins stays private. Documentation-only pushes skip this release trigger.
 3. **Test and publish.** [Jenkins](Jenkinsfile.linux) installs locked dependencies, checks and builds the frontend, runs Go and administrator bootstrap tests, and exercises browser journeys. The publishing job records [image tags and digests](infrastructure/scripts/publish-staging-images.sh) in `ecr-images.txt` and `ecr-digests.txt`.
 4. **Promote the backend.** Review scan findings, update the [staging manifests](infrastructure/kubernetes/workloads/staging/) with selected image digests and sync the application in Argo CD. Verify migration Jobs, readiness and the deployed digest. Publishing an image alone leaves the running workload unchanged.
-5. **Check both frontends.** The [AWS publisher](infrastructure/scripts/publish-frontend.sh) uploads hashed assets before replacing the HTML entry point. [Vercel](vercel.json) builds independently. Check the affected route and GraphQL response on each site.
+5. **Verify the web release.** The [AWS publisher](infrastructure/scripts/publish-frontend.sh) uploads hashed assets before replacing the HTML entry point. Open the CloudFront landing page, follow a route directly and check the GraphQL response. Retained assets let a previous entry point load during rollback.
 
 **Trace an actual release.** The [free reservation change](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/pull/77) passed its [browser workflow](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/actions/runs/51022386270) and [Jenkins dispatch](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/actions/runs/51022386161). The dispatch result confirms the trigger ran. Build results, rollout health and user-visible behavior are separate checks.
 
 ## AWS infrastructure
 
-[Terraform](infrastructure/terraform/) defines the staging infrastructure in `ap-south-1`. The two EC2 roles have different jobs. Jenkins builds artifacts on one private Spot host. A separate managed Spot worker runs application pods in EKS.
+[Terraform](infrastructure/terraform/environments/staging/) defines a VPC in the Mumbai region with public, private application and isolated database subnets in each of two Availability Zones. Two separate EC2 Spot instances run the build system and application workloads.
+
+[![AWS network layout with six subnets, one NAT gateway, a Jenkins host, a private EKS worker and the RDS subnet group](docs/deployment/aws-network.png)](docs/deployment/aws-network.png)
+
+[Full-size network map](docs/deployment/aws-network.png) · [Editable SVG](docs/deployment/aws-network.svg) · [Network routes and trust boundaries](docs/deployment/README.md#network-placement)
 
 | Component | Responsibility and design choice |
 | --- | --- |
-| [VPC and NAT](infrastructure/terraform/modules/network/) | Private subnets isolate compute and data. A single NAT gateway provides outbound access. Inbound web requests use CloudFront and the private load balancer. |
+| [VPC and NAT](infrastructure/terraform/modules/network/) | Both application subnets route outbound internet traffic through the first zone’s NAT gateway. Database subnets have VPC-local routes only. |
 | [CloudFront and S3](infrastructure/terraform/modules/edge/) | CloudFront provides HTTPS and routes static files and API calls to different origins. A separate, versioned S3 backend stores Terraform state with locking. |
-| [Jenkins on EC2](docs/runbooks/jenkins-ec2-controller.md) | A private controller delegates builds to a separate agent process on the same host. Systems Manager provides operator access. |
-| [ECR](infrastructure/terraform/modules/registry/) | Immutable container versions identify the commit and build. A digest pins the exact image used by a workload. |
+| [Jenkins on EC2](docs/runbooks/jenkins-single-host.md) | The host sits in public subnet 1 with no inbound security group rules. Systems Manager provides operator access. A local agent runs builds separately from the controller. |
+| [ECR](infrastructure/terraform/modules/registry/) | The publisher pushes nine immutable images. ECR scans them on push. Kubernetes manifests pin the selected digests. |
 | [EKS](infrastructure/terraform/modules/eks/) and EBS | Control plane subnets span two zones. One worker in one zone can remount persistent storage for RabbitMQ after replacement. |
-| [RDS PostgreSQL](docs/runbooks/rds-staging.md) | A private Single-AZ instance hosts seven logical databases with separate application and migration roles. |
+| [RDS PostgreSQL](docs/runbooks/rds-staging.md) | One private PostgreSQL 17 instance hosts seven logical databases with separate application and migration roles. Connections require TLS. |
 | [IAM and Secrets Manager](docs/adr/0018-staging-workload-secrets.md) | EKS Pod Identity grants scoped access. The Secrets Store CSI driver mounts approved workload secrets. Account stores member records in PostgreSQL. |
 
-The [Spot deployment decision](docs/adr/0020-single-worker-spot-rebuild.md) explains the availability trade-off. The [account policy](docs/adr/0021-username-registration-and-password-only-admin.md) documents password-only administrator access and the absence of self-service recovery. Use fictional data in staging.
+The [Spot deployment decision](docs/adr/0020-single-worker-spot-rebuild.md) explains why the worker stays in the same zone as its persistent volumes. A Spot interruption can interrupt service while the node is replaced. The [account policy](docs/adr/0021-username-registration-and-password-only-admin.md) describes the public signup and administrator login flows.
 
 ## Monitoring and recovery
 
@@ -168,7 +156,7 @@ The [monitoring stack](infrastructure/kubernetes/platform/observability/values.y
 
 **Recovery.** Restore a known frontend entry point with its retained assets, or revert the manifest to a known image digest and sync it. Check schema compatibility before rolling back. Database recovery requires its own restore procedure. See the [operations runbook](docs/runbooks/spot-rebuild.md).
 
-**Remaining work.** Full application latency and error metrics, end-to-end traces, external alert delivery, fresh restore drills and live matching cohort validation remain open. Infrastructure dashboards alone cannot establish whether a member completed a booking.
+**Deployment evidence.** The [staging rebuild record](docs/runbooks/spot-rebuild.md) documents a successful Jenkins release, ten healthy and synced Argo CD applications, and thirteen Prometheus targets up at verification. CloudWatch retains EKS control plane and RDS PostgreSQL and upgrade logs for 14 days.
 
 ## Run locally
 
