@@ -1,269 +1,233 @@
 # MatchMate
 
-MatchMate is an event-based matchmaking platform and a software engineering and DevOps portfolio project built with Go microservices, GraphQL, React/TypeScript and AWS.
+**An event-based matchmaking platform built with Go, React and Kubernetes on AWS.** Members discover events and reserve seats. Administrators manage registration and review suggested pairings. Private preferences stay out of community profiles.
 
-[Live application](https://match-mate-dating-web.vercel.app) · [AWS-hosted application](https://dnv6vo8dv7ehr.cloudfront.net) · [Deployment and DevOps walkthrough](docs/deployment/README.md) · [Developer setup](docs/development/README.md)
+[Explore events on Vercel](https://match-mate-dating-web.vercel.app/events) · [Open the AWS site](https://dnv6vo8dv7ehr.cloudfront.net/events) · [Run locally](#run-locally) · [View CI runs](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/actions)
 
-## Project and DevOps work
+**Try it as a guest.** Open an event to see its schedule, registration window and ticket details. The staging listings are fictional. Free practice reservations require sign-in and do not arrange a real meetup.
 
-This repository demonstrates application development, containerization, infrastructure provisioning, automated testing, artifact publication, reviewed GitOps deployment and infrastructure monitoring.
+[![MatchMate event directory showing free practice reservations for coffee, music and board games](docs/deployment/events.jpg)](https://dnv6vo8dv7ehr.cloudfront.net/events)
 
-- Built domain services with independent PostgreSQL ownership and RabbitMQ business events.
-- Developed deterministic matchmaking using eligibility filters, weighted scores and pairing without machine learning.
-- Defined AWS networking, ECR, private EC2 Jenkins, EKS, RDS and frontend hosting through Terraform.
-- Connected GitHub Actions, Jenkins and Argo CD to test code, publish images and promote reviewed deployments.
-- Added browser journeys with Playwright and infrastructure monitoring with Prometheus and Grafana.
-- Documented setup, migrations, operational access and rollback procedures.
+[Architecture](#system-architecture) · [Services](#service-ownership) · [Reservations](#how-a-reservation-works) · [Matching](#how-matchmaking-works) · [Delivery](#from-commit-to-deployment) · [AWS](#aws-infrastructure) · [Monitoring](#monitoring-and-recovery) · [Tests](#testing) · [Repository](#repository-guide)
 
-## Current deployment scope
+## Engineering overview
 
-Last release verified on 22 December 2026. The deployment is a working staging environment for portfolio demonstrations. Current event listings offer free practice reservations.
+| Area | Implementation | Where to inspect it |
+| --- | --- | --- |
+| Web | One React and TypeScript app with TanStack, Vite and Bun. Members and administrators share a login and use separate protected routes. | [Web app](frontend/apps/web/) |
+| Backend | A Go GraphQL gateway routes browser requests to seven independently buildable Go services over REST/JSON. Five domain services are deployed in staging. | [GraphQL schema](services/graphql-gateway/graph/schema.graphqls) |
+| Data | Each domain owns its PostgreSQL database and migrations. RabbitMQ carries business events between services. | [Data model](docs/data/README.md) · [Event contracts](contracts/asyncapi/) |
+| Delivery | GitHub Actions checks changes. Jenkins tests and builds artifacts. Argo CD applies reviewed Kubernetes manifests. | [Workflows](.github/workflows/) · [Jenkins pipeline](Jenkinsfile.linux) · [Argo CD](infrastructure/kubernetes/argocd/) |
+| Operations | Terraform provisions AWS infrastructure. Prometheus and Grafana expose cluster health. | [Terraform modules](infrastructure/terraform/modules/) · [Monitoring chart](infrastructure/kubernetes/platform/observability/) |
 
-| Component | Current scope |
-|---|---|
-| Frontend | One role-aware React/TanStack application on private S3/CloudFront and Vercel |
-| EKS workloads | Account, Event, Booking, Moderation, Matchmaking and GraphQL, with configured background workers |
-| Data | Private Single-AZ RDS with seven service databases and separate application/migration credentials |
-| Messaging | Private persistent RabbitMQ |
-| CI | Private Spot EC2 Jenkins controller with a separate agent process on the same host |
-| Worker compute | One private managed Spot EKS worker in one zone, one NAT gateway |
-| Monitoring | Private Prometheus, Grafana and Alertmanager for infrastructure monitoring |
-| Deferred | PayHere activation, Google signup, verification email and SMTP-dependent Notification deployment |
-| Further work | Application instrumentation, external alert delivery, recovery drills and remaining live service journeys |
+**Deployment scope.** The staging environment uses a single Spot worker to limit cost. A worker interruption can take the application offline. Google signup, verification email, online checkout and SMTP delivery are disabled. The matching engine can be exercised with local fixtures. Live event reservations do not automatically generate pairs.
 
-The EKS control plane uses subnets across two zones. The worker and database configuration does not provide application high availability. Earlier two-worker inventories and retired-environment recovery evidence are historical. Follow the [current rebuild runbook](docs/runbooks/spot-rebuild.md).
+## System architecture
 
-## Architecture at a glance
+Both public sites use the same backend. Vercel forwards the browser's `/graphql` requests to CloudFront. On the AWS site, CloudFront serves the web application and routes API traffic to a private load balancer.
+
+```mermaid
+flowchart TB
+    Browser["Guest · Member · Administrator"]
+    Browser -->|Vercel site| Vercel["Vercel · React app"]
+    Browser -->|AWS site| Edge["Amazon CloudFront"]
+    Vercel -->|GraphQL proxy| Edge
+    Edge -->|Static files| Assets["Private S3 bucket"]
+    Edge -->|VPC origin| ALB["Internal load balancer"]
+    Gateway["GraphQL gateway · EKS"]
+    APIs["Account · Event · Booking"]
+    Safety["Moderation · Matchmaking"]
+    Broker["RabbitMQ"]
+    Gateway -->|REST / JSON| APIs
+    Gateway -->|REST / JSON| Safety
+    APIs -->|Outbox relays| Broker
+    ALB -->|API requests| Gateway
+    APIs --> DB[("RDS PostgreSQL")]
+    Safety --> DB
+    classDef compute fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    class Gateway,APIs,Safety,Broker compute
+```
+
+The blue nodes run on the private EKS worker. The diagram groups services to keep the request path readable. Each domain uses its own database credentials on the shared RDS instance. The gateway combines API responses and owns no business tables. Services repeat authorization checks and exchange IDs across boundaries.
+
+## Service ownership
+
+| Service | Owns | Staging |
+| --- | --- | --- |
+| [GraphQL gateway](services/graphql-gateway/) | Browser queries, mutations and response composition | Deployed |
+| [Account and Profile](services/account-service/) | Username registration, sessions, profile visibility and private preferences | Deployed |
+| [Event](services/event-service/) | Drafts, images, publication, registration windows and ticket options | Deployed |
+| [Booking](services/booking-service/) | Capacity, seat holds, confirmations, registration lists, venue collection and check-in | Deployed |
+| [Moderation](services/moderation-service/) | Reports, suspensions, event exclusions, profile restrictions and appeals | Deployed |
+| [Matchmaking](services/matchmaking-service/) | Eligibility, scoring, pairing, administrator review and consent | API deployed, fixture-based prototype |
+| [Payment](services/payment-service/) | PayHere initiation, verified callbacks and payment state | Local, online payments disabled |
+| [Notification](services/notification-service/) | In-app feed, preferences, delivery retries and replay | Local, provider delivery deferred |
+
+**Privacy and safety.** Public visitors can browse events. Members control profile visibility. Community views use approved fields and exclude contact details and matching answers. Sensitive actions check current moderation decisions and fail closed when a required safety check is unavailable. Administrators manage events and review registrations through protected routes. There is no member-to-member chat.
+
+## How a reservation works
+
+An administrator publishes an event and opens registration within its configured window. A member selects an eligible event, reviews the practice notice and reserves a free seat. The same reservation appears in the administrator's registration list.
+
+```mermaid
+sequenceDiagram
+    participant G as Web via GraphQL
+    participant B as Booking
+    participant E as Event
+    participant S as Moderation
+    participant D as Booking DB
+    G->>B: Reserve with key
+    B->>S: Check safety
+    B->>E: Read ticket terms
+    B->>S: Recheck eligibility
+    alt Eligible and capacity available
+        B->>D: Save booking and outbox
+        B-->>G: Confirmed booking
+    else Closed, excluded or full
+        B-->>G: Reject the request
+    end
+```
+
+Booking checks capacity atomically. Retrying the same command with its idempotency key avoids a second reservation. The outbox stores `BookingConfirmed` in the same transaction as the seat. A relay publishes it to RabbitMQ, where consumers can deduplicate retries. A venue confirmation reserves a seat. Staff record any collection separately.
+
+[Booking implementation](services/booking-service/internal/) · [Registration API](services/graphql-gateway/graph/schema.graphqls) · [Moderation decisions](docs/adr/0005-authoritative-moderation-safety-reads.md)
+
+## How matchmaking works
+
+The [Go engine](services/matchmaking-service/internal/engine/) uses deterministic rules without machine learning. The [development seed](services/matchmaking-service/cmd/seed-dev/) supplies a reproducible ten-person cohort.
+
+1. **Filter candidates.** Check reciprocal preferences, age, booking eligibility, blocks, exclusions and prior pairings. Safety rules take priority over compatibility.
+2. **Score eligible pairs.** Combine weighted answers about relationships, personality, interests, lifestyle, values and language or location. Renormalize the weights when optional answers are missing.
+3. **Optimize the group.** The Hungarian algorithm first maximizes the number of eligible pairs, then their total score. Deterministic tie-breaking makes a run reproducible. Someone can remain unmatched.
+4. **Review and publish.** Administrators review participant codes, record overrides and recheck eligibility before locking the run. Members receive generalized reasons. Reveal decisions require explicit consent.
+
+[Rules and examples](docs/matchmaking/README.md) · [Engine tests](services/matchmaking-service/internal/engine/engine_test.go) · [Prototype limits](services/matchmaking-service/README.md)
+
+## From commit to deployment
+
+```mermaid
+flowchart TB
+    Checks["Pull request · GitHub Actions"]
+    Checks --> Main["Merge to main"]
+    Main -->|Web build| Vercel["Vercel"]
+    Main -->|Release paths| Trigger["GitHub OIDC → AWS Systems Manager"]
+    Trigger --> Jenkins["Jenkins on EC2"]
+    Jenkins -->|Static frontend| S3["S3 → CloudFront"]
+    Jenkins -->|Container images| ECR["Amazon ECR · tags and digests"]
+    ECR --> Review["Review scans and commit selected digests"]
+    Review --> Argo["Argo CD · explicit application sync"]
+    Argo --> EKS["EKS · migrations and rollout"]
+    ECR -.->|Pull by digest| EKS
+    classDef target fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class Vercel,S3,EKS target
+```
+
+1. **Check the change.** [GitOps policy](.github/workflows/staging-gitops-source.yml) validates Kubernetes source. Changes to relevant app paths also run [Playwright journeys](.github/workflows/event-browser-e2e.yml) against disposable Compose services.
+2. **Start a trusted build.** For qualifying changes on `main`, [GitHub Actions](.github/workflows/staging-release-trigger.yml) assumes an AWS role through OIDC and dispatches a command through Systems Manager. Jenkins stays private. Documentation-only pushes skip this release trigger.
+3. **Test and publish.** [Jenkins](Jenkinsfile.linux) installs locked dependencies, checks and builds the frontend, runs Go and administrator bootstrap tests, and exercises browser journeys. The publishing job records [image tags and digests](infrastructure/scripts/publish-staging-images.sh) in `ecr-images.txt` and `ecr-digests.txt`.
+4. **Promote the backend.** Review scan findings, update the [staging manifests](infrastructure/kubernetes/workloads/staging/) with selected image digests and sync the application in Argo CD. Verify migration Jobs, readiness and the deployed digest. Publishing an image alone leaves the running workload unchanged.
+5. **Check both frontends.** The [AWS publisher](infrastructure/scripts/publish-frontend.sh) uploads hashed assets before replacing the HTML entry point. [Vercel](vercel.json) builds independently. Check the affected route and GraphQL response on each site.
+
+**Trace an actual release.** The [free reservation change](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/pull/77) passed its [browser workflow](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/actions/runs/51022386270) and [Jenkins dispatch](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/actions/runs/51022386161). The dispatch result confirms the trigger ran. Build results, rollout health and user-visible behavior are separate checks.
+
+## AWS infrastructure
+
+[Terraform](infrastructure/terraform/) defines the staging infrastructure in `ap-south-1`. The two EC2 roles have different jobs. Jenkins builds artifacts on one private Spot host. A separate managed Spot worker runs application pods in EKS.
+
+| Component | Responsibility and design choice |
+| --- | --- |
+| [VPC and NAT](infrastructure/terraform/modules/network/) | Private subnets isolate compute and data. A single NAT gateway provides outbound access. Inbound web requests use CloudFront and the private load balancer. |
+| [CloudFront and S3](infrastructure/terraform/modules/edge/) | CloudFront provides HTTPS and routes static files and API calls to different origins. A separate, versioned S3 backend stores Terraform state with locking. |
+| [Jenkins on EC2](docs/runbooks/jenkins-ec2-controller.md) | A private controller delegates builds to a separate agent process on the same host. Systems Manager provides operator access. |
+| [ECR](infrastructure/terraform/modules/registry/) | Immutable container versions identify the commit and build. A digest pins the exact image used by a workload. |
+| [EKS](infrastructure/terraform/modules/eks/) and EBS | Control plane subnets span two zones. One worker in one zone can remount persistent storage for RabbitMQ after replacement. |
+| [RDS PostgreSQL](docs/runbooks/rds-staging.md) | A private Single-AZ instance hosts seven logical databases with separate application and migration roles. |
+| [IAM and Secrets Manager](docs/adr/0018-staging-workload-secrets.md) | EKS Pod Identity grants scoped access. The Secrets Store CSI driver mounts approved workload secrets. Account stores member records in PostgreSQL. |
+
+The [Spot deployment decision](docs/adr/0020-single-worker-spot-rebuild.md) explains the availability trade-off. The [account policy](docs/adr/0021-username-registration-and-password-only-admin.md) documents password-only administrator access and the absence of self-service recovery. Use fictional data in staging.
+
+## Monitoring and recovery
 
 ```mermaid
 flowchart LR
-    User[Member or administrator] --> Web[Vercel frontend]
-    User --> Edge[CloudFront]
-    Web -->|API proxy| Edge
-    Edge -->|Static assets| S3[Private S3]
-    Edge -->|VPC origin| ALB[Private ALB]
-    ALB --> Gateway[GraphQL gateway in EKS]
-    Gateway -->|REST JSON| APIs[Go services]
-    APIs --> RDS[Private service databases]
-    APIs <-->|Business events| MQ[RabbitMQ]
+    N["Node exporter"] --> P["Prometheus"]
+    K["Kubelet"] --> P
+    S["kube-state-metrics"] --> P
+    P -->|Metrics| G["Grafana"]
+    P -->|Firing rules| A["Alertmanager"]
 ```
 
-Services own their data, domain authorization and migrations. See the [architecture handbook](docs/architecture/README.md) and [DevOps walkthrough](docs/deployment/README.md).
+The [monitoring stack](infrastructure/kubernetes/platform/observability/values.yaml) runs privately in Kubernetes. Prometheus scrapes every 30 seconds with a 24-hour retention setting. Operators access dashboards through private tunnels or local port forwarding.
 
-## Code to deployment
+| Operational question | Inspect first |
+| --- | --- |
+| Did the build finish? | Jenkins stage results and archived Playwright traces for failures |
+| Did the intended version reach EKS? | Argo CD revision, sync and health, then image digest, migration Jobs and ready replicas |
+| Is the worker under pressure? | Grafana node CPU, available memory, disk usage and pod restarts |
+| Is a dashboard missing data? | Prometheus target health and scrape errors before interpreting the panel |
 
-```mermaid
-flowchart LR
-    PR[Pull request] --> Checks[GitHub Actions checks]
-    Checks --> Main[Merge to main]
-    Main --> Trigger[OIDC and SSM trigger]
-    Trigger --> Jenkins[Jenkins tests and builds]
-    Jenkins --> ECR[Immutable ECR images]
-    ECR --> Review[Review and commit image digests]
-    Review --> Argo[Argo CD sync]
-    Argo --> EKS[Kubernetes rollout]
-    Jenkins --> Assets[Publish S3 frontend assets]
-    Main --> Vercel[Vercel production build]
-```
+**Recovery.** Restore a known frontend entry point with its retained assets, or revert the manifest to a known image digest and sync it. Check schema compatibility before rolling back. Database recovery requires its own restore procedure. See the [operations runbook](docs/runbooks/spot-rebuild.md).
 
-A successful trigger confirms dispatch. Jenkins results establish build success. Reviewed manifest promotion and Argo CD sync establish Kubernetes rollout. Frontend changes publish through separate S3 and Vercel paths.
+**Remaining work.** Full application latency and error metrics, end-to-end traces, external alert delivery, fresh restore drills and live matching cohort validation remain open. Infrastructure dashboards alone cannot establish whether a member completed a booking.
 
-## Technology
+## Run locally
 
-Go · React · TypeScript · TanStack · GraphQL · REST/JSON · PostgreSQL · RabbitMQ · Bun · Vite · Docker Compose · Terraform · AWS · Jenkins · GitHub Actions · Argo CD · Prometheus · Grafana · Playwright
+Install Git, Docker with Compose v2.20+, Bun 1.3.14 and Go 1.26+. Start Docker, then run these commands from a terminal. No AWS account is needed for local development.
 
-Payment and Notification implementations remain available for continued development. Full application metrics and tracing remain ongoing work.
-
-## Repository structure
-
-```text
-Match-Mate-Dating-Web/
-|-- frontend/
-|   |-- apps/
-|   |   |-- web/                   Unified member/admin React/TanStack application
-|   |   `-- admin/                 Admin UI source consumed by the unified web build
-|   `-- packages/
-|       |-- graphql-client/        Shared GraphQL HTTP/session client
-|       |-- ui/                    Shared frontend design system
-|       |-- validation/            Frontend validation and generated client helpers
-|       `-- telemetry/             Frontend observability helpers
-|-- services/
-|   |-- graphql-gateway/           Browser-facing GraphQL schema and BFF resolvers
-|   |-- account-service/           Authentication, profiles, preferences, and blocks
-|   |-- event-service/             Event catalog, schedules, pricing, and policies
-|   |-- matchmaking-service/       Rule-based compatibility and event pairing
-|   |-- booking-service/           Ticket holds, capacity, bookings, and attendance
-|   |-- payment-service/           PayHere payments and reconciliation
-|   |-- notification-service/      Email, SMS, and other notifications
-|   `-- moderation-service/        Reports, moderation, and safety actions
-|-- contracts/
-|   |-- openapi/                   Internal service REST API contracts
-|   `-- asyncapi/                  RabbitMQ event contracts
-|-- infrastructure/
-|   |-- docker/                    Container build conventions
-|   |-- compose/                   Local multi-service environment
-|   |-- gateway/                   API gateway and edge configuration
-|   |-- kubernetes/                Workloads, Argo CD and monitoring
-|   `-- terraform/                 Applied AWS staging VPC, ECR, Jenkins, and EKS foundation
-|-- docs/
-|   |-- architecture/              Architecture documents and diagrams
-|   |-- development/               VS Code and developer workstation setup
-|   |-- design/                    Canonical Midnight Chemistry design system
-|   |-- implementation/            Phased development plan and completion criteria
-|   |-- matchmaking/               Deterministic matching specification
-|   |-- data/                      Database ownership, schemas, and migrations
-|   |-- testing/                   Test strategy and CI quality gates
-|   |-- change-management/         Required before/after project history
-|   |-- adr/                       Architecture decision records
-|   |-- api/                       API usage and integration guidance
-|   |-- security/                  Privacy, security, and threat-model documents
-|   `-- runbooks/                  Operational and incident procedures
-|-- tests/
-|   |-- contract/                  Cross-service compatibility tests
-|   |-- e2e/                       Critical user-journey tests
-|   `-- performance/               Capacity and load-test plans
-|-- .vscode/                       Shared extension recommendations and workspace settings
-|-- .editorconfig                  Cross-editor formatting conventions
-|-- .gitattributes                 Repository line-ending and binary-file rules
-|-- Makefile                       Common setup, run, test, build, and cleanup commands
-`-- .github/                       Repository governance and GitHub Actions
-```
-
-## Architecture principles
-
-- The repository is shared, but every application and service remains independently deployable.
-- Each Go service owns its domain logic, database, migrations, and runtime configuration.
-- Services do not read or write another service's database.
-- The browser uses GraphQL for immediate operations; the gateway calls service-owned REST APIs, while RabbitMQ carries durable business events.
-- Matchmaking uses transparent rules, weighted scoring, and deterministic pairing optimization without machine learning.
-- Personally identifiable information and private matching preferences are not exposed in community profiles.
-- Shared packages contain technical utilities or frontend components, not shared microservice domain models.
-
-## Current status
-
-The browser-facing migration now uses one GraphQL endpoint and one role-aware web application. The GraphQL gateway is a BFF over the existing service REST contracts; it does not own domain data or replace RabbitMQ.
-
-The repository contains executable Account/Profile, Event, deterministic Matchmaking, Booking, Payment, Notification, and Moderation slices. Moderation reports/actions/appeals publish minimum-safe facts. Account, Booking, Matchmaking, and Notification read current effective actions through a private, fail-closed Moderation API at safety-sensitive decisions. Suspended members can use the restricted browser appeal route, and administrators see current entry eligibility for event registrations. See [ADR-0005](docs/adr/0005-authoritative-moderation-safety-reads.md) for the remaining race and policy limits.
-
-The Account/Profile slice, initial Event vertical slice, and deterministic Matchmaking prototype are executable.
-Event provides scoped draft management, lifecycle commands, safe future-event
-discovery, optimistic concurrency, a service-owned PostgreSQL migration,
-audit/outbox relay, v1 contracts, member discovery pages, and an administrator-only
-event workspace. Matchmaking includes an administrator-only generation/review/override/lock/publish interface and currently uses versioned development fixtures until production Booking and Moderation consumers exist. Booking and Payment provide the first executable hold, immutable-price, PayHere-initiation, callback, outbox, and confirmation-consumer flow; real PayHere sandbox evidence, refunds, attendance, and production delivery remain incremental work.
-Notification consumes minimum-safe Account and Booking facts, deduplicates them in its independent PostgreSQL database, applies account suppression, and runs a retryable delivery worker against a development-only privacy-safe sink. Authenticated members receive an owner-scoped in-app feed through the navigation bell, history page, unread controls, and polling-based popup toasts, and can control approved email categories. Production SMTP refuses to start without a verified-sender attestation; its no-send preflight and audited terminal-delivery replay are documented in the [Notification runbook](docs/runbooks/notification-local.md). A real provider-domain verification, secret-manager configuration, and canary delivery record still require the deployment owner's provider account.
-
-## Quick start
-
-Prerequisites are Go 1.26+, Bun 1.3+, and Docker Desktop with Docker Compose.
-GNU Make is optional. Keep Docker Desktop running.
-
-First-time setup on Windows:
-
-```powershell
+```sh
+git clone https://github.com/Gehan-malshan/Match-Mate-Dating-Web.git
+cd Match-Mate-Dating-Web
 bun install --frozen-lockfile
-go -C services/account-service mod download
-```
-
-Start the backend from the repository root:
-
-```powershell
 docker compose up --build -d
-```
-
-For Vercel frontend hosting, the root `vercel.json` sends direct client-route visits to the SPA entry point. See [web deployment settings](frontend/apps/web/README.md); the Go GraphQL gateway still requires its own public HTTPS deployment.
-
-In a second terminal, start the unified frontend:
-
-```powershell
+docker compose ps -a
 bun run dev
 ```
 
-Open `http://localhost:5173`. Members and administrators use the same login. The backend-issued role routes administrators to protected `/admin`; member features remain separately protected. The browser calls `http://localhost:8080/graphql`. Docker automatically runs the idempotent database migration and
-creates the shared development users.
+Open [the local login page](http://localhost:5173/login). The UI calls [the local gateway](http://localhost:8080/graphql). Migration and seed jobs should exit with code `0`. APIs, databases, workers and RabbitMQ should stay running.
 
-If GNU Make is installed, `make start` performs those two startup steps for you:
-it starts the Docker backend, then keeps the frontend development server running in
-the same terminal.
+Use the [local test accounts](services/account-service/README.md#shared-development-logins) to compare the member and administrator journeys. Keep those accounts out of public environments. Stop Vite with `Ctrl+C` and run `docker compose down` to stop the backend while retaining named volumes.
 
-Verify backend startup:
+<details>
+<summary>Optional Make shortcuts and troubleshooting</summary>
 
-```bash
-make status
-```
+| Command | Purpose |
+| --- | --- |
+| `make help` / `make setup` | List targets or install dependencies |
+| `make start` | Start the backend and run the web app in the foreground |
+| `make backend` / `make frontend` | Start either side independently |
+| `make status` / `make logs` | Inspect container status or follow logs |
+| `make test` / `make build` | Check or build the project |
+| `make stop` | Stop the stack |
 
-Migration and seed jobs should show `Exited (0)`, which means success. PostgreSQL databases, RabbitMQ, APIs on ports `8081` through `8087`, and the long-running workers should show `Up`.
+If the UI cannot reach the backend, check `docker compose logs --tail=100 graphql-api account-api event-api booking-api`. If port 5173 is occupied, check for an existing dev server before starting another. See the [workstation guide](docs/development/README.md).
 
-In a second terminal, start the unified frontend:
+</details>
 
-```bash
-make apps
-```
+## Testing
 
-Open `http://127.0.0.1:5173`. The API is available at `http://localhost:8081`, and RabbitMQ management is at `http://localhost:15672` using `matchmate` / `matchmate`.
+Run from the repository root. Use a disposable local stack for browser journeys because they create and modify test records. Playwright can start Vite automatically.
 
-Shared web login:
+| Check | Command |
+| --- | --- |
+| TypeScript and frontend tests | `bun run typecheck:web` then `bun run test:web` |
+| Web production build | `bun run build:web` |
+| Matching rules and optimizer | `go -C services/matchmaking-service test ./...` |
+| Booking tests | `go -C services/booking-service test ./...` |
+| Event browser journeys | `bun run test:e2e:install` then `bun run test:e2e:event` |
+| GitOps policy | `go -C infrastructure/kubernetes/validation test ./...` |
 
-```text
-Email: member@example.test
-Password: MatchMateDev123!
-```
+The [Booking component tests](services/booking-service/README.md) need `BOOKING_TEST_DATABASE_URL` for the PostgreSQL scenarios. Review [browser test code](tests/e2e/browser/event-administration.spec.ts) and the [test strategy](docs/testing/README.md) for coverage and prerequisites.
 
-Administrator login at `http://localhost:5173/login`:
+## Repository guide
 
-```text
-Email: admin@example.test
-Password: MatchMateDev123!
-```
+| Path | Start here for |
+| --- | --- |
+| [frontend/apps/web](frontend/apps/web/) | Member and administrator interfaces, [design guidelines](docs/design/README.md) |
+| [services](services/) | Go APIs, background workers, domain logic and service migrations |
+| [contracts](contracts/) | [REST](contracts/openapi/) and [RabbitMQ](contracts/asyncapi/) interfaces |
+| [compose.yaml](compose.yaml) · [Makefile](Makefile) | Local orchestration and developer commands |
+| [infrastructure](infrastructure/) | Terraform, Kubernetes, Argo CD, release scripts and monitoring |
+| [.github/workflows](.github/workflows/) · [Jenkinsfile.linux](Jenkinsfile.linux) | Pull request checks and the trusted staging release |
+| [docs](docs/README.md) | [Architecture](docs/architecture/README.md), [deployment](docs/deployment/README.md), [decisions](docs/adr/), [security](docs/security/) and [runbooks](docs/runbooks/) |
 
-Additional development users are `community@example.test`, `moderator@example.test`, `organizer@example.test`, and `suspended@example.test`; all use the same public development-only password. These accounts never belong in staging or production. The organizer fixture cannot create events or manage matchmaking runs.
-
-## Make command reference
-
-```text
-make help                         Show all commands
-make setup                        Install Bun and Go dependencies
-make start                        Start backend, then the unified frontend
-make backend                      Start/rebuild the local backend
-make apps                         Start the unified member/admin frontend
-make frontend                     Start the unified frontend only
-make status                       Show running and completed containers
-make logs                         Follow backend/infrastructure logs
-make test                         Run backend and frontend tests
-make build                        Validate/build backend and frontend
-make stop                         Stop containers; preserve database data
-```
-
-If GNU Make is unavailable, the underlying Bun, Go, and Docker commands remain documented in the Account service and Compose READMEs.
-
-## Suggested implementation order
-
-1. Confirm product policies, privacy rules, matching questions, and event workflows.
-2. Define OpenAPI and AsyncAPI contracts.
-3. Build the frontend foundation and Account/Profile Service.
-4. Add Event Service.
-5. Add Booking capacity and hold flow.
-6. Add Payment Service and confirmed-booking integration.
-7. Implement Matchmaking Service and administrator review/lock workflow.
-8. Expand Notification from its Account/Booking development slice to approved providers and remaining safe recipient facts.
-9. Add event interaction, moderation hardening, observability, security, and production delivery.
-
-## Documentation
-
-This repository is designed to be understandable without external project documents. Developers and coding agents must read the following files before making changes:
-
-1. [`AGENTS.md`](AGENTS.md) — mandatory engineering and documentation rules.
-2. [`docs/README.md`](docs/README.md) — canonical project handbook index.
-3. [`docs/architecture/README.md`](docs/architecture/README.md) — complete system architecture and workflows.
-4. [`docs/implementation/README.md`](docs/implementation/README.md) — phased implementation plan and definition of done.
-5. The README belonging to the application, service, contract, or infrastructure area being changed.
-
-Specialized references:
-
-- [`docs/development/README.md`](docs/development/README.md) — VS Code, toolchain, Docker, secrets, and daily workflow setup.
-- [`docs/design/README.md`](docs/design/README.md) — canonical Midnight Chemistry colors, typography, spacing, components, responsive behavior, imagery, and accessibility rules.
-- [`docs/matchmaking/README.md`](docs/matchmaking/README.md) — deterministic matchmaking rules and pairing algorithm.
-- [`docs/data/README.md`](docs/data/README.md) — database ownership, schemas, migrations, retention, and consistency.
-- [`docs/testing/README.md`](docs/testing/README.md) — mandatory test strategy and CI quality gates.
-- [`docs/change-management/README.md`](docs/change-management/README.md) — documentation synchronization and pull-request change summaries.
-
-Documentation is part of the product. Any change to behavior, APIs, events, data, security, deployment, or workflows must update the relevant documentation in the same pull request.
+**Contributing.** Read [AGENTS.md](AGENTS.md), the [handbook](docs/README.md), [architecture](docs/architecture/README.md), [implementation guide](docs/implementation/README.md) and the relevant component README. Use a focused branch such as `feat/event-search`, `fix/booking-capacity` or `docs/deployment-guide`. Follow the [change workflow](docs/change-management/README.md) and record verification and rollback steps in the [pull request](.github/pull_request_template.md).
