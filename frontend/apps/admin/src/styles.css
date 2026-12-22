@@ -1442,6 +1442,24 @@
   min-width: 0;
   padding: 0;
 }
+.card-actions .registration-window {
+  flex-basis: 100%;
+  margin-bottom: 5px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.registration-window time {
+  font-weight: 750;
+  color: var(--text);
+}
+.card-actions .small-primary:disabled {
+  opacity: 1;
+  color: var(--muted);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
 .admin-shell button:not(.icon-button) {
   min-height: 44px;
   font-size: 14px;

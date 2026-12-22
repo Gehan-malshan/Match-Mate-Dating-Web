@@ -2,6 +2,8 @@
 
 **Overview → Create new event** opens the editor directly. **Event manager** searches loaded records by name, area and status. Save a private draft, review the photo and safety checks, publish, then open registration separately. The most recently saved card moves to the top. Times are entered in the browser’s local time and displayed in the event time zone.
 
+Check the dates before publishing. **Open registration** stays disabled until the scheduled opening time shown on the published card. At that time the button becomes available without refreshing. An administrator must still select it to accept bookings. If the window ends before anyone opens it, the card shows when it ended and disables the button. The browser checks its clock when returning to the tab. Event Service validates the window again with server time.
+
 On phones the four admin destinations form a two-column menu. **Registrations** keeps eligibility, venue collection and check-in visible together. Expand **Details** for booking and event IDs and the original booking time. **Matchmaking** shows run history, rules, review and publication actions. Backend role, version and eligibility checks remain authoritative.
 
 ADR-0021: the unified login now accepts username/password and routes the privately provisioned `admin` to this portal using the Account-issued role. The Registrations view displays the member's private username where no email exists; this lookup remains admin-only. The older standalone admin login source is not a separate deployment.

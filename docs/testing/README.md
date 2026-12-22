@@ -42,6 +42,8 @@ This guide defines mandatory testing levels, ownership, critical scenarios, envi
 
 ### Frontend workflow regression checks
 
+Use a simulated clock for published admin events. **Open registration** must enable at the opening instant, disable at the closing instant and recheck after the tab resumes. Check independent schedules, the venue time zone, and windows longer than the browser timeout limit. Advancing time alone must never send a mutation.
+
 Run `bun run test:web`, `bun run build:web` and the [event browser suite](../../tests/e2e/README.md). Check guest navigation at 320 CSS pixels with Tab, Enter and Escape. Check the selected event after password login, profile section retention, the photo retry after an interrupted upload, and staff payment and check-in controls. Review long names and unavailable listings. Confirm disabled online payment and email actions respect build flags.
 
 Verify reduced motion, focus visibility, reading order, contrast, accessible names and safe mobile spacing on the rendered app. Automated accessibility checks complement manual screen-reader review and participant testing.
