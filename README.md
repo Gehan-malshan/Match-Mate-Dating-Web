@@ -1,40 +1,78 @@
 # MatchMate
 
-Account migration 3 adds private usernames. New members register with username/password, adult DOB, nickname, and privacy consent, without email verification. The privately bootstrapped administrator signs in at the shared `/login` with `admin` and the operator-held password; no authenticator code is required. Google signup, recovery email, and online payment remain paused. Username registration is enabled on the staged CloudFront and Vercel frontends after Account/GraphQL promotion and origin verification. See [ADR-0021](docs/adr/0021-username-registration-and-password-only-admin.md) and the [Account runbook](docs/runbooks/account-security.md).
+MatchMate is an event-based matchmaking platform and a software engineering and DevOps portfolio project built with Go microservices, GraphQL, React/TypeScript and AWS.
 
-AWS staging was rebuilt on 2026-12-21 with Spot Jenkins, one single-zone Spot EKS worker, one NAT gateway and private Single-AZ RDS. Account, Moderation, Event, Booking, Matchmaking and the GraphQL gateway are deployed with RabbitMQ and private Prometheus/Grafana monitoring. The unified frontend is available at https://dnv6vo8dv7ehr.cloudfront.net through private S3 and a CloudFront VPC origin, and at the Vercel production URL through its same-origin GraphQL proxy. The owner deferred Payment and verification email; username signup is enabled and venue payment is the supported event option. The first private administrator is created; authenticator confirmation is no longer required under ADR-0021. See [the current rebuild runbook](docs/runbooks/spot-rebuild.md) and [ADR-0020](docs/adr/0020-single-worker-spot-rebuild.md).
+[Live application](https://match-mate-dating-web.vercel.app) · [AWS-hosted application](https://dnv6vo8dv7ehr.cloudfront.net) · [Deployment and DevOps walkthrough](docs/deployment/README.md) · [Developer setup](docs/development/README.md)
 
-Historical retirement record: EKS and both NAT gateways were retired on 2026-12-10. Further teardown later removed compute, data, secrets, images and remote state. The current rebuild did not restore the deleted data. See the [retirement and recovery runbook](docs/runbooks/eks-staging.md#retirement-procedure-only-when-approved) and [prior rollout evidence](docs/runbooks/staging-workload-rollout.md). Prior phase evidence below must not be read as current resource inventory.
+## Project and DevOps work
 
-Staging GitOps tracks reviewed `main` manifests. The restricted root/check bootstrap is separate from the Phase 6 private RabbitMQ broker. A trusted operator bootstrapped credentials; durable messaging, private ingress, pod restart, and isolated snapshot restore have been verified. Terraform owns EBS CSI and Pod Identity. MatchMate application services remain separate deployment slices. See the [Kubernetes source guide](infrastructure/kubernetes/README.md), [ADR-0017](docs/adr/0017-staging-rabbitmq-persistence.md), and the [broker runbook](docs/runbooks/rabbitmq-staging.md).
+This repository demonstrates application development, containerization, infrastructure provisioning, automated testing, artifact publication, reviewed GitOps deployment and infrastructure monitoring.
 
-Venue bookings now support administrator-recorded cash or external card collection followed by check-in for eligible confirmed attendees. Confirmed venue seats have no cancellation option. See [ADR-0006](docs/adr/0006-venue-collection-and-checkin.md).
+- Built domain services with independent PostgreSQL ownership and RabbitMQ business events.
+- Developed deterministic matchmaking using eligibility filters, weighted scores and pairing without machine learning.
+- Defined AWS networking, ECR, private EC2 Jenkins, EKS, RDS and frontend hosting through Terraform.
+- Connected GitHub Actions, Jenkins and Argo CD to test code, publish images and promote reviewed deployments.
+- Added browser journeys with Playwright and infrastructure monitoring with Prometheus and Grafana.
+- Documented setup, migrations, operational access and rollback procedures.
 
-Account security now has email verification and password recovery links (through Notification SMTP), administrator TOTP when configured, durable Account-owned login/discovery limits, JWT signing-key overlap, and password-confirmed account deletion with Account-owned data minimization. The default local notification sink does not deliver email links; configure SMTP to test them. Start with [Account security runbook](docs/runbooks/account-security.md). Cross-service retention, live SMTP evidence, edge limits, and MFA recovery remain production gates.
+## Current deployment scope
 
-Administrators can attach one optional image while an event is a draft. The Event Service stores a sanitized JPEG, and published event pages use it instead of rotating artwork. See [ADR-0002](docs/adr/0002-event-image-storage.md).
+Last release verified on 22 December 2026. The deployment is a working staging environment for portfolio demonstrations. Current event listings offer free practice reservations.
 
-Event publication now requires the accepted `event-publication-v1` image-rights, content-moderation, and event-safety review. Event retains the approving administrator, UTC time, and procedure version, and the browser journey is enforced in CI. See [ADR-0007](docs/adr/0007-event-publication-approval.md).
+| Component | Current scope |
+|---|---|
+| Frontend | One role-aware React/TanStack application on private S3/CloudFront and Vercel |
+| EKS workloads | Account, Event, Booking, Moderation, Matchmaking and GraphQL, with configured background workers |
+| Data | Private Single-AZ RDS with seven service databases and separate application/migration credentials |
+| Messaging | Private persistent RabbitMQ |
+| CI | Private Spot EC2 Jenkins controller with a separate agent process on the same host |
+| Worker compute | One private managed Spot EKS worker in one zone, one NAT gateway |
+| Monitoring | Private Prometheus, Grafana and Alertmanager for infrastructure monitoring |
+| Deferred | PayHere activation, Google signup, verification email and SMTP-dependent Notification deployment |
+| Further work | Application instrumentation, external alert delivery, recovery drills and remaining live service journeys |
 
-Event drafts support pay at venue, PayHere online, or both (see [ADR-0001](docs/adr/0001-event-payment-choice.md)). A venue reservation confirms a seat immediately but remains unpaid until staff records collection at the entrance. Existing events retain online-only behavior. A production deployment without Payment/Matchmaking remains separate work.
+The EKS control plane uses subnets across two zones. The worker and database configuration does not provide application high availability. Earlier two-worker inventories and retired-environment recovery evidence are historical. Follow the [current rebuild runbook](docs/runbooks/spot-rebuild.md).
 
-MatchMate is a privacy-first, community-driven blind-dating platform focused on helping people move from online discovery to safe, organized, real-world dating events.
+## Architecture at a glance
 
-This repository is a monorepo for one role-aware MatchMate website, a Go GraphQL gateway, Go microservices, API and event contracts, infrastructure definitions, and technical documentation.
+```mermaid
+flowchart LR
+    User[Member or administrator] --> Web[Vercel frontend]
+    User --> Edge[CloudFront]
+    Web -->|API proxy| Edge
+    Edge -->|Static assets| S3[Private S3]
+    Edge -->|VPC origin| ALB[Private ALB]
+    ALB --> Gateway[GraphQL gateway in EKS]
+    Gateway -->|REST JSON| APIs[Go services]
+    APIs --> RDS[Private service databases]
+    APIs <-->|Business events| MQ[RabbitMQ]
+```
 
-## Planned technology stack
+Services own their data, domain authorization and migrations. See the [architecture handbook](docs/architecture/README.md) and [DevOps walkthrough](docs/deployment/README.md).
 
-- Frontend: React, TypeScript, TanStack Router, TanStack Query, TanStack Form, Zod, and Vite
-- Frontend tooling: Bun for package management and script execution; Vite for development and production builds
-- Backend: Go microservices
-- Browser API: schema-first GraphQL BFF; service APIs remain REST/JSON internally
-- Databases: PostgreSQL with independent ownership per service
-- Messaging: RabbitMQ
-- Payments: PayHere
-- Containers: Docker and Docker Compose
-- CI/CD: GitHub Actions for PR checks and a main-only OIDC/SSM trigger; cloud Jenkins tests and publishes ECR images and frontend assets; reviewed digest promotion and Argo CD deploy Kubernetes workloads.
-- Cloud CI staging: one Spot `m7i-flex.large` EC2 hosts the loopback Jenkins controller and SSH agent. The controller has zero executors and the agent has one. `Jenkinsfile.linux` validates `gehan`; the trusted-main publisher tests and publishes nine ECR images and the frontend. GitHub queues it through OIDC/SSM without public Jenkins ingress or periodic polling. The shared host is a single trust domain for trusted code only. See [ADR-0020](docs/adr/0020-single-worker-spot-rebuild.md) and the current rebuild runbook.
-- Observability: OpenTelemetry with a suitable metrics, logs, and tracing backend
+## Code to deployment
+
+```mermaid
+flowchart LR
+    PR[Pull request] --> Checks[GitHub Actions checks]
+    Checks --> Main[Merge to main]
+    Main --> Trigger[OIDC and SSM trigger]
+    Trigger --> Jenkins[Jenkins tests and builds]
+    Jenkins --> ECR[Immutable ECR images]
+    ECR --> Review[Review and commit image digests]
+    Review --> Argo[Argo CD sync]
+    Argo --> EKS[Kubernetes rollout]
+    Jenkins --> Assets[Publish S3 frontend assets]
+    Main --> Vercel[Vercel production build]
+```
+
+A successful trigger confirms dispatch. Jenkins results establish build success. Reviewed manifest promotion and Argo CD sync establish Kubernetes rollout. Frontend changes publish through separate S3 and Vercel paths.
+
+## Technology
+
+Go · React · TypeScript · TanStack · GraphQL · REST/JSON · PostgreSQL · RabbitMQ · Bun · Vite · Docker Compose · Terraform · AWS · Jenkins · GitHub Actions · Argo CD · Prometheus · Grafana · Playwright
+
+Payment and Notification implementations remain available for continued development. Full application metrics and tracing remain ongoing work.
 
 ## Repository structure
 
@@ -65,7 +103,7 @@ Match-Mate-Dating-Web/
 |   |-- docker/                    Container build conventions
 |   |-- compose/                   Local multi-service environment
 |   |-- gateway/                   API gateway and edge configuration
-|   |-- kubernetes/                Future orchestration manifests
+|   |-- kubernetes/                Workloads, Argo CD and monitoring
 |   `-- terraform/                 Applied AWS staging VPC, ECR, Jenkins, and EKS foundation
 |-- docs/
 |   |-- architecture/              Architecture documents and diagrams
@@ -88,7 +126,7 @@ Match-Mate-Dating-Web/
 |-- .editorconfig                  Cross-editor formatting conventions
 |-- .gitattributes                 Repository line-ending and binary-file rules
 |-- Makefile                       Common setup, run, test, build, and cleanup commands
-`-- .github/                       Repository governance and future GitHub Actions
+`-- .github/                       Repository governance and GitHub Actions
 ```
 
 ## Architecture principles

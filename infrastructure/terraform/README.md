@@ -1,5 +1,7 @@
 # Terraform staging infrastructure
 
+Current topology clarification — the Spot rebuild uses one managed private worker and one NAT gateway, with a two-zone EKS control-plane subnet configuration. Earlier multi-worker phase descriptions below are historical. See the [deployment walkthrough](../../docs/deployment/README.md).
+
 The current non-HA rebuild recreates deleted state and imports surviving network, IAM and RDS support objects using temporary import blocks. Their completed imports now live in remote state. It selects Spot Jenkins with retained encrypted storage, one single-zone Spot worker, one NAT and Single-AZ RDS. Follow [the rebuild runbook](../../docs/runbooks/spot-rebuild.md). Earlier deployment records below are historical.
 
 On 2026-12-10 the EKS cluster, its workload identities, and both NAT gateways were retired. The S3 backend, staging VPC and subnets, nine ECR repositories, stopped Jenkins host, private Single-AZ RDS instance, and runtime secret containers were retained. See the [retirement and recovery runbook](../../docs/runbooks/eks-staging.md#retirement-procedure-only-when-approved).
