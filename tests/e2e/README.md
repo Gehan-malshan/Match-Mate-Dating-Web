@@ -4,6 +4,8 @@ Critical journeys will cover registration, profile setup, event discovery, booki
 
 ## Implemented Event browser journey
 
+The free venue case creates an isolated zero-price event with a short practice notice. A new member books on a phone-sized screen, sees no payment due, and reopens the confirmation without creating another reservation. The paid venue case separately checks collection and check-in.
+
 The default future schedule produces a disabled **Open registration** button with an accessible, venue-local explanation. The venue booking journey sets a past opening time and verifies that the button is enabled before the administrator clicks it.
 
 `browser/event-administration.spec.ts` uses Playwright Chromium against the real local GraphQL gateway and service stack. It signs in with a development administrator, creates a uniquely named draft with a fictional image, completes the publication review, publishes, cancels, deletes/restores, and opens the event-scoped registration ledger.

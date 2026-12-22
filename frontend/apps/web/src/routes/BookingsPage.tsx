@@ -8,6 +8,7 @@ import { MemberNavigation } from '../components/MemberNavigation'
 import { cancelBooking, getPayment, listBookings } from '../lib/booking-api'
 import './BookingsPage.css'
 import { onlinePaymentsEnabled } from '../lib/feature-availability'
+import { isFreeVenue } from '../lib/venue-price'
 
 const labels = {
   PENDING_PAYMENT: 'Awaiting payment',
@@ -92,6 +93,7 @@ function BookingCard({
   onCancel: () => void
 }) {
   const { eventId } = booking
+  const free = isFreeVenue(booking.paymentMethod, booking.amount)
   const event = useQuery({
     queryKey: ['event', eventId],
     queryFn: () => getEvent(eventId),
@@ -116,10 +118,10 @@ function BookingCard({
         </details>
       </div>
       <div className="booking-actions">
-        <b>
-          {booking.currency} {booking.amount}
-        </b>
-        {booking.paymentMethod === 'AT_VENUE' ? (
+        <b>{free ? 'Free' : `${booking.currency} ${booking.amount}`}</b>
+        {free ? (
+          <span>No payment required</span>
+        ) : booking.paymentMethod === 'AT_VENUE' ? (
           booking.venueCollectedAt ? (
             <span>Payment recorded at venue</span>
           ) : (

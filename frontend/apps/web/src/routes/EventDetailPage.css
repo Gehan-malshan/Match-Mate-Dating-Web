@@ -85,6 +85,14 @@
 .event-detail-ticket-note {
   margin-top: 14px;
 }
+.reservation-notice {
+  margin: 0 0 16px;
+  border-left: 3px solid var(--primary);
+  padding-left: 12px;
+  color: var(--on-surface);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 .purchase-flow,
 .purchase-flow form {
   display: grid;

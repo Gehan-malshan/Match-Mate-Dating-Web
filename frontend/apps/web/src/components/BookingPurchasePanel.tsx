@@ -11,15 +11,18 @@ import {
 } from '../lib/booking-api'
 import type { PublicEvent } from '../lib/event-api'
 import { onlinePaymentsEnabled } from '../lib/feature-availability'
+import { isFreeVenue } from '../lib/venue-price'
 
 export function BookingPurchasePanel({
   eventId,
   isOpen,
   paymentOptions,
+  price,
 }: {
   eventId: string
   isOpen: boolean
   paymentOptions: PublicEvent['paymentOptions']
+  price?: string
 }) {
   const [booking, setBooking] = useState<Booking | null>(null)
   const [method, setMethod] = useState<'ONLINE' | 'AT_VENUE'>(
@@ -39,11 +42,7 @@ export function BookingPurchasePanel({
     },
     onSuccess: (value) => {
       setBooking(value)
-      setMessage(
-        value.paymentMethod === 'AT_VENUE'
-          ? 'Seat confirmed. Pay the ticket price at the event entrance.'
-          : 'Your seat is held. Complete checkout before the timer expires.',
-      )
+      setMessage(value.state === 'CONFIRMED' ? '' : 'Your seat is held. Complete checkout before the timer expires.')
       void client.invalidateQueries({ queryKey: ['bookings'] })
     },
     onError: () => {
@@ -117,9 +116,11 @@ export function BookingPurchasePanel({
         >
           {reserve.isPending
             ? 'Reserving…'
-            : method === 'AT_VENUE'
-              ? 'Reserve now · pay at venue'
-              : 'Continue to online checkout'}{' '}
+            : isFreeVenue(method, price)
+              ? 'Reserve a free seat'
+              : method === 'AT_VENUE'
+                ? 'Reserve now · pay at venue'
+                : 'Continue to online checkout'}{' '}
           <b aria-hidden="true">→</b>
         </button>
         {message && (
@@ -140,11 +141,13 @@ export function BookingPurchasePanel({
       <div className="purchase-flow">
         <p className="purchase-message" role="status">
           Seat confirmed.{' '}
-          {activeBooking.paymentMethod === 'AT_VENUE'
-            ? activeBooking.venueCollectedAt
-              ? 'Payment recorded at venue.'
-              : `Pay ${activeBooking.currency} ${activeBooking.amount} at the event entrance.`
-            : 'Online payment confirmed.'}
+          {isFreeVenue(activeBooking.paymentMethod, activeBooking.amount)
+            ? 'No payment required.'
+            : activeBooking.paymentMethod === 'AT_VENUE'
+              ? activeBooking.venueCollectedAt
+                ? 'Payment recorded at venue.'
+                : `Pay ${activeBooking.currency} ${activeBooking.amount} at the event entrance.`
+              : 'Online payment confirmed.'}
         </p>
         <p className="hold-reference">
           Booking reference <strong>{activeBooking.bookingId}</strong>
