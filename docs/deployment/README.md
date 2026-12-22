@@ -1,43 +1,25 @@
 # Deployment and DevOps walkthrough
 
-This guide explains the MatchMate deployment for reviewers, recruiters and contributors. It describes source-backed implementation and the staging release verified on 22 December 2026. It is not a fresh cloud inventory or a claim of complete production readiness.
+The [repository overview](../../README.md) follows a reservation through the application. This guide follows a release into AWS staging and explains how to verify it. The deployment record below covers the 22 December 2026 release.
 
-[Project overview](../../README.md) · [Current operations](../runbooks/spot-rebuild.md) · [Terraform source](../../infrastructure/terraform/README.md) · [Kubernetes source](../../infrastructure/kubernetes/README.md)
-
-## What the project demonstrates
-
-The engineering work spans a Go service architecture, a unified React application, container builds, infrastructure as code, CI checks, private cloud access, reviewed GitOps rollout and infrastructure monitoring. The source and verification references below let a reviewer inspect these claims directly.
-
-Members create accounts, explore profiles and events, and reserve seats. Administrators manage events and registrations. Matchmaking uses deterministic eligibility, scoring and pairing. Payment and Notification implementations exist, but provider availability and deployed service scope must be assessed separately.
+[Current operations](../runbooks/spot-rebuild.md) · [Terraform source](../../infrastructure/terraform/README.md) · [Kubernetes source](../../infrastructure/kubernetes/README.md)
 
 ## AWS runtime topology
 
 ```mermaid
 flowchart TB
-    Internet[Browser] --> Vercel[Vercel frontend]
-    Internet --> CF[CloudFront HTTPS edge]
-    Vercel -->|Same-origin GraphQL proxy| CF
-    CF --> S3[Private S3 frontend bucket]
-    subgraph VPC[AWS VPC]
-        ALB[Private application load balancer]
-        subgraph EKS[EKS private worker - one zone]
-            GW[GraphQL gateway]
-            Services[Account Event Booking Moderation Matchmaking]
-            Broker[RabbitMQ with persistent storage]
-            Monitoring[Prometheus Grafana Alertmanager]
-        end
-        RDS[Private Single-AZ RDS PostgreSQL]
-        CI[Private Spot EC2 Jenkins host]
-        NAT[NAT gateway for private outbound access]
-        ALB --> GW
-        GW -->|REST JSON| Services
-        Services <--> Broker
-        Services --> RDS
-    end
-    CF -->|CloudFront VPC origin| ALB
-    CI -->|Publish artifacts| ECR[Amazon ECR]
-    ECR -->|Image pulls| EKS
-    Secrets[AWS Secrets Manager] -->|Scoped secret access| EKS
+    Web["Vercel"] -->|GraphQL| CF["CloudFront"]
+    Browser["Browser"] --> Web
+    Browser --> CF
+    CF -->|Static assets| S3["Private S3"]
+    CF -->|VPC origin| ALB["Internal ALB in VPC"]
+    ALB --> GW["GraphQL gateway"]
+    GW -->|REST / JSON| Services["Go services on EKS"]
+    Services --> DB[("RDS PostgreSQL")]
+    Services --> MQ["RabbitMQ on EBS"]
+    Services -->|Outbound internet| NAT["NAT gateway"]
+    classDef privateNode fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    class ALB,GW,Services,DB,MQ privateNode
 ```
 
 The EKS managed control plane uses subnets across two zones. Application compute is one managed Spot worker in one zone. Jenkins uses separate EC2 compute. Single-AZ RDS and a single broker prioritize a small learning environment over availability. Spot interruptions can interrupt the application or CI.
@@ -69,36 +51,29 @@ An event can use venue payment, online payment or both in the implementation. Th
 
 ```mermaid
 sequenceDiagram
-    participant Dev as Developer
     participant Git as GitHub
-    participant Actions as GitHub Actions
-    participant Jenkins as EC2 Jenkins
-    participant ECR as ECR
-    participant Argo as Argo CD
-    participant K8s as Kubernetes
-    Dev->>Git: Open pull request
-    Git->>Actions: Run applicable checks
-    Actions-->>Git: Policy, service and browser results
-    Dev->>Git: Merge reviewed changes to main
-    Git->>Actions: Trigger main release
-    Actions->>Jenkins: OIDC-authorized SSM dispatch
-    Jenkins->>Jenkins: Typecheck, frontend tests, Go tests and browser tests
-    Jenkins->>ECR: Publish immutable images
-    Jenkins->>Jenkins: Publish frontend assets to S3
-    Dev->>Git: Review and commit selected image digests
-    Argo->>Git: Read desired manifests
-    Dev->>Argo: Approve service sync
-    Argo->>K8s: Reconcile workload configuration
-    K8s->>ECR: Pull selected images
-    K8s-->>Dev: Readiness and rollout evidence
+    participant CI as Jenkins
+    participant E as ECR
+    participant A as Argo CD
+    participant K as EKS
+    Git->>CI: Dispatch via SSM
+    CI->>CI: Test and build
+    CI->>E: Publish images
+    E-->>CI: Record digests
+    Note over Git,E: Review scans and merge pinned digests
+    A->>Git: Read manifests
+    Note over A,K: Operator sync
+    A->>K: Apply revision
+    K->>E: Pull by digest
+    K-->>A: Report health
 ```
 
 1. Pull requests run checks selected by workflow path filters. Inspect the [workflow definitions](../../.github/workflows/), especially Event browser E2E and staging source policy.
 2. A qualifying main change triggers [OIDC/SSM dispatch](../../.github/workflows/staging-release-trigger.yml). Documentation-only changes do not automatically trigger that release workflow.
 3. [Jenkinsfile.linux](../../Jenkinsfile.linux) checks tools, installs locked Bun dependencies, typechecks/tests/builds the frontend, runs Go tests and administrator bootstrap database tests, then runs browser journeys.
-4. The trusted publisher produces ECR images and artifact records. ECR publication alone does not update a running Deployment.
+4. The [trusted publisher](../../infrastructure/scripts/publish-staging-images.sh) builds nine images for the seven services, gateway and workload launcher. It tags each with the Git revision and build number. Staging runs a subset of those images.
 5. Review image scan results and commit selected digests in GitOps manifests. Application child syncs are explicit. See [Argo configuration](../../infrastructure/kubernetes/argocd/).
-6. Confirm migrations, ready replicas and the required browser journey after rollout. A green dispatch workflow only proves the dispatch succeeded.
+6. Confirm migrations, ready replicas and the affected browser journey after rollout. Bootstrap and RabbitMQ can self-heal without automatic pruning. Application and monitoring syncs require operator review.
 
 The Jenkins controller has zero executors. Its agent runs on the same EC2 host, making the host one trust domain for trusted code. Publisher access is restricted to main. Infrastructure provisioning and schema changes require their own plan and migration review.
 
@@ -114,7 +89,7 @@ A frontend-only release does not require replacing backend containers. Verify bo
 
 Operational credentials belong in AWS Secrets Manager or their approved private bootstrap path. They do not belong in Git, Terraform inputs containing secret values, build artifacts or screenshots. Database application and migration roles are separate and scoped to their owning database.
 
-Workload identity and secret-provider configuration are managed by infrastructure. Some platform credentials are bootstrapped into referenced Kubernetes Secrets. See [observability bootstrap](../../infrastructure/scripts/bootstrap-observability.ps1) for the dashboard example. Secret references and permissions are evidence of the design. Secret values are not portfolio evidence.
+Workload identity and secret-provider configuration are managed by infrastructure. Some platform credentials are bootstrapped into referenced Kubernetes Secrets. See [observability bootstrap](../../infrastructure/scripts/bootstrap-observability.ps1) for the dashboard example. The [database identity decision](../adr/0018-staging-workload-secrets.md) and [runtime identity decision](../adr/0019-staging-runtime-secrets.md) describe how each pod receives its own credentials.
 
 GitHub uses short-lived OIDC credentials for the narrowly scoped main release trigger. Jenkins and dashboards stay private. Operators use SSM tunnels or loopback Kubernetes port-forwarding, as documented in the [rebuild runbook](../runbooks/spot-rebuild.md). Member account records are stored in Account PostgreSQL, not as one Secrets Manager entry per member.
 
@@ -127,10 +102,9 @@ flowchart LR
     Kubelet[Kubelet metrics] --> Prom
     Prom --> Grafana[Private Grafana dashboards]
     Prom --> Alertmanager[Private Alertmanager]
-    Future[Application instrumentation - further work]
 ```
 
-The [observability chart](../../infrastructure/kubernetes/platform/observability/README.md) uses a pinned kube-prometheus-stack dependency. Source configures one Prometheus, Grafana and Alertmanager, private ClusterIP access, encrypted retained EBS volumes, 24-hour metric retention and a 30-second scrape interval.
+The [observability chart](../../infrastructure/kubernetes/platform/observability/README.md) uses a pinned kube-prometheus-stack dependency. Source configures one Prometheus, Grafana and Alertmanager, private ClusterIP access, encrypted retained EBS volumes, a 24-hour retention window capped at 2 GB and 30-second scrape and rule evaluation intervals.
 
 | Question | Useful evidence |
 |---|---|
@@ -140,9 +114,9 @@ The [observability chart](../../infrastructure/kubernetes/platform/observability
 | Is storage filling? | Exposed filesystem and volume usage metrics |
 | Is monitoring collecting data? | Prometheus discovered target health and scrape status |
 
-The rebuild verification recorded 13 discovered targets up and healthy Grafana storage. That is historical verification, not a continuously updated availability claim. Capture current dashboard timestamps and target state when presenting new evidence.
+The rebuild verification recorded 13 discovered targets up and healthy Grafana storage. For current health, compare target counts with the services discovered at the time of inspection.
 
-Managed control-plane scheduler, etcd and controller-manager scrapes are disabled. CoreDNS scrape resources are disabled. Full application request/error/latency instrumentation, distributed tracing and external alert delivery remain further work. Installing Grafana does not prove these capabilities.
+Managed control-plane scheduler, etcd and controller-manager scrapes are disabled. CoreDNS scrape resources are disabled. Full application request/error/latency instrumentation, distributed tracing and external alert delivery remain further work.
 
 For a failed release, inspect the failing Jenkins stage and retained browser evidence first. For a failed rollout, inspect Argo application status, migration Jobs, Deployment events, pod readiness and scoped container logs. For a data issue, inspect the owning service and database. Do not paste credentials or member data into issue reports.
 
@@ -165,17 +139,14 @@ The free-ticket release passed 36 frontend tests and five browser journeys befor
 
 The [rebuild runbook](../runbooks/spot-rebuild.md) records remaining recovery, instrumentation and provider gates. Historical retired-environment restores must not be presented as restore evidence for the replacement environment.
 
-## Portfolio evidence to capture
+## Trace a release from source to runtime
 
-| Screenshot | What to explain |
-|---|---|
-| Application event and booking pages | Working product and member flow |
-| Successful Jenkins stage view | Checks performed before artifact publication |
-| ECR tag/digest and matching Deployment image | Artifact traceability |
-| Argo CD application and service resource tree | Desired state, sync and health |
-| EKS workloads and replicas | Running container topology |
-| Grafana node/workload panels and Prometheus targets | Actual infrastructure monitoring coverage |
-| Passing Playwright report | Repeatable user journey validation |
-| Terraform source and a reviewed non-destructive plan | Infrastructure ownership and review |
+| Checkpoint | Evidence to compare |
+| --- | --- |
+| Source | [Free reservation PR](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/pull/77), [browser results](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/actions/runs/51022386270) and [main dispatch](https://github.com/Gehan-malshan/Match-Mate-Dating-Web/actions/runs/51022386161) |
+| Build | Match the Jenkins checkout revision with the intended main commit. Inspect the failed stage or the archived image digest list. |
+| Backend promotion | For a backend change, compare the archived digest with the [Booking Deployment](../../infrastructure/kubernetes/workloads/staging/booking/deployment.yaml) or the affected service manifest. |
+| Runtime | Compare Argo CD's synced revision against the **manifest commit**. Compare the pod image with the **application build digest**. These can come from different Git commits. |
+| User experience | Check the changed page on each public origin. For the free reservation release, verify the practice notice, free ticket wording and confirmation in the [browser tests](../../tests/e2e/browser/event-administration.spec.ts). |
 
-Use fictional member data. Hide credentials, tokens, cookies, personal records and unnecessary account/network identifiers. Do not manufacture screenshots, successful states, approvals or performance figures. No screenshots are attached by this documentation change.
+A successful dispatch can coexist with a failed Jenkins test. A healthy Deployment can still serve an earlier image. Check each boundary before marking the release complete. Keep private dashboards, credential values and member records out of public reports.
