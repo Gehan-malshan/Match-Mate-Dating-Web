@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1880 1300" width="1880" height="1300" font-family="Segoe UI,Arial,sans-serif" role="img" aria-labelledby="title">
+<title id="title">MatchMate AWS staging · VPC topology and private access</title>
+<defs><marker id="a142944" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#142944"/></marker><marker id="a50667f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#50667f"/></marker><marker id="a1b5eb5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#1b5eb5"/></marker><marker id="a6943bc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#6943bc"/></marker><marker id="ab4540a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#b4540a"/></marker><marker id="abd2052" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#bd2052"/></marker><marker id="a047970" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#047970"/></marker></defs>
+<rect x="0" y="0" width="1880" height="1300" rx="0" fill="#fff" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<rect x="40" y="36" width="7" height="74" rx="3" fill="#bd2052" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<text x="66" y="57" fill="#bd2052" font-size="18" font-weight="700" text-anchor="start" letter-spacing="2">MATCHMATE     /     AWS STAGING</text>
+<text x="64" y="107" fill="#142944" font-size="41" font-weight="700" text-anchor="start" letter-spacing="0">VPC, subnet placement and access</text>
+<text x="1838" y="58" fill="#1b5eb5" font-size="17" font-weight="700" text-anchor="end" letter-spacing="1.7">AP-SOUTH-1     /     MUMBAI      •      02    /    02</text>
+<text x="1838" y="102" fill="#415771" font-size="21" font-weight="400" text-anchor="end" letter-spacing="0">Two Availability Zones  /  one EKS worker  /  one database instance</text>
+<rect x="40" y="147" width="1800" height="165" rx="17" fill="#6943bc" fill-opacity="0.042" stroke="#6943bc" stroke-width="1.6"/>
+<text x="61" y="179" fill="#6943bc" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">AWS SERVICES   /   OUTSIDE CUSTOMER SUBNETS</text>
+<rect x="60" y="195" width="313" height="99" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="76" y="210" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M12 2a10 10 0 1 0 .1 0 M2 12h20 M12 2q-9 10 0 20q9-10 0-20" transform="translate(82 216)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="124" y="236" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">CloudFront</text>
+<text x="78" y="273" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">VPC origin to internal ALB</text>
+<rect x="401" y="195" width="308" height="99" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="417" y="210" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M4 10h16v12H4z M7 10V7a5 5 0 0 1 10 0v3 M12 15v3" transform="translate(423 216)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="465" y="236" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Systems Manager</text>
+<text x="419" y="273" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Agent-initiated access</text>
+<rect x="737" y="195" width="356" height="99" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="753" y="210" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5" transform="translate(759 216)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="801" y="236" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">EKS control plane</text>
+<text x="755" y="273" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Interfaces in both private subnets</text>
+<rect x="1121" y="195" width="338" height="99" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1137" y="210" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M12 2l10 5v10l-10 5-10-5V7z M2 7l10 5 10-5 M12 12v10" transform="translate(1143 216)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1185" y="236" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">S3 and ECR</text>
+<text x="1139" y="273" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Web assets, state and images</text>
+<rect x="1487" y="195" width="332" height="99" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1503" y="210" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M4 10h16v12H4z M7 10V7a5 5 0 0 1 10 0v3 M12 15v3" transform="translate(1509 216)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1551" y="236" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">IAM and secrets</text>
+<text x="1505" y="273" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Pod Identity + Secrets Manager</text>
+<rect x="40" y="344" width="1800" height="875" rx="17" fill="#1b5eb5" fill-opacity="0.042" stroke="#1b5eb5" stroke-width="1.6"/>
+<text x="61" y="376" fill="#1b5eb5" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">MATCHMATE VPC    /    SIX SUBNETS</text>
+<text x="640" y="406" fill="#1b5eb5" font-size="19" font-weight="700" text-anchor="middle" letter-spacing="1.8">AVAILABILITY ZONE  1</text>
+<text x="1431" y="406" fill="#1b5eb5" font-size="19" font-weight="700" text-anchor="middle" letter-spacing="1.8">AVAILABILITY ZONE  2</text>
+<rect x="277" y="428" width="757" height="200" rx="17" fill="#b4540a" fill-opacity="0.042" stroke="#b4540a" stroke-width="1.6"/>
+<text x="298" y="460" fill="#b4540a" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">PUBLIC SUBNET   1</text>
+<rect x="277" y="657" width="757" height="310" rx="17" fill="#1b5eb5" fill-opacity="0.042" stroke="#1b5eb5" stroke-width="1.6"/>
+<text x="298" y="689" fill="#1b5eb5" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">PRIVATE APPLICATION SUBNET   1</text>
+<rect x="277" y="997" width="757" height="190" rx="17" fill="#047970" fill-opacity="0.042" stroke="#047970" stroke-width="1.6"/>
+<text x="298" y="1029" fill="#047970" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">ISOLATED DATABASE SUBNET   1</text>
+<rect x="1056" y="428" width="757" height="200" rx="17" fill="#b4540a" fill-opacity="0.042" stroke="#b4540a" stroke-width="1.6"/>
+<text x="1077" y="460" fill="#b4540a" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">PUBLIC SUBNET   2</text>
+<rect x="1056" y="657" width="757" height="310" rx="17" fill="#1b5eb5" fill-opacity="0.042" stroke="#1b5eb5" stroke-width="1.6"/>
+<text x="1077" y="689" fill="#1b5eb5" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">PRIVATE APPLICATION SUBNET   2</text>
+<rect x="1056" y="997" width="757" height="190" rx="17" fill="#047970" fill-opacity="0.042" stroke="#047970" stroke-width="1.6"/>
+<text x="1077" y="1029" fill="#047970" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">ISOLATED DATABASE SUBNET   2</text>
+<text x="67" y="510" fill="#b4540a" font-size="19" font-weight="700" text-anchor="start" letter-spacing="1.4">PUBLIC</text>
+<text x="67" y="540" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Default route</text>
+<text x="67" y="566" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Internet gateway</text>
+<text x="67" y="752" fill="#1b5eb5" font-size="19" font-weight="700" text-anchor="start" letter-spacing="1.4">APPLICATION</text>
+<text x="67" y="782" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Default route</text>
+<text x="67" y="808" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Shared NAT</text>
+<text x="67" y="1066" fill="#047970" font-size="19" font-weight="700" text-anchor="start" letter-spacing="1.4">DATABASE</text>
+<text x="67" y="1096" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">VPC-local</text>
+<text x="67" y="1122" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">routes only</text>
+<rect x="300" y="477" width="355" height="124" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="316" y="492" width="36" height="36" rx="9" fill="#b4540a" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M6 6h12v12H6z M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" transform="translate(322 498)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="364" y="518" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">EC2 Spot · Jenkins</text>
+<text x="318" y="555" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Controller + loopback agent</text>
+<text x="318" y="581" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">SSM access • no inbound rules</text>
+<rect x="711" y="477" width="298" height="124" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="727" y="492" width="36" height="36" rx="9" fill="#b4540a" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M12 2a10 10 0 1 0 .1 0 M2 12h20 M12 2q-9 10 0 20q9-10 0-20" transform="translate(733 498)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="775" y="518" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">NAT gateway</text>
+<text x="729" y="555" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">One Elastic IP</text>
+<text x="729" y="581" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Private outbound traffic</text>
+<rect x="1080" y="477" width="709" height="124" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1096" y="492" width="36" height="36" rx="9" fill="#b4540a" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M12 2a10 10 0 1 0 .1 0 M2 12h20 M12 2q-9 10 0 20q9-10 0-20" transform="translate(1102 498)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1144" y="518" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Public routing</text>
+<text x="1098" y="555" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">The public route table sends outbound traffic to the VPC internet gateway.</text>
+<text x="1098" y="581" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Jenkins uses its public IPv4 address. The EKS worker uses the NAT gateway.</text>
+<rect x="300" y="710" width="709" height="90" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="316" y="725" width="36" height="36" rx="9" fill="#1b5eb5" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12h4 M16 5h-4v14h4" transform="translate(322 731)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="364" y="751" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Internal ALB   /   EKS network interfaces</text>
+<text x="318" y="788" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">CloudFront VPC origin → HTTP 80 → gateway NodePort 30080</text>
+<rect x="1080" y="710" width="709" height="90" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1096" y="725" width="36" height="36" rx="9" fill="#1b5eb5" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12h4 M16 5h-4v14h4" transform="translate(1102 731)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1144" y="751" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Internal ALB   /   EKS network interfaces</text>
+<text x="1098" y="788" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">The load balancer and EKS control plane use both application subnets.</text>
+<rect x="300" y="839" width="709" height="101" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="316" y="854" width="36" height="36" rx="9" fill="#1b5eb5" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M6 6h12v12H6z M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" transform="translate(322 860)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="364" y="880" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">EC2 Spot · managed EKS worker</text>
+<text x="318" y="917" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">GraphQL, Go APIs, RabbitMQ, Argo CD, monitoring and EBS volumes</text>
+<rect x="1080" y="839" width="709" height="101" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1096" y="854" width="36" height="36" rx="9" fill="#1b5eb5" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12h4 M16 5h-4v14h4" transform="translate(1102 860)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1144" y="880" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Second private route table</text>
+<text x="1098" y="917" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">The default route crosses to the NAT gateway in the first public subnet.</text>
+<rect x="300" y="1056" width="1489" height="106" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="316" y="1071" width="36" height="36" rx="9" fill="#047970" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M3 6a9 4 0 1 0 18 0a9 4 0 1 0-18 0v12a9 4 0 0 0 18 0V6 M3 12a9 4 0 0 0 18 0" transform="translate(322 1077)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="364" y="1097" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Amazon RDS   /   PostgreSQL 17   /   Single-AZ</text>
+<text x="318" y="1134" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">One DB subnet group spans both zones. RDS places one instance in an eligible subnet. The RDS security group allows EKS access on port 5432 with TLS.</text>
+<path d="M655 800V836" fill="none" stroke="#1b5eb5" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a1b5eb5)"/>
+<path d="M1080 755H1050V820H870V836" fill="none" stroke="#1b5eb5" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a1b5eb5)"/>
+<path d="M300 891H258V982H792V1053" fill="none" stroke="#047970" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a047970)"/>
+<text x="806" y="986" fill="#047970" font-size="16" font-weight="700" text-anchor="start" letter-spacing="0">TLS 5432</text>
+<path d="M300 863H265V646H774V604" fill="none" stroke="#b4540a" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#ab4540a)"/>
+<path d="M1080 890H1039V640H926V604" fill="none" stroke="#b4540a" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#ab4540a)"/>
+<text x="42" y="1274" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Zone numbers follow the Terraform subnet order. The RDS box represents the subnet group. It does not indicate a second database instance.</text>
+<text x="1838" y="1274" fill="#bd2052" font-size="16" font-weight="700" text-anchor="end" letter-spacing="1.7">MATCHMATE    /    ENGINEERING</text>
+</svg>

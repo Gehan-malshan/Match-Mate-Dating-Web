@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1880 1300" width="1880" height="1300" font-family="Segoe UI,Arial,sans-serif" role="img" aria-labelledby="title">
+<title id="title">MatchMate AWS staging · System and deployment overview</title>
+<defs><marker id="a142944" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#142944"/></marker><marker id="a50667f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#50667f"/></marker><marker id="a1b5eb5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#1b5eb5"/></marker><marker id="a6943bc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#6943bc"/></marker><marker id="ab4540a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#b4540a"/></marker><marker id="abd2052" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#bd2052"/></marker><marker id="a047970" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#047970"/></marker></defs>
+<rect x="0" y="0" width="1880" height="1300" rx="0" fill="#fff" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<rect x="40" y="36" width="7" height="74" rx="3" fill="#bd2052" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<text x="66" y="57" fill="#bd2052" font-size="18" font-weight="700" text-anchor="start" letter-spacing="2">MATCHMATE     /     AWS STAGING</text>
+<text x="64" y="107" fill="#142944" font-size="41" font-weight="700" text-anchor="start" letter-spacing="0">Application and delivery architecture</text>
+<text x="1838" y="58" fill="#1b5eb5" font-size="17" font-weight="700" text-anchor="end" letter-spacing="1.7">AP-SOUTH-1     /     MUMBAI      •      01    /    02</text>
+<text x="1838" y="102" fill="#415771" font-size="21" font-weight="400" text-anchor="end" letter-spacing="0">Browser requests, service data and the path from Git to EKS</text>
+<rect x="40" y="150" width="254" height="528" rx="17" fill="#1b5eb5" fill-opacity="0.042" stroke="#1b5eb5" stroke-width="1.6"/>
+<text x="61" y="182" fill="#1b5eb5" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">01   CLIENT</text>
+<rect x="322" y="150" width="293" height="528" rx="17" fill="#6943bc" fill-opacity="0.042" stroke="#6943bc" stroke-width="1.6"/>
+<text x="343" y="182" fill="#6943bc" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">02   EDGE</text>
+<rect x="643" y="150" width="1197" height="528" rx="17" fill="#047970" fill-opacity="0.042" stroke="#047970" stroke-width="1.6"/>
+<text x="664" y="182" fill="#047970" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">03   APPLICATION AND DATA SERVICES</text>
+<rect x="957" y="212" width="552" height="442" rx="17" fill="#1b5eb5" fill-opacity="0.042" stroke="#1b5eb5" stroke-width="1.6"/>
+<text x="978" y="244" fill="#1b5eb5" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">AMAZON EKS    /    SPOT WORKER</text>
+<rect x="58" y="265" width="218" height="120" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="74" y="280" width="36" height="36" rx="9" fill="#1b5eb5" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 4h20v14H2z M8 22h8 M12 18v4 M2 8h20" transform="translate(80 286)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="122" y="306" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Browser</text>
+<text x="76" y="343" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Members and</text>
+<text x="76" y="369" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">administrators</text>
+<rect x="341" y="265" width="255" height="120" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="357" y="280" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M12 2a10 10 0 1 0 .1 0 M2 12h20 M12 2q-9 10 0 20q9-10 0-20" transform="translate(363 286)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="405" y="306" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">CloudFront</text>
+<text x="359" y="343" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">HTTPS distribution</text>
+<text x="359" y="369" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">API caching off</text>
+<rect x="341" y="469" width="255" height="126" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="357" y="484" width="36" height="36" rx="9" fill="#047970" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M12 2l10 5v10l-10 5-10-5V7z M2 7l10 5 10-5 M12 12v10" transform="translate(363 490)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="405" y="510" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Amazon S3</text>
+<text x="359" y="547" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Private website bucket</text>
+<text x="359" y="573" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">React + Vite assets</text>
+<rect x="666" y="265" width="264" height="120" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="682" y="280" width="36" height="36" rx="9" fill="#047970" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12h4 M16 5h-4v14h4" transform="translate(688 286)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="730" y="306" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Internal ALB</text>
+<text x="684" y="343" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">VPC origin • HTTP 80</text>
+<text x="684" y="369" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Health  /health/live</text>
+<rect x="978" y="265" width="226" height="120" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="994" y="280" width="36" height="36" rx="9" fill="#1b5eb5" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18" transform="translate(1000 286)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1042" y="306" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">GraphQL</text>
+<text x="996" y="343" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">NodePort 30080</text>
+<text x="996" y="369" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Gateway 8080</text>
+<rect x="1248" y="265" width="240" height="223" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1264" y="280" width="36" height="36" rx="9" fill="#1b5eb5" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5" transform="translate(1270 286)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1312" y="306" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Go APIs</text>
+<text x="1266" y="343" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Account / Profile</text>
+<text x="1266" y="369" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Event · Booking</text>
+<text x="1266" y="395" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Moderation</text>
+<text x="1266" y="421" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Matchmaking</text>
+<text x="1266" y="447" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">REST / JSON</text>
+<rect x="1538" y="265" width="281" height="155" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1554" y="280" width="36" height="36" rx="9" fill="#047970" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M3 6a9 4 0 1 0 18 0a9 4 0 1 0-18 0v12a9 4 0 0 0 18 0V6 M3 12a9 4 0 0 0 18 0" transform="translate(1560 286)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1602" y="306" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Amazon RDS</text>
+<text x="1556" y="343" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">PostgreSQL 17 • TLS</text>
+<text x="1556" y="369" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">7 logical databases</text>
+<text x="1556" y="395" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Single-AZ • port 5432</text>
+<rect x="666" y="509" width="264" height="120" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="682" y="524" width="36" height="36" rx="9" fill="#bd2052" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M4 10h16v12H4z M7 10V7a5 5 0 0 1 10 0v3 M12 15v3" transform="translate(688 530)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="730" y="550" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Secrets Manager</text>
+<text x="684" y="587" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Per-service IAM roles</text>
+<text x="684" y="613" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Separate migration roles</text>
+<rect x="978" y="509" width="226" height="120" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="994" y="524" width="36" height="36" rx="9" fill="#bd2052" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M4 10h16v12H4z M7 10V7a5 5 0 0 1 10 0v3 M12 15v3" transform="translate(1000 530)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1042" y="550" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Pod Identity</text>
+<text x="996" y="587" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">CSI secret mounts</text>
+<text x="996" y="613" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Scoped access</text>
+<rect x="1248" y="522" width="240" height="107" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1264" y="537" width="36" height="36" rx="9" fill="#b4540a" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5" transform="translate(1270 543)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1312" y="563" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">RabbitMQ</text>
+<text x="1266" y="600" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Outbox events • EBS</text>
+<rect x="1538" y="509" width="281" height="120" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1554" y="524" width="36" height="36" rx="9" fill="#047970" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 3v18h20 M6 16l5-7 4 4 7-10" transform="translate(1560 530)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1602" y="550" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">CloudWatch</text>
+<text x="1556" y="587" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">RDS and EKS logs</text>
+<text x="1556" y="613" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">14-day retention</text>
+<path d="M276 325H338" fill="none" stroke="#1b5eb5" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a1b5eb5)"/>
+<path d="M596 325H663" fill="none" stroke="#1b5eb5" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a1b5eb5)"/>
+<path d="M930 325H975" fill="none" stroke="#1b5eb5" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a1b5eb5)"/>
+<path d="M1204 325H1245" fill="none" stroke="#1b5eb5" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a1b5eb5)"/>
+<path d="M1488 325H1535" fill="none" stroke="#1b5eb5" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a1b5eb5)"/>
+<path d="M468 385V466" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a6943bc)"/>
+<text x="485" y="435" fill="#6943bc" font-size="17" font-weight="700" text-anchor="start" letter-spacing="0">OAC</text>
+<path d="M1368 488V519" fill="none" stroke="#b4540a" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#ab4540a)"/>
+<path d="M930 567H975" fill="none" stroke="#bd2052" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#abd2052)"/>
+<path d="M1090 509V444H1245" fill="none" stroke="#bd2052" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#abd2052)"/>
+<path d="M1678 420V506" fill="none" stroke="#047970" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#a047970)"/>
+<text x="62" y="455" fill="#1b5eb5" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">One web app</text>
+<text x="62" y="490" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">React + TypeScript</text>
+<text x="62" y="519" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">TanStack Router</text>
+<text x="62" y="548" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">TanStack Query</text>
+<text x="62" y="627" fill="#1b5eb5" font-size="18" font-weight="700" text-anchor="start" letter-spacing="0">HTTPS 443</text>
+<text x="340" y="628" fill="#6943bc" font-size="17" font-weight="700" text-anchor="start" letter-spacing="0">/graphql  /auth  /media</text>
+<rect x="40" y="707" width="1800" height="277" rx="17" fill="#6943bc" fill-opacity="0.042" stroke="#6943bc" stroke-width="1.6"/>
+<text x="61" y="739" fill="#6943bc" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">04   CONTINUOUS DELIVERY    /    PROTECTED MAIN BRANCH</text>
+<rect x="58" y="766" width="208" height="119" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="74" y="781" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M5 2a3 3 0 1 0 .1 0 M5 16a3 3 0 1 0 .1 0 M19 2a3 3 0 1 0 .1 0 M5 8v8 M19 8q0 6-7 6t-7 3" transform="translate(80 787)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="122" y="807" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">GitHub</text>
+<text x="76" y="844" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Pull request</text>
+<text x="76" y="870" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Merge to main</text>
+<rect x="300" y="766" width="206" height="119" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="316" y="781" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M12 2a10 10 0 1 0 .1 0 M7 12l4 4 6-8" transform="translate(322 787)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="364" y="807" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Actions</text>
+<text x="318" y="844" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Policy checks</text>
+<text x="318" y="870" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">OIDC role</text>
+<path d="M266 826H297" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a6943bc)"/>
+<rect x="540" y="766" width="220" height="119" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="556" y="781" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M4 10h16v12H4z M7 10V7a5 5 0 0 1 10 0v3 M12 15v3" transform="translate(562 787)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="604" y="807" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">AWS SSM</text>
+<text x="558" y="844" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Queue release</text>
+<text x="558" y="870" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Fixed command</text>
+<path d="M506 826H537" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a6943bc)"/>
+<rect x="794" y="766" width="240" height="119" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="810" y="781" width="36" height="36" rx="9" fill="#b4540a" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M6 6h12v12H6z M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" transform="translate(816 787)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="858" y="807" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">EC2 Jenkins</text>
+<text x="812" y="844" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Go + Bun tests</text>
+<text x="812" y="870" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Playwright • Docker</text>
+<path d="M760 826H791" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a6943bc)"/>
+<rect x="1068" y="766" width="204" height="119" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1084" y="781" width="36" height="36" rx="9" fill="#b4540a" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M12 2l10 5v10l-10 5-10-5V7z M2 7l10 5 10-5 M12 12v10" transform="translate(1090 787)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1132" y="807" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">ECR</text>
+<text x="1086" y="844" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">9 images</text>
+<text x="1086" y="870" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Scan on push</text>
+<path d="M1034 826H1065" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a6943bc)"/>
+<rect x="1306" y="766" width="235" height="119" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1322" y="781" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M5 2a3 3 0 1 0 .1 0 M5 16a3 3 0 1 0 .1 0 M19 2a3 3 0 1 0 .1 0 M5 8v8 M19 8q0 6-7 6t-7 3" transform="translate(1328 787)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1370" y="807" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">GitOps</text>
+<text x="1324" y="844" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Review digests</text>
+<text x="1324" y="870" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Commit manifests</text>
+<path d="M1272 826H1303" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a6943bc)"/>
+<rect x="1575" y="766" width="245" height="119" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1591" y="781" width="36" height="36" rx="9" fill="#6943bc" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12h4 M16 5h-4v14h4" transform="translate(1597 787)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1639" y="807" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Argo CD</text>
+<text x="1593" y="844" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Sync to EKS</text>
+<text x="1593" y="870" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Jobs + Deployments</text>
+<path d="M1541 826H1572" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a6943bc)"/>
+<path d="M915 766V695H607V540H599" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#a6943bc)"/>
+<text x="70" y="939" fill="#415771" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Web release   /   Jenkins publishes static assets to S3. CloudFront serves the new entry point.</text>
+<path d="M1700 766V694H1455V657" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#a6943bc)"/>
+<path d="M1170 766V657" fill="none" stroke="#6943bc" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#a6943bc)"/>
+<text x="1187" y="700" fill="#6943bc" font-size="16" font-weight="600" text-anchor="start" letter-spacing="0">Image</text>
+<text x="1110" y="938" fill="#415771" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">EKS pulls the reviewed image digest from ECR.</text>
+<rect x="40" y="1012" width="853" height="221" rx="17" fill="#b4540a" fill-opacity="0.042" stroke="#b4540a" stroke-width="1.6"/>
+<text x="61" y="1044" fill="#b4540a" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">05   INFRASTRUCTURE AS CODE</text>
+<rect x="921" y="1012" width="919" height="221" rx="17" fill="#047970" fill-opacity="0.042" stroke="#047970" stroke-width="1.6"/>
+<text x="942" y="1044" fill="#047970" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.45">06   CLUSTER MONITORING    /    PRIVATE ACCESS</text>
+<rect x="58" y="1070" width="229" height="132" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="74" y="1085" width="36" height="36" rx="9" fill="#b4540a" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18" transform="translate(80 1091)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="122" y="1111" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Terraform</text>
+<text x="76" y="1148" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Review plan</text>
+<text x="76" y="1174" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Apply infrastructure</text>
+<rect x="334" y="1070" width="235" height="132" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="350" y="1085" width="36" height="36" rx="9" fill="#b4540a" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M3 6a9 4 0 1 0 18 0a9 4 0 1 0-18 0v12a9 4 0 0 0 18 0V6 M3 12a9 4 0 0 0 18 0" transform="translate(356 1091)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="398" y="1111" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">S3 state</text>
+<text x="352" y="1148" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Versioned objects</text>
+<text x="352" y="1174" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Encrypted • locked</text>
+<rect x="612" y="1070" width="260" height="132" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="628" y="1085" width="36" height="36" rx="9" fill="#b4540a" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5" transform="translate(634 1091)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="676" y="1111" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">AWS modules</text>
+<text x="630" y="1148" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">VPC • EKS • EC2</text>
+<text x="630" y="1174" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">RDS • ECR • edge</text>
+<path d="M287 1125H331" fill="none" stroke="#b4540a" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#ab4540a)"/>
+<path d="M170 1202V1216H740V1205" fill="none" stroke="#b4540a" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#ab4540a)"/>
+<rect x="939" y="1070" width="244" height="132" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="955" y="1085" width="36" height="36" rx="9" fill="#047970" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M6 6h12v12H6z M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" transform="translate(961 1091)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1003" y="1111" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Kubernetes</text>
+<text x="957" y="1148" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Nodes • kubelet</text>
+<text x="957" y="1174" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Workload state</text>
+<rect x="1224" y="1070" width="268" height="132" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1240" y="1085" width="36" height="36" rx="9" fill="#047970" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 3v18h20 M6 16l5-7 4 4 7-10" transform="translate(1246 1091)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1288" y="1111" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Prometheus</text>
+<text x="1242" y="1148" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">30 s scrape interval</text>
+<text x="1242" y="1174" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">24 h / 2 GB retention</text>
+<rect x="1533" y="1070" width="287" height="132" rx="13" fill="white" fill-opacity="1" stroke="#cbd8e6" stroke-width="1.6"/>
+<rect x="1549" y="1085" width="36" height="36" rx="9" fill="#047970" fill-opacity="1" stroke="none" stroke-width="1.6"/>
+<path d="M2 3v18h20 M6 16l5-7 4 4 7-10" transform="translate(1555 1091)" fill="none" stroke="#fff" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1597" y="1111" fill="#142944" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0">Grafana + alerts</text>
+<text x="1551" y="1148" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Grafana dashboards</text>
+<text x="1551" y="1174" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Alertmanager routing</text>
+<path d="M1183 1136H1221" fill="none" stroke="#047970" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a047970)"/>
+<path d="M1492 1136H1530" fill="none" stroke="#047970" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#a047970)"/>
+<text x="42" y="1274" fill="#415771" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Solid arrows show the main paths. Dashed arrows show supporting deliveries. See sheet 02 for subnet placement.</text>
+<text x="1838" y="1274" fill="#bd2052" font-size="16" font-weight="700" text-anchor="end" letter-spacing="1.7">MATCHMATE    /    ENGINEERING</text>
+</svg>
