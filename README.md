@@ -227,7 +227,7 @@ The [Booking component tests](services/booking-service/README.md) need `BOOKING_
 | [contracts](contracts/) | [REST](contracts/openapi/) and [RabbitMQ](contracts/asyncapi/) interfaces |
 | [compose.yaml](compose.yaml) · [Makefile](Makefile) | Local orchestration and developer commands |
 | [infrastructure](infrastructure/) | Terraform, Kubernetes, Argo CD, release scripts and monitoring |
-| [.github/workflows](.github/workflows/) · [Jenkinsfile.linux](Jenkinsfile.linux) | Pull request checks and the trusted staging release |
+| [.github/workflows](.github/workflows/) · [Jenkinsfile.linux](Jenkinsfile.linux) | [Branch protection and CI](.github/CI.md), pull request checks and the trusted staging release |
 | [docs](docs/README.md) | [Architecture](docs/architecture/README.md), [deployment](docs/deployment/README.md), [decisions](docs/adr/), [security](docs/security/) and [runbooks](docs/runbooks/) |
 
 **Contributing.** Read [AGENTS.md](AGENTS.md), the [handbook](docs/README.md), [architecture](docs/architecture/README.md), [implementation guide](docs/implementation/README.md) and the relevant component README. Use a focused branch such as `feat/event-search`, `fix/booking-capacity` or `docs/deployment-guide`. Follow the [change workflow](docs/change-management/README.md) and record verification and rollback steps in the [pull request](.github/pull_request_template.md).
