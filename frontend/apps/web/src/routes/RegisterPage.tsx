@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { AuthLayout, PasswordInput, authPath } from '../components/AuthLayout'
 import { type ApiProblem, register } from '../lib/account-api'
 import { registrationEnabled } from '../lib/feature-availability'
+import { practiceMode } from '../lib/practice'
 
 const username = z
   .string()
@@ -12,7 +13,7 @@ const username = z
 type FormShape = { username: string; password: string; nickname: string; dateOfBirth: string; consent: boolean }
 
 export function RegisterPage() {
-  return registrationEnabled ? <RegistrationFormPage /> : <RegistrationUnavailablePage />
+  return registrationEnabled || practiceMode ? <RegistrationFormPage /> : <RegistrationUnavailablePage />
 }
 
 function RegistrationUnavailablePage() {
@@ -110,100 +111,103 @@ function RegistrationFormPage() {
     )
   return (
     <AuthLayout title="Create an account">
-      <p>Your profile starts private. Only your approved introduction can appear in Community if you opt in.</p>
+      {practiceMode ? <p role="status">Registration is paused. <a href="/sample-community">Explore sample profiles</a> instead.</p>
+        : <p>Your profile starts private. Only your approved introduction can appear in Community if you opt in.</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          void form.handleSubmit()
+          if (!practiceMode) void form.handleSubmit()
         }}
       >
-        <div className="identity-fields">
-          <form.Field name="nickname">
+        <fieldset disabled={practiceMode}>
+          <div className="identity-fields">
+            <form.Field name="nickname">
+              {(field) => (
+                <label>
+                  Nickname
+                  <input
+                    {...fieldState('nickname')}
+                    required
+                    minLength={2}
+                    maxLength={40}
+                    autoComplete="nickname"
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                  />
+                </label>
+              )}
+            </form.Field>
+            <form.Field name="dateOfBirth">
+              {(field) => (
+                <label>
+                  Date of birth
+                  <input
+                    {...fieldState('dateOfBirth')}
+                    required
+                    type="date"
+                    max={new Date().toISOString().slice(0, 10)}
+                    autoComplete="bday"
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                  />
+                </label>
+              )}
+            </form.Field>
+          </div>
+          <form.Field name="username">
             {(field) => (
-              <label>
-                Nickname
+              <div>
+                <label>
+                  Username
+                  <input
+                    {...fieldState('username')}
+                    required
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    minLength={3}
+                    maxLength={32}
+                    aria-describedby="username-help"
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                  />
+                </label>
+                <small id="username-help">
+                  Private login name. Use 3–32 letters, numbers or underscores, starting with a letter.
+                </small>
+              </div>
+            )}
+          </form.Field>
+          <form.Field name="password">
+            {(field) => <PasswordInput creating value={field.state.value} onChange={field.handleChange} />}
+          </form.Field>
+          <form.Field name="consent">
+            {(field) => (
+              <label className="consent">
                 <input
-                  {...fieldState('nickname')}
+                  type="checkbox"
                   required
-                  minLength={2}
-                  maxLength={40}
-                  autoComplete="nickname"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
+                  checked={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.checked)}
                 />
+                I’m 18 or older and accept the privacy terms. My date of birth and matching preferences stay
+                private.
               </label>
             )}
           </form.Field>
-          <form.Field name="dateOfBirth">
-            {(field) => (
-              <label>
-                Date of birth
-                <input
-                  {...fieldState('dateOfBirth')}
-                  required
-                  type="date"
-                  max={new Date().toISOString().slice(0, 10)}
-                  autoComplete="bday"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-              </label>
+          {message && (
+            <p role="alert" id="registration-error">
+              {message}
+            </p>
+          )}
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(busy) => (
+              <button className="login-submit" type="submit" disabled={busy}>
+                {busy ? 'Creating account…' : 'Create account'}
+              </button>
             )}
-          </form.Field>
-        </div>
-        <form.Field name="username">
-          {(field) => (
-            <div>
-              <label>
-                Username
-                <input
-                  {...fieldState('username')}
-                  required
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  minLength={3}
-                  maxLength={32}
-                  aria-describedby="username-help"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-              </label>
-              <small id="username-help">
-                Private login name. Use 3–32 letters, numbers or underscores, starting with a letter.
-              </small>
-            </div>
-          )}
-        </form.Field>
-        <form.Field name="password">
-          {(field) => <PasswordInput creating value={field.state.value} onChange={field.handleChange} />}
-        </form.Field>
-        <form.Field name="consent">
-          {(field) => (
-            <label className="consent">
-              <input
-                type="checkbox"
-                required
-                checked={field.state.value}
-                onChange={(e) => field.handleChange(e.target.checked)}
-              />
-              I’m 18 or older and accept the privacy terms. My date of birth and matching preferences stay
-              private.
-            </label>
-          )}
-        </form.Field>
-        {message && (
-          <p role="alert" id="registration-error">
-            {message}
-          </p>
-        )}
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(busy) => (
-            <button className="login-submit" type="submit" disabled={busy}>
-              {busy ? 'Creating account…' : 'Create account'}
-            </button>
-          )}
-        </form.Subscribe>
+          </form.Subscribe>
+        </fieldset>
       </form>
       <p className="auth-link">
         Already a member? <a href={authPath('/login')}>Log in</a>

@@ -16,6 +16,8 @@ import { RegisterPage } from './routes/RegisterPage'
 import { EventsPage } from './routes/EventsPage'
 import { EventDetailPage } from './routes/EventDetailPage'
 import { CommunityPage } from './routes/CommunityPage'
+import { SampleCommunity } from './routes/SampleCommunity'
+import { practiceMode } from './lib/practice'
 import { CommunityProfilePage } from './routes/CommunityProfilePage'
 import { BookingsPage } from './routes/BookingsPage'
 import { NotificationsPage } from './routes/NotificationsPage'
@@ -43,6 +45,7 @@ const titles: Record<string, string> = {
   '/app/bookings': 'My bookings',
   '/app/notifications': 'Updates',
   '/community': 'Community',
+  '/sample-community': 'Sample profiles',
   '/admin': 'Administration',
   '/appeal': 'Request a review',
   '/verify-email': 'Verify email',
@@ -128,6 +131,14 @@ const appealRoute = createRoute({
   component: AppealPage,
 })
 const eventsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/events', component: EventsPage })
+const sampleCommunityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sample-community',
+  beforeLoad: () => {
+    if (!practiceMode) throw redirect({ to: '/community' })
+  },
+  component: SampleCommunity,
+})
 const eventDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/events/$eventId',
@@ -196,6 +207,7 @@ const routeTree = rootRoute.addChildren([
   resetRoute,
   appealRoute,
   eventsRoute,
+  sampleCommunityRoute,
   eventDetailRoute,
   adminRoute,
   memberGroup.addChildren([

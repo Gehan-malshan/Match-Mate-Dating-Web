@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useForm } from '@tanstack/react-form'
 import { ApiProblem, getMe, login, refresh } from '../lib/account-api'
+import { practiceMode } from '../lib/practice'
 
 export function LoginPage() {
   const [message, setMessage] = useState('')
@@ -12,6 +13,7 @@ export function LoginPage() {
   const navigate = useNavigate()
 
   useEffect(() => {
+    if (practiceMode) return
     const query = new URLSearchParams(window.location.search)
     const googleError = query.get('googleError')
     if (googleError) {
@@ -62,45 +64,49 @@ export function LoginPage() {
 
   return (
     <AuthLayout title="Welcome back">
-      <p>{eventId ? 'Log in to return to your event.' : 'Log in to your MatchMate account.'}</p>
+      {practiceMode ? <p role="status">Sign-in is paused. <a href="/events">Browse sample events</a> instead.</p>
+        : <p>{eventId ? 'Log in to return to your event.' : 'Log in to your MatchMate account.'}</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          void form.handleSubmit()
+          if (!practiceMode) void form.handleSubmit()
         }}
       >
-        <form.Field name="username">
-          {(field) => (
-            <label>
-              Username
-              <input
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder="Username or existing email"
-                required
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-              />
-            </label>
-          )}
-        </form.Field>
-        <form.Field name="password">
-          {(field) => <PasswordInput value={field.state.value} onChange={field.handleChange} />}
-        </form.Field>
-        {message && <p role="alert">{message}</p>}
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(busy) => (
-            <button className="login-submit" type="submit" disabled={busy}>
-              {busy ? 'Logging in…' : 'Log in'}
-            </button>
-          )}
-        </form.Subscribe>
+        <fieldset disabled={practiceMode}>
+          <form.Field name="username">
+            {(field) => (
+              <label>
+                Username
+                <input
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="Username or existing email"
+                  required
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                />
+              </label>
+            )}
+          </form.Field>
+          <form.Field name="password">
+            {(field) => <PasswordInput value={field.state.value} onChange={field.handleChange} />}
+          </form.Field>
+          {message && <p role="alert">{message}</p>}
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(busy) => (
+              <button className="login-submit" type="submit" disabled={busy}>
+                {busy ? 'Logging in…' : 'Log in'}
+              </button>
+            )}
+          </form.Subscribe>
+        </fieldset>
       </form>
       <div className="login-divider">or</div>
       <button
         className="login-google"
+        disabled={practiceMode}
         type="button"
         onClick={() => {
           const url = import.meta.env.VITE_GRAPHQL_API_URL ?? 'http://localhost:8080/graphql'

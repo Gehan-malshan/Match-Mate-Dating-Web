@@ -4,6 +4,7 @@ import { ArrowRight, ArrowLeft, CalendarDays, ChevronDown, MapPin, ShieldCheck }
 import { Brand, PublicNavigation, useViewer } from '../components/MemberNavigation'
 import { EventCard, soonest } from '../components/EventCard'
 import { listEvents } from '../lib/event-api'
+import { practiceMode } from '../lib/practice'
 import './LandingPage.css'
 
 const stories = [
@@ -186,6 +187,7 @@ export function LandingPage() {
         <Brand footer />
         <nav aria-label="Footer navigation">
           <a href="/events">Events</a>
+          {practiceMode && <a href="/sample-community">Sample profiles</a>}
           <a href="#how-it-works">How it works</a>
           <a href="#trust">Privacy &amp; safety</a>
           <a href="#faq">FAQ</a>

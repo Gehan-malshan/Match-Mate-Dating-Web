@@ -4,6 +4,7 @@ import { CalendarDays, Search } from 'lucide-react'
 import { PublicNavigation, useViewer } from '../components/MemberNavigation'
 import { EventCard, soonest } from '../components/EventCard'
 import { listEvents } from '../lib/event-api'
+import { practiceMode } from '../lib/practice'
 import './EventsPage.css'
 
 export function EventsPage() {
@@ -29,7 +30,7 @@ export function EventsPage() {
         <div className="page-heading">
           <div>
             <h1>Explore events</h1>
-            <p>Find a gathering and check when you can reserve a seat.</p>
+            <p>{practiceMode ? 'These sample events are fictional. Reservations are paused.' : 'Find a gathering and check when you can reserve a seat.'}</p>
           </div>
         </div>
         <div className="filters">
@@ -43,9 +44,10 @@ export function EventsPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
+          {practiceMode ? <a className="text-link" href="/sample-community">Sample profiles →</a> :
           <button type="button" aria-pressed={open} onClick={() => setOpen(!open)}>
             Registration open {open ? '✓' : ''}
-          </button>
+          </button>}
           <span role="status">
             {!query.isPending && !query.isError && results.length + ' of ' + events.length + ' loaded'}
           </span>
