@@ -101,6 +101,10 @@ test('administrator completes the event lifecycle and opens registrations', asyn
     await page.getByLabel(/confirmed the venue contact/i).check()
     await page.getByRole('button', { name: 'Approve and publish' }).click()
     await expect(card).toContainText('PUBLISHED')
+    const open = card.getByRole('button', { name: 'Open registration' })
+    await expect(open).toBeDisabled()
+    await expect(open).toHaveAccessibleDescription(/You can open registration from .*Asia\/Colombo/)
+    await expect(card.locator('.registration-window time')).toHaveAttribute('datetime', /T/)
   })
 
   await test.step('show the published event and attached image in member discovery', async () => {
@@ -181,7 +185,10 @@ test('member reserves a venue seat and staff records collection before check-in'
     await admin.getByLabel(/confirmed the venue contact/i).check()
     await admin.getByRole('button', { name: 'Approve and publish' }).click()
     await expect(card).toContainText('PUBLISHED')
-    await card.getByRole('button', { name: 'Open registration' }).click()
+    const open = card.getByRole('button', { name: 'Open registration' })
+    await expect(open).toBeEnabled()
+    await expect(open).toHaveAccessibleDescription(/You can open registration now/)
+    await open.click()
     await expect(card).toContainText('REGISTRATION OPEN')
 
     const member = await memberContext.newPage()

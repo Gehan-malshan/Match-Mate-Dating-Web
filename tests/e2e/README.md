@@ -4,6 +4,8 @@ Critical journeys will cover registration, profile setup, event discovery, booki
 
 ## Implemented Event browser journey
 
+The default future schedule produces a disabled **Open registration** button with an accessible, venue-local explanation. The venue booking journey sets a past opening time and verifies that the button is enabled before the administrator clicks it.
+
 `browser/event-administration.spec.ts` uses Playwright Chromium against the real local GraphQL gateway and service stack. It signs in with a development administrator, creates a uniquely named draft with a fictional image, completes the publication review, publishes, cancels, deletes/restores, and opens the event-scoped registration ledger.
 
 The test interrupts one photo upload after the draft is saved. Retrying must update the same draft and issue only one create mutation. After publication, the browser case confirms the event appears in member discovery and its public media route serves the attached JPEG. Drafts remain private; saving an image alone does not publish an event.

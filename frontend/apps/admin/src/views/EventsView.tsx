@@ -53,6 +53,7 @@ export function EventsView({
     enabled: showDeleted,
   })
   const visibleEvents = showDeleted ? (deletedQuery.data?.items ?? []) : events
+  const now = useRegistrationClock(events)
   const filtered = visibleEvents
     .filter(
       (e) =>
@@ -83,7 +84,7 @@ export function EventsView({
       setMessage(
         {
           publish:
-            'Published. Members can now view this event. Open registration when you’re ready to take bookings.',
+            'Published. Members can view this event. Use Open registration during the scheduled window to start taking bookings.',
           cancel: 'Event cancelled.',
           'open-registration': 'Registration is open. Members can reserve seats.',
           'close-registration': 'Registration closed.',
@@ -309,6 +310,13 @@ export function EventsView({
                 </div>
               </dl>
               <fieldset className="card-actions" disabled={busy} aria-label="Event actions">
+                {!showDeleted && event.status === 'PUBLISHED' && (
+                  <RegistrationAction
+                    event={event}
+                    now={now}
+                    onOpen={() => void transition(event, 'open-registration')}
+                  />
+                )}
                 <button
                   className="ghost-action"
                   type="button"
@@ -338,15 +346,6 @@ export function EventsView({
                           Publish
                         </button>
                       </>
-                    )}
-                    {event.status === 'PUBLISHED' && (
-                      <button
-                        className="small-primary"
-                        type="button"
-                        onClick={() => void transition(event, 'open-registration')}
-                      >
-                        Open registration
-                      </button>
                     )}
                     {event.status === 'REGISTRATION_OPEN' && (
                       <button
@@ -383,6 +382,82 @@ export function EventsView({
         </div>
       </section>
     </section>
+  )
+}
+
+// One timer for the whole list. A sleeping tab can miss either boundary.
+function useRegistrationClock(events: ManagedEvent[]) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const boundaries = events
+      .filter((event) => event.status === 'PUBLISHED')
+      .flatMap((event) => [Date.parse(event.registrationOpensAt), Date.parse(event.registrationClosesAt)])
+    if (!boundaries.length) return
+
+    let timer: number | undefined
+    function refresh() {
+      window.clearTimeout(timer)
+      const time = Date.now()
+      setNow(time)
+      const next = Math.min(...boundaries.filter((boundary) => boundary > time))
+      if (Number.isFinite(next)) {
+        // Browsers overflow timeout delays above a signed 32-bit integer.
+        timer = window.setTimeout(refresh, Math.min(next - time, 2_147_483_647))
+      }
+    }
+    refresh()
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [events])
+  return now
+}
+
+function RegistrationAction({
+  event,
+  now,
+  onOpen,
+}: {
+  event: ManagedEvent
+  now: number
+  onOpen: () => void
+}) {
+  const opens = Date.parse(event.registrationOpensAt)
+  const closes = Date.parse(event.registrationClosesAt)
+  const valid = opens < closes
+  const available = now >= opens && now < closes
+  const hintId = 'registration-window-' + event.eventId
+  const boundary = now < opens ? event.registrationOpensAt : event.registrationClosesAt
+  return (
+    <>
+      <div className="registration-window" role="status" id={hintId}>
+        {valid ? (
+          <>
+            {now < opens
+              ? 'You can open registration from '
+              : available
+                ? 'You can open registration now. Bookings close '
+                : 'The registration window ended '}
+            <time dateTime={boundary}>{formatDate(boundary, event.timeZone)}</time> ({event.timeZone}).
+          </>
+        ) : (
+          'Registration dates are unavailable. Refresh the page to check again.'
+        )}
+      </div>
+      <button
+        className="small-primary"
+        type="button"
+        aria-describedby={hintId}
+        disabled={!available}
+        onClick={onOpen}
+      >
+        Open registration
+      </button>
+    </>
   )
 }
 
@@ -643,6 +718,7 @@ function EventEditor({
               <input
                 name="registrationOpensAt"
                 type="datetime-local"
+                aria-describedby="registration-opening-help"
                 defaultValue={localDate(source.registrationOpensAt)}
                 required
               />
@@ -657,6 +733,10 @@ function EventEditor({
               />
             </label>
           </div>
+          <p className="event-image-note" id="registration-opening-help">
+            At the opening time, select Open registration in Event manager to start taking bookings.
+            These dates are locked after publication.
+          </p>
         </fieldset>
         <fieldset>
           <legend>Capacity and matching</legend>
