@@ -1,4 +1,10 @@
-# GitHub Configuration
+# GitHub checks and branch protection
+
+[Project overview](../README.md) · [Release and recovery](../docs/deployment/README.md) · [Workflows](workflows/)
+
+Keep the repository landing page in the root README. A README inside this directory takes precedence on GitHub.
+
+## Staging delivery
 
 Protected-main application changes use staging-release-trigger.yml to assume a short-lived AWS OIDC role and queue the EC2 Jenkins job through SSM. The role is trusted only by this repository's main ref, reads one nonsecret instance-ID parameter, and can invoke only the fixed MatchMate-QueueMainRelease document on the current Jenkins host. It cannot submit arbitrary shell commands. GetCommandInvocation needs a wildcard resource because that API has no resource-level authorization. The workflow checks command success and creates no public Jenkins endpoint. Review application image digests before GitOps promotion. Manifest-only promotions do not retrigger image builds.
 
@@ -8,17 +14,24 @@ Staging Argo CD reads non-secret Kubernetes manifests from reviewed `main` commi
 
 **Applied main protection (2026-12-07):** `main` requires a pull request, an up-to-date passing `source-policy` check, and resolved conversations. The rule applies to administrators and disallows force pushes and branch deletion. It currently requires **zero approving reviews** so a single maintainer can merge; a second maintainer should raise that to at least one. Path-specific application tests are still separate checks and should be made required as their always-running aggregate gates mature. Verify with `gh api repos/Gehan-malshan/Match-Mate-Dating-Web/branches/main/protection` before changing this setting.
 
-Future repository templates, ownership rules, dependency automation, security configuration, and GitHub Actions workflows will be maintained under this directory.
-
 ## Current governance
 
 - `pull_request_template.md` enforces before/after, impact, testing, documentation, migration, security, and rollback review.
 - Root `AGENTS.md` defines mandatory engineering behavior.
 - `workflows/staging-database-infrastructure.yml` checks Terraform formatting/validation and compiles/vets the staging database bootstrap tool on affected pull requests and `main`. It has read-only repository permission and no AWS credentials; applying infrastructure, running migrations, and restore drills remain controlled operations.
 
-## Planned CI/CD
+## Release paths
 
-The root `Jenkinsfile` currently runs frontend, Go, and Event browser checks on Windows. On a trusted `main` build it then builds and pushes eight immutable staging images to ECR. Build #13 published and scanned eight images. It does not deploy workloads; see the [Jenkins publishing runbook](../docs/runbooks/jenkins-ecr-publishing.md). Use `gehan` for development and merge validated changes to `main` as the production branch. The EC2 Jenkins controller has zero built-in executors and a verified application restore drill. A separate Unix account on the same `m7i-flex.large` host runs one local SSH agent. `Jenkinsfile.linux` validates `gehan`; build #8 passed frontend, Go, and Event browser checks with Compose teardown. It has no ECR credentials or publishing stage. The Windows job remains active until a trusted Linux ECR stage with a scoped role is separately verified. See the [single-host runbook](../docs/runbooks/jenkins-single-host.md). The workflow below is the broader target design.
+The [Linux pipeline](../Jenkinsfile.linux) runs on a private EC2 host. Its controller has zero executors and delegates work to an agent on the same host. Only the trusted publisher job uploads the [nine images](../infrastructure/scripts/publish-staging-images.sh) and [frontend bundle](../infrastructure/scripts/publish-frontend.sh). The earlier [Windows pipeline](../Jenkinsfile) and its [publishing notes](../docs/runbooks/jenkins-ecr-publishing.md) describe a separate setup.
+
+- [Event browser tests](workflows/event-browser-e2e.yml) and [Notification checks](workflows/notification-service.yml) run on matching pull requests and all pushes to main.
+- [GitOps source policy](workflows/staging-gitops-source.yml) runs on every pull request and push to main.
+- [Release dispatch](workflows/staging-release-trigger.yml) runs for selected main paths or an explicit main dispatch. A documentation-only merge still runs the main checks.
+- [Terraform validation](workflows/staging-database-infrastructure.yml) runs for infrastructure changes covered by its path filters.
+
+## Future pipeline improvements
+
+The following is a target design. Signing, an aggregate CI gate and progressive production delivery remain future work.
 
 ```text
 Pull request -> always-running CI gate
