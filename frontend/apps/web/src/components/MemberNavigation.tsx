@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Bell, CalendarDays, CircleUserRound, Menu, Ticket, UsersRound, X } from 'lucide-react'
 import { graphqlClient } from '../lib/account-api'
+import { practiceMode } from '../lib/practice'
 import { NotificationCenter } from './NotificationCenter'
 import './MemberNavigation.css'
 
@@ -24,6 +25,7 @@ export function useViewer() {
   return useQuery({
     queryKey: ['viewer-role'],
     queryFn: async () => {
+      if (practiceMode) return 'guest'
       const { me } = await graphqlClient.execute<{ me: { account: { roles: string[] } } }>(
         'query Viewer { me { account { roles } } }',
       )

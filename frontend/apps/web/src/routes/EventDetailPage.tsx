@@ -6,13 +6,14 @@ import { PublicNavigation, useViewer } from '../components/MemberNavigation'
 import { artwork, eventDate, eventStatus } from '../components/EventCard'
 import { onlinePaymentsEnabled } from '../lib/feature-availability'
 import { getEvent } from '../lib/event-api'
+import { practiceMode } from '../lib/practice'
 import { isFreeVenue } from '../lib/venue-price'
 import './EventDetailPage.css'
 
 export function EventDetailPage() {
   const { eventId } = useParams({ from: '/events/$eventId' })
   const viewer = useViewer()
-  const query = useQuery({ queryKey: ['event', eventId], queryFn: () => getEvent(eventId) })
+  const query = useQuery({ queryKey: ['event', eventId], queryFn: () => getEvent(eventId), retry: practiceMode ? false : undefined })
   const event = query.data
   const free = event && isFreeVenue(event.paymentOptions, event.price)
   const notice = free ? event.description.match(/^([^\r\n]{1,140})\r?\n\r?\n(?=\S)/) : null
@@ -57,64 +58,73 @@ export function EventDetailPage() {
               <h2>
                 {free ? 'Free' : <>{event.currency} {event.price} <small>/ person</small></>}
               </h2>
-              <dl>
-                <div>
-                  <dt>Registration opens</dt>
-                  <dd>{eventDate(event.registrationOpensAt, event.timeZone)}</dd>
+              {practiceMode ? (
+                <div className="purchase-flow">
+                  <p className="reservation-notice">This is a fictional event. Reservations are paused.</p>
+                  <Link className="button" to="/events">Explore other events</Link>
                 </div>
-                <div>
-                  <dt>Closes</dt>
-                  <dd>{eventDate(event.registrationClosesAt, event.timeZone)}</dd>
-                </div>
-              </dl>
-              {notice && <p className="reservation-notice">{notice[1]}</p>}
-              {viewer.isPending ? (
-                <p role="status">Checking sign-in…</p>
-              ) : viewer.data === 'admin' ? (
-                <Link className="text-link" to="/admin">
-                  Manage events →
-                </Link>
-              ) : viewer.data === 'member' ? (
-                <BookingPurchasePanel
-                  key={eventId}
-                  eventId={eventId}
-                  isOpen={event.status === 'REGISTRATION_OPEN'}
-                  paymentOptions={event.paymentOptions}
-                  price={event.price}
-                />
-              ) : (
-                event.status === 'REGISTRATION_OPEN' &&
-                (event.paymentOptions !== 'ONLINE' || onlinePaymentsEnabled) && (
-                  <div className="purchase-flow">
-                    <a className="button" href={'/login?event=' + encodeURIComponent(eventId)}>
-                      Log in to reserve
-                    </a>
-                    <a className="text-link" href={'/register?event=' + encodeURIComponent(eventId)}>
-                      Create an account
-                    </a>
+              ) : <>
+                <dl>
+                  <div>
+                    <dt>Registration opens</dt>
+                    <dd>{eventDate(event.registrationOpensAt, event.timeZone)}</dd>
                   </div>
-                )
-              )}
-              <p className="event-detail-ticket-note">
-                {free
-                  ? 'Reservations are confirmed immediately and cannot be cancelled.'
-                  : event.paymentOptions === 'AT_VENUE'
-                    ? 'Reserve online and pay at the entrance. Venue bookings cannot be cancelled.'
-                    : event.paymentOptions === 'ONLINE'
-                      ? onlinePaymentsEnabled
-                        ? 'Online payment required.'
-                        : 'Online checkout is temporarily unavailable.'
-                      : 'Venue bookings cannot be cancelled. Pay at the entrance if you select this option.'}
-              </p>
+                  <div>
+                    <dt>Closes</dt>
+                    <dd>{eventDate(event.registrationClosesAt, event.timeZone)}</dd>
+                  </div>
+                </dl>
+                {notice && <p className="reservation-notice">{notice[1]}</p>}
+                {viewer.isPending ? (
+                  <p role="status">Checking sign-in…</p>
+                ) : viewer.data === 'admin' ? (
+                  <Link className="text-link" to="/admin">
+                    Manage events →
+                  </Link>
+                ) : viewer.data === 'member' ? (
+                  <BookingPurchasePanel
+                    key={eventId}
+                    eventId={eventId}
+                    isOpen={event.status === 'REGISTRATION_OPEN'}
+                    paymentOptions={event.paymentOptions}
+                    price={event.price}
+                  />
+                ) : (
+                  event.status === 'REGISTRATION_OPEN' &&
+                  (event.paymentOptions !== 'ONLINE' || onlinePaymentsEnabled) && (
+                    <div className="purchase-flow">
+                      <a className="button" href={'/login?event=' + encodeURIComponent(eventId)}>
+                        Log in to reserve
+                      </a>
+                      <a className="text-link" href={'/register?event=' + encodeURIComponent(eventId)}>
+                        Create an account
+                      </a>
+                    </div>
+                  )
+                )}
+                <p className="event-detail-ticket-note">
+                  {free
+                    ? 'Reservations are confirmed immediately and cannot be cancelled.'
+                    : event.paymentOptions === 'AT_VENUE'
+                      ? 'Reserve online and pay at the entrance. Venue bookings cannot be cancelled.'
+                      : event.paymentOptions === 'ONLINE'
+                        ? onlinePaymentsEnabled
+                          ? 'Online payment required.'
+                          : 'Online checkout is temporarily unavailable.'
+                        : 'Venue bookings cannot be cancelled. Pay at the entrance if you select this option.'}
+                </p>
+              </>}
             </aside>
             <section className="about-event">
               <h2>About this event</h2>
               <p>{notice ? event.description.slice(notice[0].length) : event.description}</p>
-              <h3>Before you go</h3>
-              <p>
-                Up to {event.configuredCapacity} guests. Availability is checked when you reserve. Exact venues
-                and guest lists stay private.
-              </p>
+              {practiceMode ? <p>Group size · Up to {event.configuredCapacity} guests</p> : <>
+                <h3>Before you go</h3>
+                <p>
+                  Up to {event.configuredCapacity} guests. Availability is checked when you reserve. Exact venues
+                  and guest lists stay private.
+                </p>
+              </>}
             </section>
           </div>
         )}

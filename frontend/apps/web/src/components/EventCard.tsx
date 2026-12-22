@@ -1,6 +1,7 @@
 import { ArrowUpRight, Clock3, MapPin } from 'lucide-react'
 import { eventImageUrl, type PublicEvent } from '../lib/event-api'
 import { isFreeVenue } from '../lib/venue-price'
+import { practiceMode } from '../lib/practice'
 
 export function soonest(events: PublicEvent[]) {
   return [...events].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
@@ -15,6 +16,7 @@ export function eventDate(
 }
 
 export function eventStatus(status: PublicEvent['status']) {
+  if (practiceMode) return 'Sample event'
   return {
     REGISTRATION_OPEN: 'Registration open',
     PUBLISHED: 'Announced',
@@ -23,6 +25,11 @@ export function eventStatus(status: PublicEvent['status']) {
 }
 
 export function artwork(event: PublicEvent) {
+  if (practiceMode) {
+    const images = ['about-cafe', 'rooftop-event', 'event', 'hero', 'event-checkin', 'social-preview']
+    const name = images[Number(event.eventId.slice(-1)) - 1]
+    if (name) return '/images/matchmate-' + name + '.png'
+  }
   const index = event.eventId.charCodeAt(event.eventId.length - 1) % 4
   const image = ['hero', 'rooftop-event', 'about-cafe', 'event'][index]
   return eventImageUrl(event) ?? '/images/matchmate-' + image + '.png'
