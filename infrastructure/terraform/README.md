@@ -1,5 +1,7 @@
 # Terraform staging infrastructure
 
+The default remains online. Only the [lifecycle scripts](../../docs/runbooks/disposable-staging.md) coordinate `park_website`, controller and EKS retirement, database teardown, the offline GitHub release signal, and removing S3 state. Never apply a normal plan against an empty backend while parked.
+
 Current topology clarification — the Spot rebuild uses one managed private worker and one NAT gateway, with a two-zone EKS control-plane subnet configuration. Earlier multi-worker phase descriptions below are historical. See the [deployment walkthrough](../../docs/deployment/README.md).
 
 The current non-HA rebuild recreates deleted state and imports surviving network, IAM and RDS support objects using temporary import blocks. Their completed imports now live in remote state. It selects Spot Jenkins with retained encrypted storage, one single-zone Spot worker, one NAT and Single-AZ RDS. Follow [the rebuild runbook](../../docs/runbooks/spot-rebuild.md). Earlier deployment records below are historical.

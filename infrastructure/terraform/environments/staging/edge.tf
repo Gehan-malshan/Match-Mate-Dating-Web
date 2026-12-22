@@ -1,11 +1,19 @@
+variable "park_website" {
+  description = "Keep the disabled distribution and hostname while staging is offline."
+  type        = bool
+  default     = false
+}
+
 module "edge" {
   count                    = var.enable_edge ? 1 : 0
+  serve_traffic            = !var.park_website
+  provision_origin         = var.enable_eks
   source                   = "../../modules/edge"
   name                     = "matchmate-staging"
   vpc_id                   = module.network.vpc_id
   private_subnet_ids       = module.network.private_subnet_ids
-  worker_security_group_id = module.eks[0].cluster_security_group_id
-  worker_autoscaling_group = module.eks[0].worker_autoscaling_group
+  worker_security_group_id = try(module.eks[0].cluster_security_group_id, null)
+  worker_autoscaling_group = try(module.eks[0].worker_autoscaling_group, null)
 }
 
 output "website_url" {

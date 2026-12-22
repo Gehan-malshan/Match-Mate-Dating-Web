@@ -1,5 +1,5 @@
 # One-shot staging bootstrap over a private SSM tunnel. No passwords enter CLI args.
-param([switch]$RunMigrations, [switch]$VerifyMigrations, [switch]$VerifyOnly, [string]$DatabaseId = 'matchmate-staging-postgres')
+param([switch]$RunMigrations, [switch]$VerifyMigrations, [switch]$VerifyOnly, [switch]$SeedPractice, [string]$DatabaseId = 'matchmate-staging-postgres')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -23,6 +23,7 @@ function Invoke-AwsJson([string[]]$arguments) {
 }
 
 try {
+    if ($SeedPractice -and ($RunMigrations -or $VerifyOnly -or $VerifyMigrations -or $DatabaseId -ne 'matchmate-staging-postgres')) { throw 'Practice seed runs separately on fresh staging only.' }
     if ($VerifyOnly -and ($RunMigrations -or $VerifyMigrations)) { throw 'VerifyOnly cannot be combined with migration or bootstrap verification.' }
     if ($DatabaseId -notmatch '^matchmate-staging-postgres(-restore-drill-20261207)?$') { throw 'Unexpected staging database identifier.' }
     if (Get-NetTCPConnection -LocalPort $localPort -State Listen -ErrorAction SilentlyContinue) { throw "Local tunnel port $localPort is already in use." }
@@ -64,6 +65,7 @@ try {
     $env:DB_TUNNEL_PORT = [string]$localPort
     $env:RDS_MASTER_SECRET_ARN = $masterArn
     if ($VerifyMigrations) { $env:MATCHMATE_VERIFY_MIGRATIONS = '1' }
+    if ($SeedPractice) { $env:MATCHMATE_SEED_PRACTICE = '1' } else { Remove-Item Env:MATCHMATE_SEED_PRACTICE -ErrorAction SilentlyContinue }
     if ($VerifyOnly) { $env:MATCHMATE_VERIFY_ONLY = '1' }
     Push-Location $PSScriptRoot
     try {
@@ -100,6 +102,7 @@ try {
         }
     }
 } finally {
+    Remove-Item Env:MATCHMATE_SEED_PRACTICE -ErrorAction SilentlyContinue
     Remove-Item -Path @('Env:MATCHMATE_DB_BOOTSTRAP', 'Env:MATCHMATE_VERIFY_MIGRATIONS', 'Env:MATCHMATE_VERIFY_ONLY', 'Env:DB_HOST', 'Env:DB_TUNNEL_PORT', 'Env:RDS_MASTER_SECRET_ARN') -ErrorAction SilentlyContinue
     if ($tunnel -and -not $tunnel.HasExited) { Stop-Process -Id $tunnel.Id -Force -ErrorAction SilentlyContinue }
     # AWS CLI spawns session-manager-plugin as a child; stopping the parent can

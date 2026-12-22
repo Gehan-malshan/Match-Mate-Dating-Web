@@ -1,5 +1,7 @@
 # Infrastructure
 
+The [disposable staging procedure](../docs/runbooks/disposable-staging.md) retires billable workloads and replaces all training data on restart. It is separate from the data-preserving Spot rebuild.
+
 For a reviewer-oriented overview with runtime and release diagrams, read the [deployment walkthrough](../docs/deployment/README.md).
 
 The current deployment is a non-HA Spot rebuild. Follow [the rebuild runbook](../docs/runbooks/spot-rebuild.md) for release evidence, access, rollback and remaining provider/MFA gates.

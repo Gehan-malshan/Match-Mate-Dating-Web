@@ -55,6 +55,12 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("load AWS credentials: %w", err)
 	}
 	sm := secretsmanager.NewFromConfig(awsCfg)
+	if os.Getenv("MATCHMATE_SEED_PRACTICE") == "1" {
+		if region != "ap-south-1" || !strings.HasPrefix(arn, "arn:aws:secretsmanager:ap-south-1:821058455182:secret:rds!") || !strings.HasPrefix(host, "matchmate-staging-postgres.") {
+			return errors.New("practice setup requires the isolated staging instance")
+		}
+		return seedPractice(ctx, sm, port)
+	}
 	if os.Getenv("MATCHMATE_VERIFY_ONLY") == "1" {
 		return verifyMigrations(ctx, sm, port)
 	}
@@ -90,7 +96,7 @@ func run(ctx context.Context) error {
 }
 
 func verifyMigrations(ctx context.Context, sm *secretsmanager.Client, port int) error {
-	expected := map[string]int64{"account": 2, "event": 6, "booking": 6, "payment": 1, "matchmaking": 2, "notification": 5, "moderation": 1}
+	expected := map[string]int64{"account": 3, "event": 6, "booking": 6, "payment": 1, "matchmaking": 2, "notification": 5, "moderation": 1}
 	for _, service := range services {
 		name := "matchmate/staging/" + service + "/database/app"
 		got, err := sm.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{SecretId: aws.String(name)})

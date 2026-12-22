@@ -13,6 +13,24 @@ mock_provider "aws" {
   }
 }
 
+run "parked_edge" {
+  command = plan
+  module { source = "../../modules/edge" }
+  variables {
+    name                     = "matchmate-staging"
+    vpc_id                   = "vpc-00000000000000001"
+    private_subnet_ids       = ["subnet-00000000000000001", "subnet-00000000000000002"]
+    worker_security_group_id = null
+    worker_autoscaling_group = null
+    provision_origin         = false
+    serve_traffic            = false
+  }
+  assert {
+    condition     = !aws_cloudfront_distribution.web.enabled && length(aws_lb.origin) == 0 && length(aws_cloudfront_vpc_origin.api) == 0 && length(aws_autoscaling_attachment.gateway) == 0
+    error_message = "Parking must disable traffic and remove the billable private origin."
+  }
+}
+
 run "single_nat" {
   command = plan
   module { source = "../../modules/network" }

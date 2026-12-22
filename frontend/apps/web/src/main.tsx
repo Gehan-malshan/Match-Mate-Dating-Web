@@ -7,13 +7,26 @@ import '@fontsource-variable/manrope/index.css'
 import '@fontsource-variable/plus-jakarta-sans/index.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import './styles.css'
+import { apiAvailable, PracticePreview } from './PracticePreview'
 
 const queryClient = new QueryClient()
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </React.StrictMode>,
-)
+const root = ReactDOM.createRoot(document.getElementById('root')!)
+async function start() {
+  if (location.hostname === 'match-mate-dating-web.vercel.app') {
+    root.render(<p role="status">Connecting to MatchMate…</p>)
+    if (!await apiAvailable()) {
+      root.render(<PracticePreview />)
+      return
+    }
+  }
+  root.render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </React.StrictMode>,
+  )
+}
+
+void start()
