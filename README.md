@@ -8,7 +8,7 @@
 
 **Try it as a guest.** Select **Explore events** on the landing page, then open a listing to see its schedule, registration window and ticket details. The fictional listings support free practice reservations after sign-in.
 
-When AWS staging is offline, the [public preview](https://match-mate-dating-web.vercel.app/) shows fictional events and profiles in read-only mode. Operators can [retire and rebuild the disposable environment](docs/runbooks/disposable-staging.md). The reset permanently discards all member and booking data.
+When the AWS backend is offline, the public preview on [CloudFront](https://dnv6vo8dv7ehr.cloudfront.net/) and [Vercel](https://match-mate-dating-web.vercel.app/) shows fictional events and profiles in read-only mode. Operators can [retire and rebuild the disposable environment](docs/runbooks/disposable-staging.md). The reset permanently discards all member and booking data.
 
 [Architecture](#system-architecture) · [Services](#service-ownership) · [Reservations](#how-a-reservation-works) · [Matching](#how-matchmaking-works) · [Delivery](#from-commit-to-deployment) · [AWS](#aws-infrastructure) · [Monitoring](#monitoring-and-recovery) · [Tests](#testing) · [Repository](#repository-guide)
 

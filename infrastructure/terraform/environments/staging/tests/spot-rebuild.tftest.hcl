@@ -26,8 +26,8 @@ run "parked_edge" {
     serve_traffic            = false
   }
   assert {
-    condition     = !aws_cloudfront_distribution.web.enabled && length(aws_lb.origin) == 0 && length(aws_cloudfront_vpc_origin.api) == 0 && length(aws_autoscaling_attachment.gateway) == 0
-    error_message = "Parking must disable traffic and remove the billable private origin."
+    condition     = aws_cloudfront_distribution.web.enabled && length(aws_cloudfront_distribution.web.ordered_cache_behavior) == 1 && length(aws_lb.origin) == 0 && length(aws_cloudfront_vpc_origin.api) == 0 && length(aws_autoscaling_attachment.gateway) == 0
+    error_message = "Keep the website and asset route available while removing the private API origin."
   }
 }
 

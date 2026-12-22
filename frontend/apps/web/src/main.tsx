@@ -13,7 +13,7 @@ const queryClient = new QueryClient()
 
 const root = ReactDOM.createRoot(document.getElementById('root')!)
 async function start() {
-  if (location.hostname === 'match-mate-dating-web.vercel.app') {
+  if (['match-mate-dating-web.vercel.app', 'dnv6vo8dv7ehr.cloudfront.net'].includes(location.hostname)) {
     root.render(<p role="status">Connecting to MatchMate…</p>)
     if (!await apiAvailable()) {
       root.render(<PracticePreview />)

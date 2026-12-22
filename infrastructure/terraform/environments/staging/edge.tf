@@ -1,5 +1,5 @@
 variable "park_website" {
-  description = "Keep the disabled distribution and hostname while staging is offline."
+  description = "Keep CloudFront and the private S3 site online without the backend API."
   type        = bool
   default     = false
 }

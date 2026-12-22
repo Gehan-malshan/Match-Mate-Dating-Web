@@ -12,12 +12,23 @@ function Assert-Revision {
     }
 }
 function Assert-Preview {
-    $html = (Invoke-WebRequest -Uri "$vercel/" -TimeoutSec 20).Content
-    if ($html -notmatch 'name="matchmate-preview" content="practice-v1"') { throw 'Deploy the practice preview to Vercel before retiring AWS.' }
+    foreach ($site in $vercel,'https://dnv6vo8dv7ehr.cloudfront.net') {
+        $html = (Invoke-WebRequest -Uri "$site/" -TimeoutSec 20).Content
+        if ($html -notmatch 'name="matchmate-preview" content="practice-v2"') { throw "Deploy the dual-host preview at $site before retiring AWS." }
+    }
+}
+function Assert-StaticWebsite {
+    $front = (Get-Aws @('cloudfront','get-distribution','--id',$distribution)).Distribution
+    $cfg = $front.DistributionConfig
+    if (!$cfg.Enabled -or $front.Status -ne 'Deployed' -or $cfg.Origins.Quantity -ne 1 -or
+        $cfg.Origins.Items[0].DomainName -ne "$web.s3.$region.amazonaws.com" -or
+        $cfg.DefaultCacheBehavior.TargetOriginId -ne 'web') { throw 'Expected an active S3-only website.' }
+    Assert-Preview
 }
 function Stop-Staging {
     Invoke-Stage 'verify local image copies' { Sync-Images }
     Invoke-Stage 'disconnect public origin' { Assert-Preview; Invoke-Plan park }
+    Assert-StaticWebsite
     Invoke-Stage 'cancel persistent Jenkins request' {
         $request = (Get-Aws @('ec2','describe-spot-instance-requests','--spot-instance-request-ids',$status.spot)).SpotInstanceRequests[0]
         if ($request.State -notin 'cancelled','closed') {
@@ -28,7 +39,7 @@ function Stop-Staging {
     Invoke-Stage 'retire EKS, ALB, NAT and EC2' { Invoke-Plan retire }
     Invoke-Stage 'discard staging database and secrets' { Remove-Database }
     Invoke-Stage 'retire private database infrastructure' { Invoke-Plan empty }
-    Invoke-Stage 'clear images, website versions and retained disks' { Clear-Storage }
+    Invoke-Stage 'clear ECR images and retained disks' { Clear-Storage }
     Invoke-Stage 'park state' { Move-State }
     Assert-Offline
     $status.phase = 'offline'
@@ -37,13 +48,13 @@ function Stop-Staging {
 }
 function Assert-Offline {
     $null = Read-ParkedState
-    if ((Get-Versions $backend) -or (Get-Versions $web) -or (Get-Database) -or (Get-Secrets) -or (Get-Snapshots) -or (Get-Disks)) { throw 'Storage cleanup incomplete.' }
+    if ((Get-Versions $backend) -or (Get-Database) -or (Get-Secrets) -or (Get-Snapshots) -or (Get-Disks)) { throw 'Storage cleanup incomplete.' }
     if ($cluster -in (Get-Aws @('eks','list-clusters')).clusters) { throw 'EKS cluster remains.' }
     $nats = (Get-Aws @('ec2','describe-nat-gateways','--filter',"Name=vpc-id,Values=$($status.vpc)")).NatGateways
     $nodes = (Get-Aws @('ec2','describe-instances','--filters',"Name=vpc-id,Values=$($status.vpc)")).Reservations.Instances
     $lbs = (Get-Aws @('elbv2','describe-load-balancers')).LoadBalancers
     if (($nats | Where-Object State -ne deleted) -or ($nodes | Where-Object State | Where-Object { $_.State.Name -ne 'terminated' }) -or ($lbs | Where-Object VpcId -eq $status.vpc)) { throw 'VPC still has compute or networking resources.' }
-    if ((Get-Aws @('cloudfront','get-distribution','--id',$distribution)).Distribution.DistributionConfig.Enabled) { throw 'Distribution remains enabled.' }
+    Assert-StaticWebsite
     if ((Get-Aws @('logs','describe-log-groups')).logGroups | Where-Object logGroupName -match '^/aws/(eks/matchmate-staging/|rds/instance/matchmate-staging-postgres/)') { throw 'Check remaining project log groups.' }
 }
 Set-Location -LiteralPath $root

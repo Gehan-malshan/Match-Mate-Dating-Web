@@ -1,5 +1,5 @@
 function Get-Versions($Bucket) {
-    if ($Bucket -notin $web,$backend) { throw 'Unexpected bucket.' }
+    if ($Bucket -ne $backend) { throw 'Only the Terraform state bucket can be parked.' }
     $items = Get-Aws @('s3api','list-object-versions','--bucket',$Bucket,'--expected-bucket-owner',$account)
     foreach ($obj in (@($items.Versions) + @($items.DeleteMarkers))) {
         if (!$obj) { continue }
@@ -8,7 +8,7 @@ function Get-Versions($Bucket) {
     }
 }
 function Remove-Versions($Bucket,$Items) {
-    if ($Bucket -notin $web,$backend) { throw 'Unexpected bucket.' }
+    if ($Bucket -ne $backend) { throw 'Refusing to delete website content.' }
     $batch = @()
     foreach ($obj in $Items) {
         if (!$obj.VersionId -or ($Bucket -eq $backend -and $obj.Key -notin $key,"$key.tflock")) { throw 'Unrecognized version.' }
@@ -18,6 +18,7 @@ function Remove-Versions($Bucket,$Items) {
     if ($batch.Count) { Remove-Batch $Bucket $batch }
 }
 function Remove-Batch($Bucket,$Batch) {
+    if ($Bucket -ne $backend) { throw 'Refusing to delete website content.' }
     $file = "$vault/versions.json"
     try {
         @{Objects=$Batch;Quiet=$true} | ConvertTo-Json -Depth 5 -Compress | Set-Content -LiteralPath $file -Encoding utf8NoBOM
@@ -162,6 +163,4 @@ function Clear-Storage {
         }
         if ((Get-Aws @('ecr','list-images','--repository-name',$name)).imageIds) { throw 'ECR is not empty.' }
     }
-    Remove-Versions $web @(Get-Versions $web)
-    if (Get-Versions $web) { throw 'Website versions remain.' }
 }
