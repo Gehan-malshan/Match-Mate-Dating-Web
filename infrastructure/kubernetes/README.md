@@ -1,5 +1,7 @@
 # Kubernetes and GitOps
 
+Current rollout clarification — username registration is enabled after the completed Account/GraphQL promotion. The closed-registration instructions below describe the historical migration sequence. See the [deployment walkthrough](../../docs/deployment/README.md) for current scope.
+
 ADR-0021 rollout: keep `GRAPHQL_REGISTRATION_ENABLED=false` while Account migration 3 and the new Account/gateway image digests are promoted. Verify private username signup/login and administrator password login, then enable the gateway flag and publish the frontend with `VITE_REGISTRATION_ENABLED=true`. Keep email delivery and online payment flags false. Roll back the registration flags before images; do not reverse migration 3 after email-free accounts are created.
 
 Staging promotion revision: pin Account image digest `75fc1383…` in its migration Job and API Deployment and gateway digest `97ad7a46…` in its Deployment, then set the gateway registration flag true. Sync the Account child first and confirm migration 3 and rollout readiness. Sync the gateway child second. The frontend publisher remains off until a private GraphQL username signup/admin login smoke test succeeds. Argo children are manual; merely merging these manifests does not apply them. A failed Account migration stops before public registration opens.

@@ -1,5 +1,7 @@
 # MatchMate Project Handbook
 
+[Deployment and DevOps walkthrough](deployment/README.md) explains the current topology, pipeline, monitoring coverage and portfolio evidence.
+
 This documentation is the canonical, repository-local source of truth for MatchMate. It is written for developers, reviewers, operators, and coding agents who may have no access to external business plans or architecture documents.
 
 ## Mandatory reading order

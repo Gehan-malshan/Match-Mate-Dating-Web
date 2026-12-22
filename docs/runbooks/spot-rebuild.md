@@ -1,5 +1,7 @@
 # Spot staging rebuild
 
+For the current architecture, delivery flow and monitoring scope in one place, see the [deployment walkthrough](../deployment/README.md). Earlier inventories in phase runbooks describe their original verification date.
+
 The owner requested a non-HA AWS rebuild with Spot EC2. See ADR-0020. The selected deployment is running. Earlier rollout records are historical. ADR-0021 changes the planned signup/admin sign-in: username signup needs Account migration 3 and image promotion before opening the registration gate; admin MFA is not required. Provider activation and other production gates remain separate.
 
 ## Before and after
