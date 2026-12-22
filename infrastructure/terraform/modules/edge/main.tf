@@ -30,32 +30,37 @@ resource "aws_cloudfront_origin_access_control" "web" {
   signing_protocol                  = "sigv4"
 }
 resource "aws_security_group" "origin" {
+  count       = var.provision_origin ? 1 : 0
   name_prefix = "${var.name}-private-origin-"
   description = "Private ALB reached only by CloudFront VPC origins"
   vpc_id      = var.vpc_id
 }
 resource "aws_vpc_security_group_egress_rule" "origin_to_gateway" {
-  security_group_id            = aws_security_group.origin.id
+  count                        = var.provision_origin ? 1 : 0
+  security_group_id            = aws_security_group.origin[0].id
   referenced_security_group_id = var.worker_security_group_id
   ip_protocol                  = "tcp"
   from_port                    = 30080
   to_port                      = 30080
 }
 resource "aws_vpc_security_group_ingress_rule" "gateway_from_origin" {
+  count                        = var.provision_origin ? 1 : 0
   security_group_id            = var.worker_security_group_id
-  referenced_security_group_id = aws_security_group.origin.id
+  referenced_security_group_id = aws_security_group.origin[0].id
   ip_protocol                  = "tcp"
   from_port                    = 30080
   to_port                      = 30080
 }
 resource "aws_lb" "origin" {
+  count              = var.provision_origin ? 1 : 0
   name               = "${var.name}-origin"
   internal           = true
   load_balancer_type = "application"
-  security_groups    = [aws_security_group.origin.id]
+  security_groups    = [aws_security_group.origin[0].id]
   subnets            = var.private_subnet_ids
 }
 resource "aws_lb_target_group" "gateway" {
+  count                = var.provision_origin ? 1 : 0
   name                 = "${var.name}-graphql"
   vpc_id               = var.vpc_id
   protocol             = "HTTP"
@@ -71,22 +76,25 @@ resource "aws_lb_target_group" "gateway" {
   }
 }
 resource "aws_autoscaling_attachment" "gateway" {
+  count                  = var.provision_origin ? 1 : 0
   autoscaling_group_name = var.worker_autoscaling_group
-  lb_target_group_arn    = aws_lb_target_group.gateway.arn
+  lb_target_group_arn    = aws_lb_target_group.gateway[0].arn
 }
 resource "aws_lb_listener" "http" {
-  load_balancer_arn = aws_lb.origin.arn
+  count             = var.provision_origin ? 1 : 0
+  load_balancer_arn = aws_lb.origin[0].arn
   port              = 80
   protocol          = "HTTP"
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.gateway.arn
+    target_group_arn = aws_lb_target_group.gateway[0].arn
   }
 }
 resource "aws_cloudfront_vpc_origin" "api" {
+  count = var.provision_origin ? 1 : 0
   vpc_origin_endpoint_config {
     name                   = "${var.name}-api"
-    arn                    = aws_lb.origin.arn
+    arn                    = aws_lb.origin[0].arn
     http_port              = 80
     https_port             = 443
     origin_protocol_policy = "http-only"
@@ -98,6 +106,7 @@ resource "aws_cloudfront_vpc_origin" "api" {
   depends_on = [aws_lb_listener.http]
 }
 data "aws_security_group" "cloudfront" {
+  count = var.provision_origin ? 1 : 0
   filter {
     name   = "vpc-id"
     values = [var.vpc_id]
@@ -109,8 +118,9 @@ data "aws_security_group" "cloudfront" {
   depends_on = [aws_cloudfront_vpc_origin.api]
 }
 resource "aws_vpc_security_group_ingress_rule" "origin_from_cloudfront" {
-  security_group_id            = aws_security_group.origin.id
-  referenced_security_group_id = data.aws_security_group.cloudfront.id
+  count                        = var.provision_origin ? 1 : 0
+  security_group_id            = aws_security_group.origin[0].id
+  referenced_security_group_id = data.aws_security_group.cloudfront[0].id
   ip_protocol                  = "tcp"
   from_port                    = 80
   to_port                      = 80
@@ -133,7 +143,7 @@ resource "aws_cloudfront_function" "spa" {
   JS
 }
 resource "aws_cloudfront_distribution" "web" {
-  enabled             = true
+  enabled             = var.serve_traffic
   is_ipv6_enabled     = true
   default_root_object = "index.html"
   comment             = "MatchMate non-HA staging"
@@ -144,10 +154,13 @@ resource "aws_cloudfront_distribution" "web" {
     origin_id                = "web"
     origin_access_control_id = aws_cloudfront_origin_access_control.web.id
   }
-  origin {
-    domain_name = aws_lb.origin.dns_name
-    origin_id   = "api"
-    vpc_origin_config { vpc_origin_id = aws_cloudfront_vpc_origin.api.id }
+  dynamic "origin" {
+    for_each = var.serve_traffic ? [1] : []
+    content {
+      domain_name = aws_lb.origin[0].dns_name
+      origin_id   = "api"
+      vpc_origin_config { vpc_origin_id = aws_cloudfront_vpc_origin.api[0].id }
+    }
   }
   default_cache_behavior {
     target_origin_id       = "web"
@@ -171,7 +184,7 @@ resource "aws_cloudfront_distribution" "web" {
     compress               = true
   }
   dynamic "ordered_cache_behavior" {
-    for_each = ["/graphql", "/auth/*", "/media/*"]
+    for_each = var.serve_traffic ? ["/graphql", "/auth/*", "/media/*"] : []
     content {
       path_pattern             = ordered_cache_behavior.value
       target_origin_id         = "api"

@@ -1,5 +1,7 @@
 # End-to-End Tests
 
+After `bun run build:web`, run `bunx playwright test tests/e2e/browser/parked-preview.spec.ts` to verify the mobile preview and retry button against a simulated API failure. All requests are intercepted.
+
 Critical journeys will cover registration, profile setup, event discovery, booking, PayHere confirmation, matching, participant responses, and moderation.
 
 ## Implemented Event browser journey

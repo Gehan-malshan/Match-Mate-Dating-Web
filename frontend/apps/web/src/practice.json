@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "name": "Coffee & Conversation",
+      "city": "Colombo 07",
+      "capacity": 24,
+      "description": "Meet over coffee and take turns picking conversation prompts.",
+      "days": 7
+    },
+    {
+      "name": "Rooftop Acoustic Night",
+      "city": "Colombo 03",
+      "capacity": 32,
+      "description": "Share a favourite song between short acoustic sets.",
+      "days": 11
+    },
+    {
+      "name": "Board Game Brunch",
+      "city": "Kandy",
+      "capacity": 16,
+      "description": "Try a new tabletop game with a small group over brunch.",
+      "days": 15
+    },
+    {
+      "name": "Sunset Story Circle",
+      "city": "Mount Lavinia",
+      "capacity": 12,
+      "description": "Trade travel stories and seaside memories at sunset.",
+      "days": 19
+    },
+    {
+      "name": "Tea & Watercolours",
+      "city": "Galle",
+      "capacity": 18,
+      "description": "Paint a postcard and share a pot of tea.",
+      "days": 23
+    },
+    {
+      "name": "Vinyl Listening Social",
+      "city": "Negombo",
+      "capacity": 28,
+      "description": "Listen to a record together and compare notes on the best tracks.",
+      "days": 27
+    }
+  ],
+  "profiles": [
+    {
+      "nickname": "Amaya",
+      "city": "Kandy",
+      "interest": "Photography"
+    },
+    {
+      "nickname": "Nilan",
+      "city": "Galle",
+      "interest": "Travel"
+    },
+    {
+      "nickname": "Anuki",
+      "city": "Colombo",
+      "interest": "Cooking"
+    },
+    {
+      "nickname": "Dilan",
+      "city": "Negombo",
+      "interest": "Reading"
+    },
+    {
+      "nickname": "Maya",
+      "city": "Matara",
+      "interest": "Art"
+    },
+    {
+      "nickname": "Ravin",
+      "city": "Kandy",
+      "interest": "Music"
+    },
+    {
+      "nickname": "Senuri",
+      "city": "Galle",
+      "interest": "Hiking"
+    },
+    {
+      "nickname": "Kavish",
+      "city": "Colombo",
+      "interest": "Photography"
+    },
+    {
+      "nickname": "Tara",
+      "city": "Negombo",
+      "interest": "Travel"
+    },
+    {
+      "nickname": "Roshan",
+      "city": "Matara",
+      "interest": "Cooking"
+    },
+    {
+      "nickname": "Dilini",
+      "city": "Kandy",
+      "interest": "Reading"
+    },
+    {
+      "nickname": "Nuwan",
+      "city": "Galle",
+      "interest": "Art"
+    },
+    {
+      "nickname": "Sachi",
+      "city": "Colombo",
+      "interest": "Music"
+    },
+    {
+      "nickname": "Kiran",
+      "city": "Negombo",
+      "interest": "Hiking"
+    },
+    {
+      "nickname": "Neha",
+      "city": "Matara",
+      "interest": "Photography"
+    },
+    {
+      "nickname": "Shenal",
+      "city": "Kandy",
+      "interest": "Travel"
+    },
+    {
+      "nickname": "Ishara",
+      "city": "Galle",
+      "interest": "Cooking"
+    },
+    {
+      "nickname": "Arjun",
+      "city": "Colombo",
+      "interest": "Reading"
+    },
+    {
+      "nickname": "Minoli",
+      "city": "Negombo",
+      "interest": "Art"
+    },
+    {
+      "nickname": "Harin",
+      "city": "Matara",
+      "interest": "Music"
+    }
+  ]
+}

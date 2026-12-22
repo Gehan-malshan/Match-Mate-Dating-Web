@@ -1,5 +1,7 @@
 # MatchMate System Architecture
 
+[ADR 0023](../adr/0023-disposable-staging.md) defines the disposable training environment. The read-only catalog is bundled public content. A fresh initialization uses per-service database identities and shared scalar IDs, before opening public traffic.
+
 For the current runtime and release diagrams, see the [deployment walkthrough](../deployment/README.md). Earlier phase paragraphs below are historical and do not establish current resource counts.
 
 Authentication update (ADR-0021): Account owns private unique usernames. New members register with username/password, adult DOB, nickname, and consent; they have no email and no email verification claim (`NOT_REQUIRED`). The audited private administrator uses `admin` and an operator-held password at the shared `/login`; Account currently does not enforce TOTP. Legacy email login remains accepted. Google signup is paused. Staging registration is open after image promotion and verified gateway/frontend gate changes. The owner chose no password recovery for username-only accounts in the initial release; support cannot reset credentials based only on a claimed username.

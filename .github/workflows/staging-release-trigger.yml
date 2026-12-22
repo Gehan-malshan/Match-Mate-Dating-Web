@@ -39,6 +39,10 @@ jobs:
       - name: Queue the trusted main pipeline through Session Manager
         run: |
           instance_id=$(aws ssm get-parameter --name /matchmate/staging/jenkins/instance-id --query Parameter.Value --output text)
+          if [[ "$instance_id" == "offline" ]]; then
+            echo "AWS staging is parked. The restore command publishes the current main branch."
+            exit 0
+          fi
           [[ "$instance_id" =~ ^i-[0-9a-f]+$ ]]
           command_id=$(aws ssm send-command \
             --instance-ids "$instance_id" \

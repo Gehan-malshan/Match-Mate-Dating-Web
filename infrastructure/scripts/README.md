@@ -1,5 +1,7 @@
 # Staging automation scripts
 
+Run [shutdown-aws.ps1](shutdown-aws.ps1) or [restore-aws.ps1](restore-aws.ps1) without parameters for preflight only. Read the [destructive reset runbook](../../docs/runbooks/disposable-staging.md) before adding `-Execute`. The lifecycle helpers are internal. The local operator journal records progress, never application data.
+
 ADR-0021: `bootstrap-owner.ps1` now provisions the private administrator as username `admin` with an operator-held password; it does not generate or require a TOTP seed. An email is optional for a new bootstrap. Existing stored credentials remain usable. The separate `confirm-owner-mfa.ps1` is retained only for historical records and is not part of current sign-in. Staging registration stays off in `publish-frontend.sh` until Account migration 3 and Account/gateway images are promoted; email delivery and online payment remain off. See the Account runbook for the two-step release.
 
 confirm-owner-mfa.ps1 is the interactive final step after the owner adds the private setup seed to their authenticator. It prompts for a hidden one-time code and sends the code and email through a temporary Kubernetes Secret. Job arguments contain environment references rather than their values. It confirms the existing MFA record without replacing it, revokes old sessions and removes the temporary Job and Secret. Wait for a fresh code before the first browser login.

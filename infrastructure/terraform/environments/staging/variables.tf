@@ -120,7 +120,7 @@ variable "enable_edge" {
   type        = bool
   default     = false
   validation {
-    condition     = !var.enable_edge || var.enable_eks
+    condition     = !var.enable_edge || var.park_website || var.enable_eks
     error_message = "The private edge requires EKS."
   }
 }

@@ -1,5 +1,7 @@
 # Staging database bootstrap
 
+The [fresh-start controller](../scripts/restore-aws.ps1) invokes `run-staging.ps1 -SeedPractice` only after migrations and administrator creation. The operator reads `frontend/apps/web/src/practice.json`, uses separate migration credentials and refuses to merge into populated service tables. The fictional accounts have no credentials and no private matchmaking preferences. No messages or payments are generated.
+
 The controller instance and security group now resolve from Terraform outputs on every run. The deleted instance ID is no longer embedded in the script. Follow the Spot rebuild runbook for database-before-EKS ordering.
 
 This one-shot tool creates the seven service-owned logical databases, separate application and migration roles, and per-role AWS Secrets Manager credentials on the private staging RDS instance. It is idempotent: existing secret values are reused, and database/role operations reconcile privileges. It never prints passwords or connection strings. It runs through an operator-controlled, temporary AWS Session Manager tunnel to the private RDS endpoint; the temporary Jenkins-to-RDS security-group rules must be removed immediately after the run.

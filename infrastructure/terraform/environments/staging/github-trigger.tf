@@ -21,10 +21,10 @@ resource "aws_ssm_document" "queue_main_release" {
 }
 
 resource "aws_ssm_parameter" "jenkins_instance_id" {
-  count = var.enable_jenkins_controller ? 1 : 0
+  count = var.enable_jenkins_controller || var.park_website ? 1 : 0
   name  = "/matchmate/staging/jenkins/instance-id"
   type  = "String"
-  value = module.jenkins_controller[0].instance_id
+  value = var.park_website ? "offline" : module.jenkins_controller[0].instance_id
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -49,10 +49,17 @@ resource "aws_iam_role" "github_jenkins_trigger" {
 }
 
 resource "aws_iam_role_policy" "github_jenkins_trigger" {
-  count = var.enable_jenkins_controller ? 1 : 0
+  count = var.enable_jenkins_controller || var.park_website ? 1 : 0
   name  = "trigger-private-main-pipeline"
   role  = aws_iam_role.github_jenkins_trigger.id
-  policy = jsonencode({
+  policy = var.park_website ? jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "ssm:GetParameter"
+      Resource = aws_ssm_parameter.jenkins_instance_id[0].arn
+    }]
+    }) : jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect = "Allow"

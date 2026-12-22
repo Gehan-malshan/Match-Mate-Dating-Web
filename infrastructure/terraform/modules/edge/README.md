@@ -1,5 +1,7 @@
 # Private application edge and web hosting
 
+The [staging lifecycle](../../../../docs/runbooks/disposable-staging.md) disables `serve_traffic` to remove API behaviors and detach the origin first. It then disables `provision_origin` to retire the private ALB and attachment without losing the CloudFront hostname. Both flags default to true.
+
 This module supplies a private S3 frontend and CloudFront HTTPS address. API requests, cookies and authorization headers pass without caching through a CloudFront VPC origin to a private ALB. There is no public ALB listener or public node address. Traffic from the ALB to the GraphQL NodePort is permitted only through the origin security group. Auto Scaling target registration follows Spot node replacement. The node group uses one worker zone, while the ALB still requires two subnets.
 
 The gateway Service must expose NodePort 30080 with externalTrafficPolicy Local. Its network policy must allow the ALB subnet addresses. Only the API paths declared here reach the API origin. Payment callback routing is omitted because this release skips online payment.
