@@ -223,6 +223,8 @@ Icons use rounded caps and corners. Rounded shapes should support hierarchy and 
 
 Event discovery cards use the same tonal hierarchy without member imagery. They show only approved catalog fields: event name/description, broad location, schedule, fixed-precision price/currency, configured capacity, lifecycle label, and a detail action. Exact venue and organizer identifiers remain operational. Configured capacity always carries a text disclaimer that Booking is authoritative for availability.
 
+For zero-price venue events, show **Free** on cards and the ticket, then **Reserve a free seat**. Place a short opening paragraph (one line of up to 140 characters separated by a blank line from the remaining description) above the action. Keep the remainder under About this event. Read confirmed amounts from the booking when describing payment status. Preserve paid venue labels and online checkout behavior.
+
 ### Organizer event operations
 
 - Use compact, calm forms on `surface` containers; privileged work must favor legibility over decorative motion.

@@ -6,6 +6,7 @@ import { PublicNavigation, useViewer } from '../components/MemberNavigation'
 import { artwork, eventDate, eventStatus } from '../components/EventCard'
 import { onlinePaymentsEnabled } from '../lib/feature-availability'
 import { getEvent } from '../lib/event-api'
+import { isFreeVenue } from '../lib/venue-price'
 import './EventDetailPage.css'
 
 export function EventDetailPage() {
@@ -13,6 +14,8 @@ export function EventDetailPage() {
   const viewer = useViewer()
   const query = useQuery({ queryKey: ['event', eventId], queryFn: () => getEvent(eventId) })
   const event = query.data
+  const free = event && isFreeVenue(event.paymentOptions, event.price)
+  const notice = free ? event.description.match(/^([^\r\n]{1,140})\r?\n\r?\n(?=\S)/) : null
   return (
     <>
       <PublicNavigation viewer={viewer.data} />
@@ -52,7 +55,7 @@ export function EventDetailPage() {
             <aside className="event-detail-ticket">
               <span className={'availability ' + event.status}>{eventStatus(event.status)}</span>
               <h2>
-                {event.currency} {event.price} <small>/ person</small>
+                {free ? 'Free' : <>{event.currency} {event.price} <small>/ person</small></>}
               </h2>
               <dl>
                 <div>
@@ -64,6 +67,7 @@ export function EventDetailPage() {
                   <dd>{eventDate(event.registrationClosesAt, event.timeZone)}</dd>
                 </div>
               </dl>
+              {notice && <p className="reservation-notice">{notice[1]}</p>}
               {viewer.isPending ? (
                 <p role="status">Checking sign-in…</p>
               ) : viewer.data === 'admin' ? (
@@ -76,6 +80,7 @@ export function EventDetailPage() {
                   eventId={eventId}
                   isOpen={event.status === 'REGISTRATION_OPEN'}
                   paymentOptions={event.paymentOptions}
+                  price={event.price}
                 />
               ) : (
                 event.status === 'REGISTRATION_OPEN' &&
@@ -91,18 +96,20 @@ export function EventDetailPage() {
                 )
               )}
               <p className="event-detail-ticket-note">
-                {event.paymentOptions === 'AT_VENUE'
-                  ? 'Reserve online and pay at the entrance. Venue bookings cannot be cancelled.'
-                  : event.paymentOptions === 'ONLINE'
-                    ? onlinePaymentsEnabled
-                      ? 'Online payment required.'
-                      : 'Online checkout is temporarily unavailable.'
-                    : 'Venue bookings cannot be cancelled. Pay at the entrance if you select this option.'}
+                {free
+                  ? 'Reservations are confirmed immediately and cannot be cancelled.'
+                  : event.paymentOptions === 'AT_VENUE'
+                    ? 'Reserve online and pay at the entrance. Venue bookings cannot be cancelled.'
+                    : event.paymentOptions === 'ONLINE'
+                      ? onlinePaymentsEnabled
+                        ? 'Online payment required.'
+                        : 'Online checkout is temporarily unavailable.'
+                      : 'Venue bookings cannot be cancelled. Pay at the entrance if you select this option.'}
               </p>
             </aside>
             <section className="about-event">
               <h2>About this event</h2>
-              <p>{event.description}</p>
+              <p>{notice ? event.description.slice(notice[0].length) : event.description}</p>
               <h3>Before you go</h3>
               <p>
                 Up to {event.configuredCapacity} guests. Availability is checked when you reserve. Exact venues

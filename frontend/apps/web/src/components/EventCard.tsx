@@ -1,5 +1,6 @@
 import { ArrowUpRight, Clock3, MapPin } from 'lucide-react'
 import { eventImageUrl, type PublicEvent } from '../lib/event-api'
+import { isFreeVenue } from '../lib/venue-price'
 
 export function soonest(events: PublicEvent[]) {
   return [...events].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
@@ -58,7 +59,11 @@ export function EventCard({ event, heading: Heading = 'h3' }: { event: PublicEve
           {event.broadLocation}
         </p>
         <strong>
-          {event.currency} {event.price} <small>/ person</small>
+          {isFreeVenue(event.paymentOptions, event.price) ? (
+            'Free'
+          ) : (
+            <>{event.currency} {event.price} <small>/ person</small></>
+          )}
         </strong>
       </div>
     </article>

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Browser } from '@playwright/test'
 import path from 'node:path'
 
 const adminEmail = process.env.MATCHMATE_E2E_ADMIN_EMAIL ?? 'admin@example.test'
@@ -156,6 +156,14 @@ test('administrator completes the event lifecycle and opens registrations', asyn
 })
 
 test('member reserves a venue seat and staff records collection before check-in', async ({ browser }) => {
+  await reserveVenueSeat(browser, false)
+})
+
+test('a free reservation shows its notice before booking and confirms without payment', async ({ browser }) => {
+  await reserveVenueSeat(browser, true)
+})
+
+async function reserveVenueSeat(browser: Browser, free: boolean) {
   test.setTimeout(240_000)
   const eventName = `Venue Journey ${Date.now()}`
   const username = `venue_${Date.now()}`
@@ -172,7 +180,10 @@ test('member reserves a venue seat and staff records collection before check-in'
     await admin.getByRole('button', { name: 'Event manager' }).click()
     await admin.getByRole('button', { name: /Create new event/i }).click()
     await admin.getByLabel('Event name').fill(eventName)
-    await admin.getByLabel('Public description').fill('Fictional venue booking journey for browser testing.')
+    const notice = 'Practice booking only. No real meetup or payment.'
+    const description = 'Fictional venue booking journey for browser testing.'
+    await admin.getByLabel('Public description').fill(free ? notice + '\n\n' + description : description)
+    if (free) await admin.getByLabel('Ticket price').fill('0.00')
     await admin.getByLabel(/Exact venue/).fill('Test venue — not a real address')
     await admin.getByLabel('Registration opens').fill('2020-01-01T09:00')
     await admin.getByLabel('How members pay').selectOption('AT_VENUE')
@@ -213,10 +224,19 @@ test('member reserves a venue seat and staff records collection before check-in'
     await member.getByRole('button', { name: 'Log in' }).click()
     await expect(member.getByRole('heading', { name: eventName })).toBeVisible()
     await expect(member.getByRole('navigation', { name: 'Member navigation' })).toBeVisible()
-    await member.getByRole('button', { name: /Reserve now.*pay at venue/i }).click()
+    if (free) await expect(member.locator('.event-detail-ticket').getByText(notice)).toBeVisible()
+    await member.getByRole('button', { name: free ? 'Reserve a free seat' : /Reserve now.*pay at venue/i }).click()
     await expect(member.locator('.purchase-flow .purchase-message')).toContainText('Seat confirmed')
     await member.getByRole('link', { name: 'View my bookings' }).click()
     await expect(member.getByRole('heading', { name: eventName })).toBeVisible()
+    if (free) {
+      await expect(member.getByText('No payment required')).toBeVisible()
+      await expect(member.getByText('Payment due at venue')).toHaveCount(0)
+      await member.getByRole('link', { name: /View event/ }).click()
+      await expect(member.getByText('Seat confirmed. No payment required.')).toBeVisible()
+      await expect(member.getByRole('button', { name: 'Reserve a free seat' })).toHaveCount(0)
+      return
+    }
     await expect(member.getByText('Payment due at venue')).toBeVisible()
 
     await card.getByRole('button', { name: 'View registrations' }).click()
@@ -233,7 +253,7 @@ test('member reserves a venue seat and staff records collection before check-in'
     await adminContext.close()
     await memberContext.close()
   }
-})
+}
 
 test('guest navigation reflows and works by keyboard on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
